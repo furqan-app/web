@@ -1,22 +1,22 @@
-import { describe, expect, it, vi } from "vitest";
-import { getSurahPageRange } from "./resolve-units";
-import { quranPrisma } from "@/app/utils/db";
-
-vi.mock("@/app/utils/db", () => {
-  return {
-    quranPrisma: {
-      verse: {
-        aggregate: vi.fn(),
-      },
-      pageMetadata: {
-        aggregate: vi.fn(),
-      },
-    },
-    appPrisma: {},
-  };
-});
+import { describe, expect, it } from "vitest";
+import {
+  getHizbPageRange,
+  getJuzPageRange,
+  getPageJuzNumber,
+  getRubPageRange,
+  getSurahPageRange,
+} from "./resolve-units";
 
 describe("resolve-units", () => {
+  it("getSurahPageRange resolves single and multi-surah canonical page bounds", async () => {
+    expect(await getSurahPageRange(1)).toEqual({ startPage: 1, endPage: 1 });
+    expect(await getSurahPageRange(18)).toEqual({ startPage: 293, endPage: 304 });
+    expect(await getSurahPageRange(112, 114)).toEqual({
+      startPage: 604,
+      endPage: 604,
+    });
+  });
+
   it("getSurahPageRange returns null for invalid surah inputs", async () => {
     expect(await getSurahPageRange(0)).toBeNull();
     expect(await getSurahPageRange(115)).toBeNull();
@@ -24,28 +24,32 @@ describe("resolve-units", () => {
     expect(await getSurahPageRange(1.5 as unknown as number)).toBeNull();
   });
 
-  it("getSurahPageRange aggregates verse page numbers", async () => {
-    vi.mocked(quranPrisma.verse.aggregate).mockResolvedValueOnce({
-      _min: { page_number: 293 },
-      _max: { page_number: 304 },
-    } as unknown as Awaited<ReturnType<typeof quranPrisma.verse.aggregate>>);
+  it("getJuzPageRange and getPageJuzNumber match canonical mushaf page boundaries", async () => {
+    expect(await getJuzPageRange(1)).toEqual({ startPage: 1, endPage: 21 });
+    expect(await getJuzPageRange(7)).toMatchObject({ startPage: 121 });
+    expect(await getJuzPageRange(30)).toMatchObject({ endPage: 604 });
+    expect(await getJuzPageRange(0)).toBeNull();
+    expect(await getJuzPageRange(31)).toBeNull();
 
-    const range = await getSurahPageRange(18);
-    expect(range).toEqual({ startPage: 293, endPage: 304 });
-    expect(quranPrisma.verse.aggregate).toHaveBeenCalledWith({
-      where: { chapter_id: { gte: 18, lte: 18 } },
-      _min: { page_number: true },
-      _max: { page_number: true },
-    });
+    expect(await getPageJuzNumber(1)).toBe(1);
+    // Boundary page 121 (5:77..5:82) belongs to juz 7 in canonical PageMetadata.
+    expect(await getPageJuzNumber(121)).toBe(7);
+    expect(await getPageJuzNumber(604)).toBe(30);
+    expect(await getPageJuzNumber(0)).toBeNull();
+    expect(await getPageJuzNumber(605)).toBeNull();
   });
 
-  it("getSurahPageRange returns null if aggregate returns null page_number", async () => {
-    vi.mocked(quranPrisma.verse.aggregate).mockResolvedValueOnce({
-      _min: { page_number: null },
-      _max: { page_number: null },
-    } as unknown as Awaited<ReturnType<typeof quranPrisma.verse.aggregate>>);
+  it("getHizbPageRange resolves valid hizbs and rejects out-of-range inputs", async () => {
+    expect(await getHizbPageRange(1)).toEqual({ startPage: 1, endPage: 11 });
+    expect(await getHizbPageRange(60)).toMatchObject({ endPage: 604 });
+    expect(await getHizbPageRange(0)).toBeNull();
+    expect(await getHizbPageRange(61)).toBeNull();
+  });
 
-    const range = await getSurahPageRange(50);
-    expect(range).toBeNull();
+  it("getRubPageRange resolves valid rubs and rejects out-of-range inputs", async () => {
+    expect(await getRubPageRange(1)).toEqual({ startPage: 1, endPage: 5 });
+    expect(await getRubPageRange(240)).toMatchObject({ endPage: 604 });
+    expect(await getRubPageRange(0)).toBeNull();
+    expect(await getRubPageRange(241)).toBeNull();
   });
 });

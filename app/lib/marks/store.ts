@@ -7,7 +7,7 @@ export type LocalMark = {
   page_number: number;
   category: string;
   comment: string | null;
-  // Denormalized for offline / guest My Marks — /api/marks builds these from quranPrisma.
+  // Denormalized for offline / guest My Marks — /api/marks builds these from static Quran JSON.
   snippet: string;
   chapter_name_simple: string;
   chapter_name_arabic: string;

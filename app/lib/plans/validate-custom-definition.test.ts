@@ -1,4 +1,4 @@
-import { describe, expect, it, vi, beforeEach } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import {
   resolveCustomCadence,
   resolveCustomPlanEnrollment,
@@ -6,35 +6,20 @@ import {
   type CreateCustomPlanBody,
   type PatchCustomPlanBody,
 } from "./validate-custom-definition";
-import { quranPrisma } from "@/app/utils/db";
+import * as resolveUnits from "./resolve-units";
 import { READY_MADE_PRESETS } from "@/app/constants/plan-presets";
-
-vi.mock("@/app/utils/db", () => {
-  return {
-    quranPrisma: {
-      verse: {
-        aggregate: vi.fn(),
-      },
-      pageMetadata: {
-        aggregate: vi.fn(),
-      },
-    },
-    appPrisma: {},
-  };
-});
 
 describe("validate-custom-definition", () => {
   beforeEach(() => {
     vi.clearAllMocks();
   });
 
+  afterEach(() => {
+    vi.restoreAllMocks();
+  });
+
   describe("resolveCustomPlanEnrollment - Range Resolution", () => {
     it("1. resolves single surah range to page bounds (Al-Kahf: 18..18 -> 293..304)", async () => {
-      vi.mocked(quranPrisma.verse.aggregate).mockResolvedValueOnce({
-        _min: { page_number: 293 },
-        _max: { page_number: 304 },
-      } as unknown as Awaited<ReturnType<typeof quranPrisma.verse.aggregate>>);
-
       const body: CreateCustomPlanBody = {
         template_key: "custom",
         name: "حفظ سورة الكهف",
@@ -55,11 +40,6 @@ describe("validate-custom-definition", () => {
     });
 
     it("2. resolves multi-surah span (Al-Ikhlas to An-Nas: 112..114 -> 604..604)", async () => {
-      vi.mocked(quranPrisma.verse.aggregate).mockResolvedValueOnce({
-        _min: { page_number: 604 },
-        _max: { page_number: 604 },
-      } as unknown as Awaited<ReturnType<typeof quranPrisma.verse.aggregate>>);
-
       const body: CreateCustomPlanBody = {
         template_key: "custom",
         name: "قراءة المعوذات",
@@ -78,11 +58,6 @@ describe("validate-custom-definition", () => {
     });
 
     it("3. resolves juz range (Juz 30 -> 582..604)", async () => {
-      vi.mocked(quranPrisma.pageMetadata.aggregate).mockResolvedValue({
-        _min: { page_number: 582 },
-        _max: { page_number: 604 },
-      } as unknown as Awaited<ReturnType<typeof quranPrisma.pageMetadata.aggregate>>);
-
       const body: CreateCustomPlanBody = {
         template_key: "custom",
         name: "حفظ جزء عم",
@@ -156,10 +131,10 @@ describe("validate-custom-definition", () => {
     });
 
     it("rejects surah range whose resolved page exceeds 604", async () => {
-      vi.mocked(quranPrisma.verse.aggregate).mockResolvedValueOnce({
-        _min: { page_number: 1 },
-        _max: { page_number: 605 },
-      } as unknown as Awaited<ReturnType<typeof quranPrisma.verse.aggregate>>);
+      vi.spyOn(resolveUnits, "getSurahPageRange").mockResolvedValueOnce({
+        startPage: 1,
+        endPage: 605,
+      });
 
       const body: CreateCustomPlanBody = {
         template_key: "custom",
@@ -849,12 +824,6 @@ describe("validate-custom-definition", () => {
     });
 
     it("resolves all ready-made presets successfully", async () => {
-      // Mock db aggregate for surah presets (Mulk and Kahf)
-      vi.mocked(quranPrisma.verse.aggregate).mockResolvedValue({
-        _min: { page_number: 1 },
-        _max: { page_number: 604 },
-      } as unknown as Awaited<ReturnType<typeof quranPrisma.verse.aggregate>>);
-
       for (const preset of READY_MADE_PRESETS) {
         const res = await resolveCustomPlanEnrollment(preset.payload);
         expect("error" in res, `Preset ${preset.id} failed validation`).toBe(false);
