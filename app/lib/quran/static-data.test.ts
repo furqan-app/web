@@ -7,6 +7,8 @@ import {
   getStaticRubs,
   getStaticVersePages,
   getStaticVerses,
+  getStaticWords,
+  MIN_WORDS_COUNT,
   RUBS_PER_HIZB,
   RUBS_PER_JUZ,
   TOTAL_RUBS,
@@ -67,6 +69,13 @@ describe("static-data & getPageWords", () => {
       getStaticPageBounds(2),
     ]);
     expect(b1).toBe(b2);
+
+    const [w1, w2] = await Promise.all([getStaticWords(), getStaticWords()]);
+    expect(w1).toBe(w2);
+    expect(Object.keys(w1).length).toBeGreaterThanOrEqual(MIN_WORDS_COUNT);
+    expect(w1["1:1:1"].u.length).toBeGreaterThan(0);
+    expect(w1["1:1:1"].h.length).toBeGreaterThan(0);
+    expect(w1["2:26:1"].h).toContain("۞");
   });
 
   it("resets cached loader promise on read/schema error so subsequent reads recover", async () => {

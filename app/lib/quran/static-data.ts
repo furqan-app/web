@@ -17,6 +17,14 @@ export const TOTAL_VERSES = 6236;
 export const TOTAL_RUBS = 240;
 export const RUBS_PER_HIZB = 4;
 export const RUBS_PER_JUZ = 8;
+export const MIN_WORDS_COUNT = 77000;
+
+export type StaticWord = {
+  /** text_uthmani */
+  u: string;
+  /** qpc_uthmani_hafs */
+  h: string;
+};
 
 export type StaticVerse = {
   id: number;
@@ -80,6 +88,16 @@ function isStaticVersesMap(value: unknown): value is Record<string, StaticVerse>
     Object.keys(value).length === TOTAL_VERSES &&
     isRecord(value["1:1"]) &&
     typeof value["1:1"].words_uthmani_hafs === "string"
+  );
+}
+
+function isStaticWordsMap(value: unknown): value is Record<string, StaticWord> {
+  return (
+    isRecord(value) &&
+    Object.keys(value).length >= MIN_WORDS_COUNT &&
+    isRecord(value["1:1:1"]) &&
+    typeof value["1:1:1"].u === "string" &&
+    typeof value["1:1:1"].h === "string"
   );
 }
 
@@ -190,6 +208,9 @@ export const getStaticRubs = createSingletonLoader("rubs.json", isStaticRubArray
 
 /** Load and module-cache all 6,236 verses keyed by `verse_key` from `public/quran/verses.json`. */
 export const getStaticVerses = createSingletonLoader("verses.json", isStaticVersesMap);
+
+/** Load and module-cache all word texts keyed by `verse_key:position` from `public/quran/words.json`. */
+export const getStaticWords = createSingletonLoader("words.json", isStaticWordsMap);
 
 /** Load and module-cache per-edition page bounds from `public/quran/page-bounds/{mushafId}.json`. */
 export const getStaticPageBounds = createEditionLoader(
