@@ -24,20 +24,6 @@ jobs:
   e2e:
     runs-on: ubuntu-latest
     services:
-      quran-db-e2e:
-        image: mysql:8.0
-        ports:
-          - 3309:3306
-        env:
-          MYSQL_ROOT_PASSWORD: rootpassword
-          MYSQL_DATABASE: furqan_quran_e2e
-          MYSQL_USER: quran_user
-          MYSQL_PASSWORD: quran_password
-        options: >-
-          --health-cmd="mysqladmin ping -h localhost -prootpassword"
-          --health-interval=5s
-          --health-timeout=5s
-          --health-retries=10
       app-db-e2e:
         image: mysql:8.0
         ports:
@@ -62,7 +48,7 @@ jobs:
 
       - run: npm ci
 
-      - name: Set up e2e databases
+      - name: Set up e2e database
         run: npm run e2e:setup
 
       - name: Install Playwright browsers

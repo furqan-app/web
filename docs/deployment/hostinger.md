@@ -1,53 +1,21 @@
 # Deploy Furqan to Hostinger
 
 Target: https://furqan.taha7.com  
-Stack: Next.js 14, two MySQL databases (Quran + App), NextAuth Google OAuth
+Stack: Next.js 14, MySQL (`furqan_app`), static Quran JSON (`public/quran/`), NextAuth Google OAuth
 
 ---
 
-## Phase 1 — Create databases in hPanel
+## Phase 1 — Create database in hPanel
 
 1. hPanel → **Databases → MySQL Databases**
-2. Create two databases:
-   - `furqan_quran` with a dedicated user (e.g. `furqan_quran_user`)
-   - `furqan_app` with a dedicated user (e.g. `furqan_app_user`)
-3. Save both database names, usernames, and passwords for the env vars in Phase 6
+2. Create `furqan_app` with a dedicated user (e.g. `furqan_app_user`)
+3. Save the database name, username, and password for `APP_DATABASE_URL` in Phase 4
 
-> Hostinger prefixes DB names and usernames with your account ID (e.g. `u123456789_furqan_quran`). Use the full names shown after creation.
+> Hostinger prefixes DB names and usernames with your account ID (e.g. `u123456789_furqan_app`). Use the full names shown after creation.
 
 ---
 
-## Phase 2 — Export the Quran database locally
-
-```bash
-mysqldump -h 127.0.0.1 -P 3307 -u quran_user -pquran_password --no-tablespaces furqan_quran > /tmp/furqan_quran_dump.sql
-ls -lh /tmp/furqan_quran_dump.sql
-```
-
-The `--no-tablespaces` flag is required for MySQL 8.0 (avoids the PROCESS privilege error).
-
----
-
-## Phase 3 — Import the Quran DB to Hostinger
-
-**Via SSH (recommended, no size limit):**
-
-Upload from your local machine:
-```bash
-scp /tmp/furqan_quran_dump.sql u123456789@your-server.hostinger.com:~/
-```
-
-Then on the Hostinger SSH session:
-```bash
-mysql -u u123456789_furqan_quran_user -p u123456789_furqan_quran < ~/furqan_quran_dump.sql
-```
-
-**Via phpMyAdmin** (only if dump < 50 MB):  
-hPanel → Databases → phpMyAdmin → select the Quran DB → Import tab → upload the `.sql` file.
-
----
-
-## Phase 4 — Deploy the latest code
+## Phase 2 — Deploy the latest code
 
 Deployment is **GitHub-connected** and **automatic**: Hostinger monitors the `prod`
 branch and triggers a redeploy on every push to it — merging the release PR into
@@ -55,7 +23,7 @@ branch and triggers a redeploy on every push to it — merging the release PR in
 releases.
 
 Hostinger automatically runs `npm install` (which fires the `postinstall` Prisma
-client generation for both schemas) and your build (`npm run build`) — you don't
+client generation for `prisma/app/schema.prisma`) and your build (`npm run build`) — you don't
 run these by hand.
 
 ### Where the app is installed & the SSH limitation
@@ -74,17 +42,17 @@ not to drop app files there.
 npm only runs *automatically during a deploy*; the node/npm binaries aren't exposed
 in the SSH shell. (The `mysql`/`mysqldump` clients used elsewhere in this runbook
 *are* available over SSH — those are system binaries, unrelated to the managed Node
-runtime.) So anything that needs npm — including the App DB push in Phase 5 — must
+runtime.) So anything that needs npm — including the App DB push in Phase 3 — must
 run either **during the deploy** or **from your local machine**, never via SSH on
 the server.
 
 ---
 
-## Phase 5 — Apply the App DB schema
+## Phase 3 — Apply the App DB schema
 
 The App DB schema is applied via **`prisma migrate deploy`**, which runs automatically
 in the `build` npm script on every Hostinger deploy. For a brand-new empty App DB
-(first-time setup), the first deploy after setting `APP_DATABASE_URL` in Phase 6 will
+(first-time setup), the first deploy after setting `APP_DATABASE_URL` in Phase 4 will
 apply all migrations automatically — no manual step needed.
 
 If the App DB was previously created with `prisma db push` (i.e. tables exist but have
@@ -111,7 +79,7 @@ there (not `localhost`, which only resolves for the app running on the server).
 
 ---
 
-## Phase 6 — Set environment variables
+## Phase 4 — Set environment variables
 
 On a GitHub-connected Business/Cloud deploy you **don't** hand-edit `.env.local`
 over SSH — set these in hPanel → **Websites → your site → Node.js → Environment
@@ -126,8 +94,7 @@ GOOGLE_CLIENT_ID=<your Google client ID>
 GOOGLE_CLIENT_SECRET=<your Google client secret>
 NEXT_PUBLIC_GOOGLE_CLIENT_ID=<same as GOOGLE_CLIENT_ID; build-time, public>
 
-QURAN_DATABASE_URL="mysql://u123456789_furqan_quran_user:<password>@localhost:3306/u123456789_furqan_quran"
-APP_DATABASE_URL="mysql://u123456789_furqan_app_user:<password>@localhost:3306/u123456789_furqan_app"
+APP_DATABASE_URL="mysql://u123456789_furqan_app_user:<password>@localhost:3306/u123456789_furqan_app?connection_limit=1"
 
 # Notification system (ADR 0037) — Web Push
 VAPID_PUBLIC_KEY=<generate once via `npx web-push generate-vapid-keys`>
@@ -150,14 +117,14 @@ CRON_SECRET=<run `openssl rand -base64 32` locally to generate>
 > subscription — users must re-enable push notifications after a rotation.
 
 > The app runs **on** the Hostinger server, so its DB host is `localhost:3306`
-> (standard port — no Docker port offset). The `<prod-host>` in Phase 5 Option 1 is
+> (standard port — no Docker port offset). The `<prod-host>` in Phase 3 is
 > different: that's the external Remote-MySQL host you connect to from your laptop.
 
 After saving, push any change to `prod` (or manually trigger a redeploy in hPanel → **Websites → your site → Node.js → Git**) so the new values take effect.
 
 ---
 
-## Phase 7 — Configure Node.js in hPanel
+## Phase 5 — Configure Node.js in hPanel
 
 1. hPanel → **Websites** → your site → **Node.js**
 2. Set:
@@ -169,7 +136,7 @@ After saving, push any change to `prod` (or manually trigger a redeploy in hPane
 
 ---
 
-## Phase 8 — Update Google OAuth callback URL
+## Phase 6 — Update Google OAuth callback URL
 
 [Google Cloud Console](https://console.cloud.google.com) → APIs & Services → Credentials → your OAuth client:
 
@@ -180,7 +147,7 @@ https://furqan.taha7.com/api/auth/callback/google
 
 ---
 
-## Phase 9 — Verify
+## Phase 7 — Verify
 
 - [ ] `https://furqan.taha7.com` loads
 - [ ] A Quran page renders with real data
@@ -188,7 +155,7 @@ https://furqan.taha7.com/api/auth/callback/google
 
 ---
 
-## Phase 10 — Set up the notification reminders cron job
+## Phase 8 — Set up the notification reminders cron job
 
 The base notification system (ADR 0037) dispatches scheduled reminders via a
 secret-guarded Route Handler, polled by an external cron trigger — there is no
@@ -229,6 +196,4 @@ mysqldump -u u123456789_furqan_app_user -p --no-tablespaces \
   u123456789_furqan_app > ~/furqan_app_backup_$(date +%F).sql
 ```
 
-**Never** use `--force-reset` on the App DB — it drops the entire database.
-That flag belongs only to the Quran seeder (`npm run seed:quran`), which rebuilds
-reproducible content and never touches user data.
+**Never** use `--force-reset` on `furqan_app` — it drops the entire user database.
