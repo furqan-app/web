@@ -43,6 +43,19 @@ const SKELETON_LINE_COUNT = 15;
 // (see the render) doesn't remount them and restart the pulse animation.
 const SKELETON_BARS = Array.from({ length: SKELETON_LINE_COUNT }, (_, i) => i);
 
+const STACK_LAYER_BASE =
+  "fq-stack-layer absolute inset-0 rounded-none bg-card dark:bg-muted border border-muted-foreground/30 opacity-100 pointer-events-none hidden lg:block";
+
+// Staggered back-to-front offsets (literal Tailwind tokens so JIT scans them).
+const STACK_LAYERS = [
+  { y: "translate-y-2.5", right: "translate-x-3.5", left: "-translate-x-3.5" },
+  { y: "translate-y-2", right: "translate-x-3", left: "-translate-x-3" },
+  { y: "translate-y-1.5", right: "translate-x-2.5", left: "-translate-x-2.5" },
+  { y: "translate-y-1", right: "translate-x-2", left: "-translate-x-2" },
+  { y: "translate-y-0.5", right: "translate-x-1.5", left: "-translate-x-1.5" },
+  { y: "translate-y-0.5", right: "translate-x-1", left: "-translate-x-1" },
+] as const;
+
 // The frame art (KFGQPC glyph U+E000) is natively 8.11:1, far squatter than a
 // line slot, so spanning the text column makes its INK taller than 1em while its
 // LAYOUT slot stays 1em like every other line — the overflow is absolutely
@@ -734,27 +747,17 @@ export const QuranSafha = ({
           // the production bundle.
           className={`relative w-full md:w-auto md:h-full ${compensateStackGap ? (stackPeekSide === "right" ? "fq-compensate-r" : "fq-compensate-l") : ""}`}
         >
-          {/* Stacked paper layers are hidden on mobile and paint behind the active
-              card at md+ (tablet and desktop). 6 layers staggered by 2-2.5px each
-              peeking toward stackPeekSide (the outer edge) to create a thick open-book stack. */}
-          <div
-            className={`fq-stack-layer absolute inset-0 translate-y-2.5 rounded-none bg-card dark:bg-muted border border-muted-foreground/30 opacity-100 pointer-events-none hidden md:block ${stackPeekSide === "right" ? "translate-x-3.5" : "-translate-x-3.5"}`}
-          />
-          <div
-            className={`fq-stack-layer absolute inset-0 translate-y-2 rounded-none bg-card dark:bg-muted border border-muted-foreground/30 opacity-100 pointer-events-none hidden md:block ${stackPeekSide === "right" ? "translate-x-3" : "-translate-x-3"}`}
-          />
-          <div
-            className={`fq-stack-layer absolute inset-0 translate-y-1.5 rounded-none bg-card dark:bg-muted border border-muted-foreground/30 opacity-100 pointer-events-none hidden md:block ${stackPeekSide === "right" ? "translate-x-2.5" : "-translate-x-2.5"}`}
-          />
-          <div
-            className={`fq-stack-layer absolute inset-0 translate-y-1 rounded-none bg-card dark:bg-muted border border-muted-foreground/30 opacity-100 pointer-events-none hidden md:block ${stackPeekSide === "right" ? "translate-x-2" : "-translate-x-2"}`}
-          />
-          <div
-            className={`fq-stack-layer absolute inset-0 translate-y-0.5 rounded-none bg-card dark:bg-muted border border-muted-foreground/30 opacity-100 pointer-events-none hidden md:block ${stackPeekSide === "right" ? "translate-x-1.5" : "-translate-x-1.5"}`}
-          />
-          <div
-            className={`fq-stack-layer absolute inset-0 translate-y-0.5 rounded-none bg-card dark:bg-muted border border-muted-foreground/30 opacity-100 pointer-events-none hidden md:block ${stackPeekSide === "right" ? "translate-x-1" : "-translate-x-1"}`}
-          />
+          {/* Stacked paper layers are hidden below lg (<1024px) and paint behind the active
+              card at lg+ (tablet landscape and desktop). 6 layers staggered by 2-2.5px each
+              peeking toward stackPeekSide (the outer edge) to create a thick open-book stack.
+              Below 1024px, cards use the in-card ::after stack cue instead so neighbor panels
+              in the 100vw pager strip cannot bleed across the seam. */}
+          {STACK_LAYERS.map((layer, index) => (
+            <div
+              key={index}
+              className={`${STACK_LAYER_BASE} ${layer.y} ${stackPeekSide === "right" ? layer.right : layer.left}`}
+            />
+          ))}
           {/* On desktop the card width and word ink share --fq-card-word. That keeps
               a 26/28/30px preference proportional rather than shrinking the text
               inside an old, oversized card. Tablet/mobile rules own their widths. */}
