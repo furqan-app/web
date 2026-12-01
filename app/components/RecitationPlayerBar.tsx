@@ -35,9 +35,9 @@ import { cn } from "@/lib/utils";
 // (isOverlayMode/overlayVisible), same toggle, same transform pattern as
 // Nav.tsx — see docs/plans/tablet-nav-overlay.md Addendum "Sync voice panel
 // with nav overlay".
-// At >=1367px + >=800px (Desktop Reading Group), globals.css transforms
+// At >=1367px (Desktop Reading Group, all viewport heights), globals.css transforms
 // fq-recitation-bar-rail into a narrow vertical rail fixed to the screen-right.
-// See docs/plans/recitation-bar-vertical-rail.md.
+// See docs/plans/recitation-bar-vertical-rail.md and ADR 0079.
 export const RecitationPlayerBar = () => {
   const {
     status,
@@ -136,7 +136,7 @@ export const RecitationPlayerBar = () => {
         // faces the page. fq-recitation-bar stays as a marker class for the
         // rail transform below.
         "fq-recitation-bar fq-chrome-bar fq-chrome-bar-bottom fixed inset-x-0 bottom-0 z-40 border-t border-border/50",
-        // Reader-only marker: at >=1367px and >=800px tall, globals.css turns the
+        // Reader-only marker: at >=1367px (all heights), globals.css turns the
         // bar into a vertical rail fixed to the screen-right. The bar only ever
         // renders on the reader route now (early return above).
         "fq-recitation-bar-rail",
@@ -150,20 +150,15 @@ export const RecitationPlayerBar = () => {
         transitionTimingFunction: isOverlayMode ? "cubic-bezier(0.23, 1, 0.32, 1)" : undefined,
       }}
     >
-      {/* Three zones: lead reciter identity, transport, and utilities.
-          In bar form, fq-rail-lead is display: contents while transport and utils
-          form real flex containers in the 3-section layout; in rail form
-          globals.css turns them into absolutely-positioned vertical zones
-          pinned to the rail's top, true midpoint and foot. */}
-      {/* Two rows in horizontal bar mode; three vertical zones in rail mode.
-          In bar form, Row 1 contains lead identity, info, and utilities,
-          while Row 2 houses the centered 5-button transport cluster.
-          In rail form, fq-recitation-row-lead has display: contents, so
-          fq-rail-lead, fq-rail-transport, and fq-rail-utils position absolutely
-          at top, center, and bottom of the rail column. */}
-      <div className="mx-auto flex max-w-3xl flex-col px-3 py-1.5 md:px-4 md:py-2">
-        {/* Row 1: Context (Identity & Verse) + Utilities */}
-        <div className="fq-recitation-row-lead flex items-center justify-between border-b border-border/30 pb-1">
+      {/* Two compact rows on mobile (<768px); single horizontal row on tablet
+          (768–1366px via md:contents + symmetric md:flex-1 flanks); three vertical
+          grid zones in rail form on desktop (>=1367px).
+          In rail form, fq-recitation-row-lead keeps display: contents, so
+          fq-rail-lead, fq-rail-transport, and fq-rail-utils map explicitly to
+          grid rows 1, 2, and 3 of the rail column. */}
+      <div className="mx-auto flex max-w-3xl flex-col px-3 py-1 md:max-w-5xl md:flex-row md:items-center md:justify-between md:gap-2">
+        {/* Row 1 (mobile) / contents (tablet+): Context (Identity & Verse) + Utilities */}
+        <div className="fq-recitation-row-lead flex items-center justify-between border-b border-border/30 pb-0.5 md:contents">
           {/* Identity for rail (hidden on horizontal bar) */}
           <div className="fq-rail-zone fq-rail-lead">
             <ReciterCombobox
@@ -188,7 +183,7 @@ export const RecitationPlayerBar = () => {
           </div>
 
           {/* Section 1: Info & Metadata (Start flank) */}
-          <div className="fq-recitation-info flex min-w-0 flex-1 items-center gap-1.5">
+          <div className="fq-recitation-info flex min-w-0 flex-1 items-center gap-1.5 md:order-1">
             <ReciterCombobox
               reciters={reciters}
               value={settings.reciterId}
@@ -217,20 +212,20 @@ export const RecitationPlayerBar = () => {
               <p className="truncate text-xs text-destructive">
                 {t("recitation.playbackFailed", "Playback failed")}
               </p>
-            ) : (
+            ) : verseLabelParts || currentVerseKey ? (
               <>
                 <span className="text-[10px] text-muted-foreground/60 select-none">·</span>
                 <p className="fq-recitation-verse-key truncate text-[10px] leading-tight text-muted-foreground">
                   {verseLabelParts
                     ? tRich("recitedVerseLabel", verseLabelParts)
-                    : (currentVerseKey ?? "")}
+                    : currentVerseKey}
                 </p>
               </>
-            )}
+            ) : null}
           </div>
 
           {/* Section 2: Utilities (End flank) */}
-          <div className="fq-rail-zone fq-rail-utils flex shrink-0 items-center gap-1 ps-2">
+          <div className="fq-rail-zone fq-rail-utils flex shrink-0 items-center gap-1 ps-2 md:order-3 md:flex-1 md:justify-end md:ps-0">
             <button
               type="button"
               aria-label={t("recitation.settingsTitle", "Recitation settings")}
@@ -255,8 +250,8 @@ export const RecitationPlayerBar = () => {
           </div>
         </div>
 
-        {/* Row 2: 7-Button Centered Transport & Quick-Control Cluster */}
-        <div className="fq-rail-zone fq-rail-transport flex shrink-0 items-center justify-center gap-1.5 py-1 md:gap-2.5">
+        {/* Row 2 (mobile) / Center cluster (tablet+): 7-Button Transport & Quick-Control Cluster */}
+        <div className="fq-rail-zone fq-rail-transport flex shrink-0 items-center justify-center gap-1.5 pt-1 pb-0.5 md:order-2 md:gap-2 md:py-0">
           <button
             type="button"
             aria-label={repeatLabel}
@@ -357,7 +352,7 @@ export const RecitationPlayerBar = () => {
             title={tRich("playbackSpeedWithVal", { speed: `${settings.playbackSpeed}x` })}
             onClick={handleSpeedCycle}
             className={cn(
-              "fq-focus-ring relative flex h-7 min-w-7 items-center justify-center rounded-full px-1 text-[11px] font-medium tabular-nums transition-colors md:h-8 md:min-w-8 md:px-1.5 md:text-xs",
+              "fq-recitation-speed-btn fq-focus-ring relative flex h-7 min-w-7 items-center justify-center rounded-full px-1 text-[11px] font-medium tabular-nums transition-colors md:h-8 md:min-w-8 md:px-1.5 md:text-xs",
               settings.playbackSpeed !== 1
                 ? "fq-chrome-btn-live font-semibold text-primary"
                 : "fq-chrome-btn text-muted-foreground",
