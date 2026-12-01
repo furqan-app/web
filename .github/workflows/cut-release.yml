@@ -64,12 +64,6 @@ jobs:
           lines=()
           if [[ -n "$prev_tag" ]]; then
             changed=$(git diff --name-only "$prev_tag"..HEAD)
-            if echo "$changed" | grep -q '^prisma/quran/schema\.prisma$'; then
-              lines+=('- Quran DB schema changed — re-seed prod manually (`npm run seed:quran -- --force`) if this release should reflect it.')
-            fi
-            if echo "$changed" | grep -q '^scripts/quran-seed/'; then
-              lines+=('- Quran seed logic/data changed — re-seed prod manually if you want this release'\''s data live.')
-            fi
             if echo "$changed" | grep -q '^prisma/app/migrations/'; then
               lines+=('- New Prisma migration(s) — will auto-apply via `prisma migrate deploy` on deploy. No action needed; consider backing up the App DB first.')
             fi

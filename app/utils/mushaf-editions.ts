@@ -8,7 +8,7 @@
 // draws a different word. That is why nothing here is individually selectable:
 // callers pick an edition and receive the whole set.
 //
-// The build-time half lives in `scripts/quran-seed/mushaf-layout.js`
+// The build-time half lives in `scripts/quran-static/generate.js`
 // (`GLYPH_FIELD_BY_MUSHAF`, `LAYOUT_MUSHAF_IDS`) and must agree with this file.
 // The static page JSON already resolves the glyph field into a single `glyph`
 // property per word, so the reader never chooses a glyph column at all.
@@ -63,7 +63,7 @@ export const CANONICAL_PAGE_MUSHAF_ID = QCF_V1_MUSHAF_ID;
 /**
  * The edition the reader opens with. Per ADR 0066 this is a render-time choice
  * ONLY — it does not drive the seeded-words shortcut (`SEEDED_WORDS_MUSHAF_ID`
- * in `scripts/quran-seed/`), `Mark.page_number` canonicalization, the plan
+ * in `scripts/quran-static/generate.js`), `Mark.page_number` canonicalization, the plan
  * page-range edition (`CANONICAL_PAGE_MUSHAF_ID`), or the consent-gated offline
  * precache (`PRECACHE_MUSHAF_ID` in `app/constants/offline.ts`), each of which
  * stays on QCF V1.

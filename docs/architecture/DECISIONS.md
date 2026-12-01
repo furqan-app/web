@@ -16,7 +16,7 @@ Cross-cutting rules a task in any domain can violate. One line each here; full t
 rationale in the linked domain file.
 
 - **Quran page routes never get server-side dynamic rendering.** All 604 pages are statically generated; user state is client-only. → [`decisions/rendering.md`](decisions/rendering.md)
-- **Never add a foreign key or Prisma relation across `furqan_quran` ↔ `furqan_app`.** Scalar id references only — this is the load-bearing invariant of the DB split. → [`decisions/db.md`](decisions/db.md)
+- **Keep Quran content in static JSON (`public/quran/`) and store only scalar Quran references in `furqan_app`.** Never add Quran content tables or Prisma relations to content into `furqan_app`. ADR 0078. → [`decisions/db.md`](decisions/db.md)
 - **Never mutate the text of a live `<style>` element carrying `@font-face` rules.** Add fonts only as new immutable units (registry `FontFace`, keyed `<style>`, adopted `CSSStyleSheet`). ADR 0029. → [`decisions/rendering.md`](decisions/rendering.md)
 - **`commitTo` is the only in-reader navigation primitive.** Never `router.push` for swipe / arrows / recitation-follow; never read `usePathname()` for the current page. ADR 0028. → [`decisions/reader.md`](decisions/reader.md)
 - **Breakpoint-dependent positioning is CSS `@media`-gated, never JS-hook-gated.** SSR renders the hook's `false` default and paints it before hydration. ADR 0043. → [`decisions/reader.md`](decisions/reader.md)
@@ -38,7 +38,7 @@ rationale in the linked domain file.
 | Nav chrome & overlays | [`decisions/nav.md`](decisions/nav.md) | sidebar loading & trigger architecture, sheet `top`/`h-full` sizing, nav z-index, live nav-mounted state |
 | Theming & design language | [`decisions/theming.md`](decisions/theming.md) | shadcn/Radix component library, theme-class architecture, reader-lab design language, gold→emerald accent unification |
 | Surah layout | [`decisions/surah-layout.md`](decisions/surah-layout.md) | surah-banner / bismillah gap-detection placement |
-| Databases | [`decisions/db.md`](decisions/db.md) | Prisma connection, the two-DB split, local Docker dev DBs & seeding, PageMetadata |
+| Databases | [`decisions/db.md`](decisions/db.md) | Prisma connection (`appPrisma`), `furqan_app`, static Quran JSON pipeline (ADR 0078) |
 | API & auth | [`decisions/api.md`](decisions/api.md) | middleware chain, NextAuth / `extractUser`, `jsonResponse()` envelope |
 | PWA & offline | [`decisions/pwa.md`](decisions/pwa.md) | offline page caching, Android PWA launch & back navigation, root-layout network budget, offline recitation audio, offline tafsir |
 | Marks & sharing | [`decisions/marks.md`](decisions/marks.md) | mark = category + optional comment, semantic color categories, verse/word comments, shared mushaf access grants |
