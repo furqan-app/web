@@ -266,3 +266,15 @@ export { QURAN_LAST_CHAPTER_ID as TAFSIR_TOTAL_CHAPTERS } from "@/app/constants/
 // download-manager.ts) — every component renders from its one snapshot, so no
 // custom window event is needed. Cross-tab changes arrive via the native
 // `storage` event, which the manager listens for while it has subscribers.
+
+// ---------------------------------------------------------------------------
+// On-device Recitation Tracker (ADR 0080) — `@tilawa/core` caches its own
+// ONNX model and phoneme reference inside `TILAWA_MODEL_CACHE_NAME` via the
+// Cache API, while onnxruntime-web WASM/JS runtime files are served from
+// `TILAWA_ASSET_HOST` and cached by `app/sw.ts` in `TILAWA_ORT_CACHE_NAME`.
+// ---------------------------------------------------------------------------
+export const TILAWA_ASSET_HOST = "tilawa.dev";
+export const TILAWA_MODEL_CACHE_NAME = "tilawa-models";
+export const TILAWA_ORT_CACHE_VERSION = 1;
+export const TILAWA_ORT_CACHE_PREFIX = "tilawa-ort-v";
+export const TILAWA_ORT_CACHE_NAME = `${TILAWA_ORT_CACHE_PREFIX}${TILAWA_ORT_CACHE_VERSION}`;

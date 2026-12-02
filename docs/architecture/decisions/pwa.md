@@ -279,3 +279,14 @@ pair is ready — see [ADR 0065](../adr/0065-launch-splash-continuity-cover.md).
 - Never apply that extra top clearance unconditionally outside `@media (display-mode: fullscreen)` — the Capacitor Android shell pads `contentView` natively and expects `0px` web top clearance when `env(safe-area-inset-top)` is `0px`.
 - Keep fixed-height inner bars (like `SearchBar`'s `h-14` input row) inside an outer padded wrapper rather than adding `padding-top` onto the fixed-height row itself.
 
+## On-Device Recitation Tracker Cache Rules (ADR 0080)
+
+**Status:** active (2026-12-02, #647)
+
+**Decision:** Register two explicit runtime rules for `TILAWA_ASSET_HOST` (`tilawa.dev`) in `app/sw.ts` ahead of `...defaultCache`: `NetworkOnly` for `/v2/models/` and `/v2/reference/` (which `@tilawa/core` caches directly inside `tilawa-models`), and `CacheFirst` under `TILAWA_ORT_CACHE_NAME` (`tilawa-ort-v1`) for `/v2/runtime/ort/` (`onnxruntime-web@1.30.0` WASM/JS chunks), with stale `TILAWA_ORT_CACHE_PREFIX` caches pruned in `activate`.
+
+**Constraints:**
+- Keep these rules ahead of `...defaultCache` so large 25–68 MB model downloads never hit the 10s cross-origin `NetworkFirst` timeout or duplicate into the `cross-origin` cache.
+- Leave `globPublicPatterns` in `next.config.mjs` untouched (zero unconditional precache growth).
+- `clearTilawaModelCache()` deletes only `tilawa-models` and preserves `tilawa-ort-v1`.
+
