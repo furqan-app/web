@@ -29,7 +29,7 @@ export const JuzRangeSlider = ({ from, to, onChange, disabled = false }: Props) 
         <span className="text-sm text-foreground">
           {t("plans.targetRange", "Target range (juz)")}
         </span>
-        <span className="text-xs font-semibold text-primary">
+        <span className="text-xs font-medium text-primary">
           {toLocaleNumeral(from, locale)} – {toLocaleNumeral(to, locale)}
         </span>
       </div>

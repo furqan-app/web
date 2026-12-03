@@ -46,7 +46,7 @@ export function TafsirEditionSelect({
         </button>
       </PopoverTrigger>
       <PopoverContent
-        className="w-[--radix-popover-trigger-width] p-1 shadow-xl border border-border bg-popover rounded-xl max-h-[280px] overflow-y-auto"
+        className="w-[--radix-popover-trigger-width] p-1 fq-panel-cast border border-border bg-popover rounded-xl max-h-[280px] overflow-y-auto fq-scroll-nice"
         align="start"
         side="bottom"
         sideOffset={6}

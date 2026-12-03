@@ -36,7 +36,7 @@ export const HomeContinueReadingCard = ({ surahs, className }: Props) => {
   return (
     <div
       className={cn(
-        "mb-6 p-4 rounded-2xl border border-border/80 hover:border-primary/50 bg-card transition-colors duration-150 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3.5 shadow-sm dark:shadow-none relative overflow-hidden",
+        "fq-card mb-6 p-4 hover:border-primary/50 transition-colors duration-150 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3.5 relative overflow-hidden",
         className,
       )}
     >
@@ -46,7 +46,7 @@ export const HomeContinueReadingCard = ({ surahs, className }: Props) => {
         </div>
 
         <div className="flex flex-col min-w-0">
-          <span className="text-[11px] font-semibold tracking-[0.1em] text-primary uppercase">
+          <span className="text-[11px] font-medium tracking-[0.1em] text-primary uppercase">
             {t("home.continueReading")}
           </span>
           <div className="flex items-center gap-2 mt-0.5 flex-wrap">
@@ -55,7 +55,7 @@ export const HomeContinueReadingCard = ({ surahs, className }: Props) => {
                 {glyphCode}
               </span>
             ) : (
-              <span className="text-base font-bold text-foreground">
+              <span className="text-[13px] font-medium text-foreground">
                 {currentSurah?.name_simple}
               </span>
             )}
@@ -72,7 +72,7 @@ export const HomeContinueReadingCard = ({ surahs, className }: Props) => {
         onClick={(e) => {
           handleReaderJump(e, jumpTo, lastReadPage);
         }}
-        className="fq-focus-ring w-full sm:w-auto inline-flex items-center justify-center gap-2 px-4 py-2 rounded-xl bg-primary text-primary-foreground font-semibold text-xs sm:text-sm hover:bg-primary/90 transition-all shadow-sm dark:shadow-none shrink-0"
+        className="fq-focus-ring w-full sm:w-auto inline-flex items-center justify-center gap-2 px-4 py-2 rounded-xl bg-primary text-primary-foreground font-medium text-[13px] hover:bg-primary/90 transition-all shrink-0"
       >
         <span>{t("home.resumeReading")}</span>
         <ArrowIcon className="size-4" strokeWidth={2} />

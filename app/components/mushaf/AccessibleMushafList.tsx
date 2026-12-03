@@ -28,7 +28,7 @@ export const AccessibleMushafList = ({ grants }: Props) => {
       )}
     >
       {grants.length === 0 ? (
-        <p className="rounded-xl bg-muted px-4 py-6 text-center text-xs text-muted-foreground">
+        <p className="rounded-xl border border-border/60 bg-[hsl(var(--well)/var(--well-alpha))] px-4 py-6 text-center text-xs text-muted-foreground">
           {t("mushaf.accessible.empty", "No shared mushafs yet.")}
         </p>
       ) : (
@@ -42,7 +42,7 @@ export const AccessibleMushafList = ({ grants }: Props) => {
               >
                 <PersonAvatar name={grant.user?.name} />
                 <div className="min-w-0 flex-1">
-                  <p className="truncate text-sm font-medium text-foreground">
+                  <p className="truncate text-[13px] font-medium text-foreground">
                     {grant.user?.name ??
                       t("mushaf.unknownUser", "Unknown user")}
                   </p>

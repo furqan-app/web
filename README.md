@@ -1,17 +1,13 @@
 # Furqan
 
-A word-focused Qur'an reading app. Next.js 14 (App Router), MySQL/Prisma, NextAuth (Google/GitHub), next-intl (ar/en), Tailwind/shadcn.
+A word-focused Qur'an reading app. Next.js 14 (App Router), MySQL/Prisma (`furqan_app`), static Quran JSON (`public/quran/`), NextAuth (Google/GitHub), next-intl (ar/en), Tailwind/shadcn.
 
 ## Architecture at a glance
 
-Two separate MySQL databases (see [ADR 0008](docs/architecture/adr/0008-quran-app-database-split.md)):
-
-| Database | Purpose | Env var | Prisma client | Local port |
-|---|---|---|---|---|
-| `furqan_quran` | Read-only Qur'an content | `QURAN_DATABASE_URL` | `quranPrisma` | 3307 |
-| `furqan_app` | User/interaction data | `APP_DATABASE_URL` | `appPrisma` | 3308 |
-
-Both clients are exported from `app/utils/db.ts`. Never add a relation/FK across the two domains.
+| Layer | Purpose | Env var / Source | Client / Loader |
+|---|---|---|---|
+| Static Quran JSON | Read-only Qur'an content & per-edition layouts | `public/quran/` (`npm run generate:quran`) | `app/lib/quran/static-data.ts` |
+| `furqan_app` MySQL | User/interaction data (local port `3308`) | `APP_DATABASE_URL` | `appPrisma` (`app/utils/db.ts`) |
 
 ## Local setup
 
@@ -21,27 +17,22 @@ Both clients are exported from `app/utils/db.ts`. Never add a relation/FK across
    ```
    Optionally `cp compose.env.example .env` to override docker-compose defaults (ports/credentials).
 
-2. **Databases** — start both MySQL containers + phpMyAdmin (`http://localhost:8081`):
+2. **Database** — start MySQL (`furqan_app` on `:3308`) + phpMyAdmin (`http://localhost:8081`):
    ```bash
    docker compose up -d
    ```
 
-3. **Install deps** — `postinstall` generates both Prisma clients into `app/generated/`:
+3. **Install deps** — `postinstall` generates `@/app/generated/app-client`:
    ```bash
    npm install
    ```
 
-4. **App schema** — create `users`/`marks` in `furqan_app`:
+4. **App schema** — apply versioned migrations to `furqan_app`:
    ```bash
-   npm run app-db-push
+   dotenv -e .env.local -- npx prisma migrate deploy --schema prisma/app/schema.prisma
    ```
 
-5. **Seed the Qur'an DB** — regenerate `furqan_quran` from the QDC API (destructive; see [ADR 0009](docs/architecture/adr/0009-reproducible-quran-seeder.md)):
-   ```bash
-   npm run seed:quran -- --force
-   ```
-
-6. **Run** the dev server on [http://localhost:3000](http://localhost:3000):
+5. **Run** the dev server on [http://localhost:3000](http://localhost:3000):
    ```bash
    npm run dev
    ```
@@ -49,18 +40,17 @@ Both clients are exported from `app/utils/db.ts`. Never add a relation/FK across
 ## Commands
 
 ```bash
-npm run dev                 # dev server (port 3000)
-npm run build               # production build
-npm run lint                # ESLint
-npm run prisma-generate     # regenerate both Prisma clients
-npm run app-db-push         # push the app schema to furqan_app
-npm run seed:quran -- --force  # rebuild furqan_quran from the QDC API (destructive)
-npm run quran-studio        # Prisma Studio for furqan_quran
-npm run app-studio          # Prisma Studio for furqan_app
-npm run extract-translations   # sync i18n keys
+npm run dev                  # dev server (port 3000)
+npm run build                # prisma migrate deploy + production build
+npm run lint                 # ESLint
+npm run type-check           # TypeScript type-check
+npm test                     # Vitest unit tests
+npm run prisma-generate      # regenerate app Prisma client
+npm run app-migrate-dev      # create & apply furqan_app migration
+npm run app-studio           # Prisma Studio for furqan_app
+npm run generate:quran       # regenerate static Quran JSON from QDC API (DB-free)
+npm run extract-translations # sync i18n keys
 ```
-
-The Qur'an seeder lives in `scripts/quran-seed/`; it refuses to run without `--force` and prints its target database first.
 
 ## Documentation
 

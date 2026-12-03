@@ -90,6 +90,7 @@
   "keepScreenAwakeLabel": "Keep screen awake",
   "keepScreenAwakeDescription": "Prevent your device screen from sleeping while the app is open",
   "theme": {
+    "appearance": "Appearance",
     "light": "Light",
     "dark": "Dark",
     "gold": "Gold"
@@ -261,6 +262,14 @@
       "cancel": "Cancel"
     }
   },
+  "heart": {
+    "navLink": "My Quranic Heart",
+    "pageTitle": "My Quranic Heart",
+    "title": "My Quranic Heart",
+    "progressTitle": "My Heart's State",
+    "mapAriaLabel": "Quranic Heart Map",
+    "signedOut": "Sign in to track your Quran memorization through My Quranic Heart map."
+  },
   "plans": {
     "navLink": "My Plans",
     "pageTitle": "Daily Awrad & Learning Plans",
@@ -277,6 +286,92 @@
       "progress": "Progress",
       "manage": "My Plans",
       "reminders": "Reminders"
+    },
+    "heart": {
+      "legend": {
+        "mastered": "Mastered",
+        "needsReview": "Needs Review",
+        "partial": "Partial",
+        "unmemorized": "Unmemorized"
+      },
+      "stats": {
+        "pagesMemorized": "Pages Memorized",
+        "pagesRemaining": "{count} pages remaining",
+        "completion": "Memorized"
+      },
+      "inspector": {
+        "selectSurahPrompt": "Select a surah from the map to inspect its memorization",
+        "readInMushaf": "Read in Mushaf",
+        "toolsTitle": "Marking Tool",
+        "toolMastered": "Mastered",
+        "toolNeedsReview": "Needs Review",
+        "toolEraser": "Unmemorized",
+        "toolHint": "Click page numbers below to apply the selected status",
+        "applyToAll": "Apply to all",
+        "totalPages": "pages",
+        "versesCount": "Verses",
+        "pageNumber": "Page {page}",
+        "surahPrefix": "Surah",
+        "pageAbbrev": "p.",
+        "retentionMastered": "{count} Mastered",
+        "retentionNeedsReview": "{count} Needs Review",
+        "sheetTitle": "Surah & Memorization Details",
+        "sheetDescription": "Edit surah pages and update their memorization and review status",
+        "makkah": "Meccan",
+        "madinah": "Medinan"
+      }
+    },
+    "heartPulse": {
+      "createTitle": "Create Smart Heart Pulse Wird",
+      "editTitle": "Edit Heart Pulse Wird",
+      "description": "A smart multi-track plan tailored to your Quran Heart memorization state, respecting your daily capacity and keeping your heart cells updated upon completion.",
+      "planName": "Heart Pulse",
+      "diagnosticTitle": "Current Heart Diagnosis",
+      "diagnosticHint": "Determines priorities for memorization and review",
+      "masteredPages": "mastered pages",
+      "slippingPages": "pages need review",
+      "unmemorizedPages": "unmemorized pages",
+      "directionLabel": "Memorization & Review Direction",
+      "directionAscending": "Ascending from Surah An-Nas",
+      "directionAscendingDesc": "Starts from short surahs & Juz Amma upward, skipping mastered surahs.",
+      "directionDescending": "Descending from Surah Al-Baqarah",
+      "directionDescendingDesc": "Starts from Surah Al-Baqarah downward according to mushaf order.",
+      "directionAscendingShort": "From An-Nas",
+      "directionDescendingShort": "From Al-Baqarah",
+      "pagesPerDayShort": "p/day",
+      "recommended": "Recommended",
+      "tracksLabel": "Select Tracks & Daily Targets",
+      "hifzDesc": "Memorizing unmemorized pages sequentially along the selected direction.",
+      "noUnmemorizedPages": "No unmemorized pages remaining; all surahs are already memorized.",
+      "motafallitDesc": "Reviews slipping pages needing attention to promote them to mastered.",
+      "noSlippingPages": "There are currently no pages needing review in your heart.",
+      "qareebDesc": "Trailing window to review and consolidate recent new memorization.",
+      "tahdeerDesc": "Listen to and recite tomorrow's new memorization portion in advance.",
+      "requiresUnmemorized": "Requires unmemorized pages in the new memorization track.",
+      "requiresHifzTrack": "Requires enabling the new memorization track first.",
+      "fullyMasteredNotice": "MashaAllah! Your heart is 100% mastered (604 pages). There are no unmemorized or slipping pages to schedule right now.",
+      "pagesPerDay": "page / day",
+      "halfPagePerDay": "half page / day",
+      "trailingPages": "trailing pages",
+      "trailingHalfPage": "last 0.5 page",
+      "trailingOnePage": "last page",
+      "trailingPageAndHalf": "last 1.5 pages",
+      "trailingTwoPages": "last 2 pages",
+      "repeatPasses": "repeats",
+      "cardTitle": "Smart Heart Pulse Wird",
+      "nameLabel": "Wird Name",
+      "goToWird": "Go to Today's Wird",
+      "activeDesc": "Daily plan based on your heart's memorization state.",
+      "bannerHint": "Create your wird from your heart pulse",
+      "createButton": "Create Heart Wird",
+      "editButton": "Edit Wird",
+      "startPlan": "Start Plan",
+      "saveChanges": "Save Changes",
+      "cancel": "Cancel",
+      "errors": {
+        "atLeastOneTrack": "Please select at least one track to activate the plan",
+        "generic": "An error occurred while saving the plan"
+      }
     },
     "dashboard": {
       "title": "Progress & Milestones",
@@ -514,6 +609,10 @@
       "custom": {
         "label": "Custom wird",
         "description": "A personalized goal with custom range and cadence."
+      },
+      "heartPulse": {
+        "label": "Heart Pulse",
+        "description": "A smart multi-track wird based on your heart's memorization state."
       }
     },
     "presets": {
@@ -546,7 +645,8 @@
       "hifz": "New memorization",
       "tahdeer": "Preparation",
       "qareeb": "Near review",
-      "baeed": "Distant review"
+      "baeed": "Distant review",
+      "motafallit": "Slipping review"
     },
     "activities": {
       "read": "Read",
@@ -832,6 +932,50 @@
   },
   "nativeSignIn": {
     "error": "Couldn't sign in with Google. Check your connection and that a Google account is on this device, then try again."
+  },
+  "memorization": {
+    "start": "Start memorization",
+    "startShort": "Memorize",
+    "listening": "Listening",
+    "checkWord": "Check word",
+    "preparing": "Preparing...",
+    "downloadingPercent": "Downloading... {percent}%",
+    "hint": "Hint",
+    "showText": "Show",
+    "hideText": "Hide",
+    "showTextAria": "Show mushaf text",
+    "hideTextAria": "Hide mushaf text",
+    "stop": "Stop",
+    "cancel": "Cancel",
+    "retry": "Retry",
+    "dismiss": "Dismiss",
+    "consentTitle": "Download voice memorization model",
+    "consentDescription": "A one-time on-device voice model (~25 MB) will be downloaded so memorization tracking works privately offline without sending audio to any server.",
+    "consentConfirm": "Download",
+    "aiDisclaimer": "Note: Memorization tracking uses AI and may make mistakes. It checks word recall only — it does not detect tajweed or tashkeel (diacritics) errors and does not replace a qualified teacher.",
+    "attribution": "Powered by Tilawa open-source speech model (CC BY 4.0)",
+    "settingsTitle": "Voice memorization model",
+    "settingsCached": "Saved on device for offline use",
+    "settingsNotCached": "Downloads on first use (~25 MB)",
+    "clearModel": "Clear model",
+    "clearing": "Clearing...",
+    "clearFailed": "Could not clear the saved model. Please try again.",
+    "strictnessLabel": "Strictness level",
+    "strictnessAria": "Memorization strictness: {level}, tap to switch",
+    "strictnessEasy": "Easy",
+    "strictnessMedium": "Medium",
+    "strictnessStrict": "Strict",
+    "strictnessDescEasy": "Best for children & beginners — forgiving on pronunciation while catching forgotten words and verses.",
+    "strictnessDescMedium": "Balanced for most reciters — catches word mistakes clearly with moderate pronunciation flexibility.",
+    "strictnessDescStrict": "For fluent reciters — highest sensitivity to word mistakes and pronunciation mismatches.",
+    "errors": {
+      "mic-denied": "Microphone permission denied. Allow access in your browser or device settings.",
+      "mic-unavailable": "No microphone available on this device.",
+      "insecure-context": "Voice memorization requires a secure connection (HTTPS).",
+      "offline-model-missing": "You are offline and the memorization model is not cached yet.",
+      "model-load-failed": "Failed to load the memorization model. Check your connection and try again.",
+      "inference-failed": "Voice tracking encountered an error. Please try again."
+    }
   },
   "close": "Close"
 }

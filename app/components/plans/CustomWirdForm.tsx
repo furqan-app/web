@@ -116,7 +116,7 @@ const SurahCombobox = ({
 
   return (
     <div className="flex flex-col gap-1.5 flex-1 min-w-0">
-      <label className="text-xs font-semibold text-muted-foreground">{label}</label>
+      <label className="text-xs font-medium text-foreground">{label}</label>
       <Popover open={open && !disabled} onOpenChange={setOpen}>
         <PopoverTrigger asChild>
           <button
@@ -665,7 +665,7 @@ export const CustomWirdForm = ({ existingPlan, preset, onDone }: Props) => {
       {/* 1. Name Input */}
       <div className="flex flex-col gap-1.5">
         <div className="flex items-center justify-between">
-          <label className="text-xs font-semibold text-foreground">
+          <label className="text-xs font-medium text-foreground">
             {t("plans.custom.nameLabel", "Wird name")}
           </label>
           {isNameManuallyEdited && !isEdit ? (
@@ -697,7 +697,7 @@ export const CustomWirdForm = ({ existingPlan, preset, onDone }: Props) => {
       {/* 2. Activity Picker */}
       <div className="flex flex-col gap-2">
         <div className="flex items-center justify-between">
-          <label className="text-xs font-semibold text-foreground">
+          <label className="text-xs font-medium text-foreground">
             {t("plans.custom.activityLabel", "Activity")}
           </label>
           {isEdit ? (
@@ -726,7 +726,7 @@ export const CustomWirdForm = ({ existingPlan, preset, onDone }: Props) => {
                 className={cn(
                   "flex flex-col items-center justify-center gap-1 min-h-[44px] py-2 px-1 rounded-xl transition-all duration-150 fq-focus-ring text-xs",
                   isSelected
-                    ? "bg-card text-foreground shadow-sm font-bold border border-border/60"
+                    ? "bg-card text-foreground shadow-sm font-medium border border-border/60"
                     : "text-muted-foreground hover:text-foreground",
                   isEdit && "opacity-70 cursor-not-allowed"
                 )}
@@ -744,7 +744,7 @@ export const CustomWirdForm = ({ existingPlan, preset, onDone }: Props) => {
       {/* 3. Range Section ("What") */}
       <div className="flex flex-col gap-4 rounded-2xl border border-border bg-card/40 p-4">
         <div className="flex items-center justify-between">
-          <span className="text-xs font-semibold text-foreground">
+          <span className="text-xs font-medium text-foreground">
             {t("plans.custom.rangeLabel", "Target range")}
           </span>
           <span className="text-xs font-medium text-primary">
@@ -797,7 +797,7 @@ export const CustomWirdForm = ({ existingPlan, preset, onDone }: Props) => {
                 className={cn(
                   "flex-1 min-h-[44px] whitespace-nowrap px-2 py-1.5 rounded-lg text-xs font-medium transition-all duration-150 fq-focus-ring flex items-center justify-center",
                   isSelected
-                    ? "bg-card text-foreground shadow-sm font-bold border border-border/60"
+                    ? "bg-card text-foreground shadow-sm font-medium border border-border/60"
                     : "text-muted-foreground hover:text-foreground",
                   isDisabled && "opacity-40 cursor-not-allowed"
                 )}
@@ -814,11 +814,11 @@ export const CustomWirdForm = ({ existingPlan, preset, onDone }: Props) => {
             <div className="flex items-center justify-between rounded-xl bg-card border border-border px-3 py-2.5">
               <div className="flex items-center gap-2">
                 <BookOpen className="size-4 text-primary" />
-                <span className="text-xs font-semibold text-foreground">
+                <span className="text-xs font-medium text-foreground">
                   {t("plans.custom.rangeMode.wholeMushaf", "Whole Quran")}
                 </span>
               </div>
-              <span className="rounded-md bg-primary/10 px-2 py-0.5 text-xs font-bold text-primary">
+              <span className="rounded-md bg-primary/10 px-2 py-0.5 text-xs font-medium text-primary">
                 {toLocaleNumeral(startPage, locale)} – {toLocaleNumeral(604, locale)}{" "}
                 {t("plans.pages", "pages")}
               </span>
@@ -985,7 +985,7 @@ export const CustomWirdForm = ({ existingPlan, preset, onDone }: Props) => {
 
       {/* 4. Cadence Section ("How") */}
       <div className="flex flex-col gap-4 rounded-2xl border border-border bg-card/40 p-4">
-        <label className="text-xs font-semibold text-foreground">
+        <label className="text-xs font-medium text-foreground">
           {t("plans.custom.cadenceLabel", "Schedule")}
         </label>
 
@@ -1003,7 +1003,7 @@ export const CustomWirdForm = ({ existingPlan, preset, onDone }: Props) => {
             className={cn(
               "flex-1 min-h-[44px] py-1.5 rounded-lg text-xs font-medium transition-all duration-150 fq-focus-ring flex items-center justify-center",
               cadenceTab === "daily"
-                ? "bg-card text-foreground shadow-sm font-bold border border-border/60"
+                ? "bg-card text-foreground shadow-sm font-medium border border-border/60"
                 : "text-muted-foreground hover:text-foreground"
             )}
           >
@@ -1017,7 +1017,7 @@ export const CustomWirdForm = ({ existingPlan, preset, onDone }: Props) => {
             className={cn(
               "flex-1 min-h-[44px] py-1.5 rounded-lg text-xs font-medium transition-all duration-150 fq-focus-ring flex items-center justify-center",
               cadenceTab === "weekly"
-                ? "bg-card text-foreground shadow-sm font-bold border border-border/60"
+                ? "bg-card text-foreground shadow-sm font-medium border border-border/60"
                 : "text-muted-foreground hover:text-foreground"
             )}
           >
@@ -1031,7 +1031,7 @@ export const CustomWirdForm = ({ existingPlan, preset, onDone }: Props) => {
             className={cn(
               "flex-1 min-h-[44px] py-1.5 rounded-lg text-xs font-medium transition-all duration-150 fq-focus-ring flex items-center justify-center",
               cadenceTab === "deadline"
-                ? "bg-card text-foreground shadow-sm font-bold border border-border/60"
+                ? "bg-card text-foreground shadow-sm font-medium border border-border/60"
                 : "text-muted-foreground hover:text-foreground"
             )}
           >
@@ -1051,7 +1051,7 @@ export const CustomWirdForm = ({ existingPlan, preset, onDone }: Props) => {
                   className={cn(
                     "flex-1 min-h-[40px] flex items-center justify-center rounded-full py-1 text-xs font-medium transition-colors text-center px-2",
                     dailySubtype === "fullRange"
-                      ? "bg-primary text-primary-foreground font-semibold"
+                      ? "bg-primary text-primary-foreground font-medium"
                       : "text-muted-foreground hover:text-foreground"
                   )}
                 >
@@ -1064,7 +1064,7 @@ export const CustomWirdForm = ({ existingPlan, preset, onDone }: Props) => {
                   className={cn(
                     "flex-1 min-h-[40px] flex items-center justify-center rounded-full py-1 text-xs font-medium transition-colors text-center px-2",
                     dailySubtype === "pace"
-                      ? "bg-primary text-primary-foreground font-semibold"
+                      ? "bg-primary text-primary-foreground font-medium"
                       : "text-muted-foreground hover:text-foreground"
                   )}
                 >
@@ -1114,7 +1114,7 @@ export const CustomWirdForm = ({ existingPlan, preset, onDone }: Props) => {
                   className="mt-0.5 size-4 rounded border-border text-primary focus:ring-primary fq-focus-ring cursor-pointer"
                 />
                 <label htmlFor="repeat-khatma" className="flex flex-col gap-0.5 cursor-pointer flex-1">
-                  <span className="text-xs font-bold text-foreground">
+                  <span className="text-xs font-medium text-foreground">
                     {t("plans.custom.repeatKhatma.title", "Repeat khatma automatically upon completion")}
                   </span>
                   <span className="text-[11px] text-muted-foreground">
@@ -1152,7 +1152,7 @@ export const CustomWirdForm = ({ existingPlan, preset, onDone }: Props) => {
                     className={cn(
                       "flex-1 min-h-[44px] min-w-[40px] whitespace-nowrap px-1 py-1.5 rounded-lg text-xs font-medium transition-all duration-150 fq-focus-ring flex items-center justify-center",
                       isSelected
-                        ? "bg-primary text-primary-foreground font-semibold"
+                        ? "bg-primary text-primary-foreground font-medium"
                         : "text-muted-foreground hover:text-foreground"
                     )}
                   >
@@ -1169,7 +1169,7 @@ export const CustomWirdForm = ({ existingPlan, preset, onDone }: Props) => {
           <div className="flex flex-col gap-3.5 pt-1">
             <div className="flex flex-col gap-2">
               <div className="flex items-center justify-between">
-                <label className="text-xs font-semibold text-muted-foreground">
+                <label className="text-xs font-medium text-foreground">
                   {t("plans.custom.targetDate", "Target date")}
                 </label>
                 {/* Preset chips */}
@@ -1179,7 +1179,7 @@ export const CustomWirdForm = ({ existingPlan, preset, onDone }: Props) => {
                       key={days}
                       type="button"
                       onClick={() => setDeadlineEndDate(getDatePlusDays(days))}
-                      className="rounded-md border border-border bg-card px-1.5 py-0.5 text-[10px] font-semibold text-muted-foreground hover:bg-muted/40 transition-colors"
+                      className="rounded-md border border-border bg-card px-1.5 py-0.5 text-[11px] font-medium text-muted-foreground hover:bg-muted/40 transition-colors"
                     >
                       +{days}
                     </button>
@@ -1220,10 +1220,10 @@ export const CustomWirdForm = ({ existingPlan, preset, onDone }: Props) => {
             <Sparkles className="size-4" />
           </div>
           <div className="flex flex-1 flex-col gap-1 min-w-0">
-            <span className="text-[11px] font-bold uppercase tracking-wider text-primary">
+            <span className="text-[11px] font-medium uppercase tracking-wider text-primary">
               {t("plans.custom.summaryBannerTitle", "Wird summary")}
             </span>
-            <p className="text-sm sm:text-base font-bold text-foreground leading-relaxed">
+            <p className="text-[13px] font-medium text-foreground leading-relaxed">
               {summarySentence}
             </p>
           </div>
@@ -1237,7 +1237,7 @@ export const CustomWirdForm = ({ existingPlan, preset, onDone }: Props) => {
         type="button"
         onClick={handleSubmit}
         disabled={!isValid || isPending}
-        className="w-full rounded-xl bg-primary px-4 py-2.5 text-sm font-semibold text-primary-foreground disabled:opacity-50 active:scale-[0.98] transition-transform duration-150 min-h-[44px]"
+        className="w-full rounded-xl bg-primary px-4 py-2.5 text-[13px] font-medium text-primary-foreground disabled:opacity-50 active:scale-[0.98] transition-transform duration-150 min-h-[44px]"
       >
         {isEdit
           ? t("plans.custom.save", "Save changes")

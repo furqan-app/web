@@ -9,6 +9,7 @@ import { Settings } from "lucide-react";
 import useTranslations from "@hooks/use-translations";
 import { OfflineRecitationSection } from "@components/offline/OfflineRecitationSection";
 import { OfflineTafsirSection } from "@components/offline/OfflineTafsirSection";
+import { OfflineMemorizationSection } from "@components/offline/OfflineMemorizationSection";
 import { MushafLayoutSection } from "@components/mushaf/MushafLayoutSection";
 import { useIsTablet } from "@hooks/use-is-tablet";
 import { QuranSafhaViewToggle } from "@components/QuranSafhaViewToggle";
@@ -83,7 +84,7 @@ export const SettingsSidebar = ({ open, onOpenChange }: Props = {}) => {
         {/* Grouped sections with identity overlines and hairline rows — matching
             the Reader Lab's structure. Three cohesive categories: Reading,
             Appearance, and Device & Recitation. */}
-        <div className="min-h-0 flex-1 space-y-4 overflow-y-auto px-5 pt-4 pb-[calc(1rem+env(safe-area-inset-bottom,0px))]">
+        <div className="min-h-0 flex-1 space-y-4 overflow-y-auto fq-scroll-nice px-5 pt-4 pb-[calc(1rem+env(safe-area-inset-bottom,0px))]">
           <SettingsSection
             title={t("settingsSectionReading", "Reading")}
           >
@@ -143,6 +144,7 @@ export const SettingsSidebar = ({ open, onOpenChange }: Props = {}) => {
               <AutoWriteSettingSection />
               <OfflineRecitationSection />
               <OfflineTafsirSection />
+              <OfflineMemorizationSection />
             </SettingsSection>
           )}
 

@@ -42,7 +42,7 @@ One call — `@me` resolves to the authenticated `gh` account, no separate ident
 3. Symlink `node_modules` and generate the Prisma client:
    ```bash
    ln -s $(pwd)/node_modules ../furqan-<slug>/node_modules
-   (cd ../furqan-<slug> && npm run postinstall)   # prisma generate for both schemas -> app/generated
+   (cd ../furqan-<slug> && npm run postinstall)   # prisma generate for prisma/app/schema.prisma -> app/generated
    ```
    Do not symlink `app/generated` from another worktree — it breaks `next build`
    (`Module not found: @/app/generated/app-client`), which local E2E now relies on.
@@ -135,7 +135,7 @@ Loads the right context (decisions + standards + plan), then implements the task
       ln -s $(pwd)/node_modules ../furqan-<slug>/node_modules
       (cd ../furqan-<slug> && npm run postinstall)
       ```
-      `npm run postinstall` runs `prisma generate` for both schemas, producing a complete local `app/generated`. Do **not** symlink `app/generated` from another worktree — it holds the Prisma client, and a symlink resolves inconsistently under `next build` (`Module not found: @/app/generated/app-client`, often surfacing as a misleading `not-found.tsx doesn't have a root layout`). Local E2E now runs a build, so the worktree must be buildable.
+      `npm run postinstall` runs `prisma generate` for `prisma/app/schema.prisma`, producing a complete local `app/generated`. Do **not** symlink `app/generated` from another worktree — it holds the Prisma client, and a symlink resolves inconsistently under `next build` (`Module not found: @/app/generated/app-client`, often surfacing as a misleading `not-found.tsx doesn't have a root layout`). Local E2E now runs a build, so the worktree must be buildable.
    4. **Determine whether a dev server is needed** — scan the plan's "Files to Change" section:
       - If **every** listed path is under `docs/` or `.claude/` → this is a docs/tooling task; skip steps 5–8 (no port, no state file entry, no dev server)
       - If **any** path is under `app/`, `components/`, `lib/`, `prisma/`, or other app directories → proceed with steps 5–8

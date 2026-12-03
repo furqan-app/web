@@ -1,31 +1,31 @@
 # Db — Decisions
 
-Active decisions for databases — connection, the two-DB split, local dev containers, PageMetadata. Part of `docs/architecture/decisions/`; always-loaded index is [`../DECISIONS.md`](../DECISIONS.md).
+Active decisions for the `furqan_app` database, static Quran JSON pipeline, and PageMetadata (legacy `furqan_quran` DB sections retained below as superseded history). Part of `docs/architecture/decisions/`; always-loaded index is [`../DECISIONS.md`](../DECISIONS.md).
 
 ---
 
 ## Database Connection
 
-**Status:** active
+**Status:** active (updated `#751` — single DB `furqan_app`)
 
-**Decision:** MySQL runs on non-standard ports — `furqan_quran` on **3307**, `furqan_app` on **3308** (local dev; see "Database Split" below). Prisma is used exclusively for all DB queries: content queries go through `quranPrisma`, user/interaction queries through `appPrisma`, both exported from `app/utils/db.ts`. PrismaClient instances are constructed **without explicit datasource URLs** — Prisma reads `QURAN_DATABASE_URL`/`APP_DATABASE_URL` from the environment at query time via schema `env()` declarations. See [ADR 0010](../adr/0010-prisma-no-explicit-datasource-url.md).
+**Decision:** Application data (`furqan_app`) runs on MySQL port **3308** in local dev (`compose.yml`'s `app-db`, user `app_user`; phpMyAdmin on `8081`). All DB queries go through `appPrisma` exported from `app/utils/db.ts` (client generated to `app/generated/app-client` from `prisma/app/schema.prisma`, using versioned migrations per [ADR 0051](../adr/0051-prisma-migrations-app-db.md)). `PrismaClient` is constructed **without an explicit datasource URL** so Prisma reads `APP_DATABASE_URL` at query time via schema `env()`. See [ADR 0010](../adr/0010-prisma-no-explicit-datasource-url.md) and [ADR 0078](../adr/0078-static-quran-indexes-without-db.md). Quran content is no longer stored in MySQL (`furqan_quran` retired in `#751`).
 
 **Constraints:**
-- Do not use port 3306 — will fail in dev.
-- Both local DBs run as separate containers via `compose.yml`; app-db is 3308, not 3307.
-- `Chapter.pages` is a `"startPage-endPage"` string (e.g. `"1-21"`), not an array. Use `.split('-')[0]` to get the starting page.
+- Do not use port 3306 in dev — `app-db` runs on **3308**.
+- `Chapter.pages` in static `public/quran/chapters.json` is a `"startPage-endPage"` string (e.g. `"1-21"`), not an array.
 - Do not pass explicit datasource URLs to PrismaClient constructors — `new URL()` at module scope crashes Next.js builds when env vars are absent (ADR 0010).
-- `connection_limit=1` must be embedded in the DATABASE_URL string (e.g. `?connection_limit=1`) rather than added programmatically. The value must be 1, not higher: during `next build`, Next.js spawns multiple worker processes for static generation; each worker holds its own `quranPrisma` + `appPrisma` pool, so total open connections = N_workers × 2 × connection_limit. Hostinger caps at 75 connections per DB user — deploying with `connection_limit=5` exhausted that cap at ~8 workers. With `connection_limit=1`, up to 37 workers can run before hitting the ceiling.
+- `connection_limit=1` must be embedded in `APP_DATABASE_URL` (e.g. `?connection_limit=1`) rather than added programmatically. Hostinger caps at 75 connections per DB user; with worker processes during builds/SSR, keeping `connection_limit=1` avoids exhausting the cap.
+- Never store Quran content tables in `furqan_app`: keep `Mark`/`User`/`UserPlan` Quran links as scalar references (`marked_id`, `page_number`, etc.) alongside static JSON under `public/quran/`.
 - There is no raw `mysql2` connection export from `db.ts` — if a raw connection is ever needed, create it inside the function that uses it, not at module scope.
-- In dev, `quranPrisma`/`appPrisma` are cached on `globalThis` (guarded to `NODE_ENV !== "production"`) so Next.js HMR reuses the same client/pool across module reloads instead of creating a new one — and a new set of open connections — on every edit. Production is unaffected (module loads once per process there already). See `docs/plans/fix-dev-hmr-prisma-connections.md`. Do not remove this guard as "unnecessary" — without it, a dev session of repeated edits exhausts the MySQL connection cap.
+- In dev, `appPrisma` is cached on `globalThis` (guarded to `NODE_ENV !== "production"`) so Next.js HMR reuses the same client/pool across module reloads instead of opening new connections on every edit. See `docs/plans/fix-dev-hmr-prisma-connections.md`. Do not remove this guard as "unnecessary".
 
 ---
 
 ## Database Split (Quran vs Application)
 
-**Status:** active
+**Status:** superseded by ADR 0078 / #751 (2026-11-29)
 
-**Decision:** Quran content and application data live in two separate MySQL databases, each with its own Prisma schema and generated client. See [ADR 0008](../adr/0008-quran-app-database-split.md).
+**Decision:** Quran content and application data lived in two separate MySQL databases, each with its own Prisma schema and generated client. See [ADR 0008](../adr/0008-quran-app-database-split.md). (`#748`–`#751` moved all Quran content reads/generation to static JSON under `public/quran/` and retired `furqan_quran`, `quranPrisma`, and `prisma/quran/`; only `furqan_app` remains, keeping its scalar-only references intact.)
 
 | Domain | Database | Env var | Client | Models |
 |---|---|---|---|---|
@@ -46,9 +46,9 @@ Schemas live at `prisma/quran/schema.prisma` and `prisma/app/schema.prisma`; cli
 
 ## Local Development Databases (Docker & Seeding)
 
-**Status:** active
+**Status:** superseded by ADR 0078 / #751 (2026-11-29)
 
-**Decision:** Local dev runs the two split databases as **two separate MySQL 8.0 containers** via `compose.yml`: `quran-db` (`furqan_quran`, host port 3307, user `quran_user`), `app-db` (`furqan_app`, host port 3308, user `app_user`), plus `phpmyadmin` on 8081 (`PMA_HOSTS` lists both; no shared auto-login, since the two DBs have distinct credentials). Two containers with **distinct credentials** (not one container / one shared user) mirrors ADR 0008's separate-hosting model. `.env.local`'s `QURAN_DATABASE_URL`/`APP_DATABASE_URL` must match these per-DB users; changing a container's `MYSQL_USER` only takes effect on a fresh data dir, so recreate that DB's volume when its user changes.
+**Decision:** Local dev previously ran two MySQL 8.0 containers (`quran-db` on 3307 + `app-db` on 3308) with a destructive QDC database seeder (`scripts/quran-seed/`). After `#751`, `compose.yml` runs only `app-db` (`furqan_app` on 3308) + `phpmyadmin` (`8081`), and `npm run generate:quran` regenerates `public/quran/` directly from QDC without any Quran DB container.
 
 **Seeding:** `furqan_quran` is (re)generated by the reproducible seeder — see [ADR 0009](../adr/0009-reproducible-quran-seeder.md). One command runs `prisma db push --force-reset` (Prisma owns the schema), fetches `chapters` (QDC `/chapters`) and `verses`+`words` (QDC by-page), and **derives** `page_metadata`/`rubs`/`rub_verse_mappings` from `verses` in FK order. It is destructive and refuses without `--force`. This replaces the earlier one-time path (scraper for `verses`/`words`/`page_metadata` + `quran_db.sql` dump-copy for `chapters`/`rubs`/`rub_verse_mappings`). App tables `users`/`marks` → `npm run app-db-push`.
 
@@ -65,6 +65,21 @@ Schemas live at `prisma/quran/schema.prisma` and `prisma/app/schema.prisma`; cli
 
 **Status:** active
 
-**Decision:** Per-page structural info (surah_id, juz_number, hizb_number, hizb_position) is stored in the `PageMetadata` DB table and fetched at page-generation time. Not computed at runtime.
+**Decision:** Per-page structural info (`surah_id`, `juz_number`, `hizb_number`, `hizb_position`) is derived in memory at static-generation time by `scripts/quran-static/generate.js` and emitted into `public/quran/pages/{mushafId}/{page}.json`. Not computed at request runtime.
 
 **`hizb_position` values:** `null` (no new rub starts on this page), `"hizb"`, `"hizb-quarter"`, `"hizb-half"`, `"hizb-three-quarters"`.
+
+---
+
+## Build-Generated Static Quran Indexes (DB-Free Pipeline)
+
+**Status:** active
+
+**Decision:** All committed Quran text, division, and layout JSON under `public/quran/` (excluding `reciters-*.json`, which is generated from MP3Quran by `scripts/quran-reciters/generate.js`) is generated by a single DB-free QDC pipeline (`scripts/quran-static/generate.js` via `npm run generate:quran`, with individual `generate:quran-*` scripts delegating to it with zero DB dependency). Existing client assets (`chapters.json`, `juz-starts.json`, `search-index.json`, `pages/{mushafId}/{page}.json`, `verse-pages/{mushafId}.json`) are emitted byte-identically alongside four server/service indexes (`page-bounds/{mushafId}.json`, `rubs.json`, `verses.json`, `words.json`). See [ADR 0078](../adr/0078-static-quran-indexes-without-db.md).
+
+**Constraints:**
+- **Atomic writes only:** Fetch all pages across all registered mushaf editions into memory and run `validateLayouts` and completeness checks before writing any file; write via two-phase temp staging, rename, and destination rollback so partial failures never corrupt `public/quran/`.
+- **Byte-for-byte parity on existing outputs:** Preserve `pageMetadata.id` deterministic numbering (`mushaf 2` → `1..604`, `mushaf 19` → `605..1208`, `mushaf 1` → `1209..1812`) and exact field ordering across `chapters.json`, `juz-starts.json`, `search-index.json`, `pages/*/*.json`, and `verse-pages/*.json`; verify via `--verify-existing`.
+- **Zero client precache growth:** Keep `page-bounds/*.json`, `rubs.json`, `verses.json`, and `words.json` excluded from `globPublicPatterns` in `next.config.mjs` and `app/sw.ts` precache flows so mobile PWA and Capacitor memory/storage never grow.
+- **Edition vs riwayah separation:** Edition-scoped files stay keyed by `{mushafId}` (`pages`, `verse-pages`, `page-bounds`), while text/division indexes (`chapters`, `juz-starts`, `search-index`, `rubs`, `verses`, `words`) remain grouped by riwayah semantics (Hafs today) so future riwayat (e.g., Warsh, Qaloon) can be added cleanly.
+- **Server-side read split (`app/lib/quran/static-data.ts`):** Cache shared aggregate indexes (`rubs.json`, `verses.json`, `words.json`, `page-bounds/{mushafId}.json`, `verse-pages/{mushafId}.json`) once per process with promise eviction on failure so transient read errors recover; keep per-page reads (`pages/{mushafId}/{page}.json` in `getPageWords`) direct and uncached from disk so SSR builds and dynamic grant renders never retain 23 MB+ of page JSON per edition in Node RAM.

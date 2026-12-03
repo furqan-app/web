@@ -74,9 +74,9 @@ A static, highest-risk-first list (last reconciled against the decisions 2026-08
 - No per-edition or per-page justification branch in `QuranLine` — line centering is edition- and page-independent.
 
 ### Database / schema
-- Never add a foreign key or Prisma relation crossing `furqan_quran` ↔ `furqan_app` — scalar id references only.
-- `furqan_quran` has no migrations (seeder-owned, `db push --force-reset`); `furqan_app` uses versioned `prisma migrate`.
-- Use `quranPrisma`/`appPrisma` explicitly — there is no single `prisma` client.
+- Keep Quran content in committed static JSON (`public/quran/`, ADR 0078) and store only scalar Quran references in `furqan_app` — never add Quran content tables or relations back into `furqan_app`.
+- `furqan_app` uses versioned `prisma migrate` (`npm run app-migrate-dev`, ADR 0051); never use `db push --force-reset` on `furqan_app`.
+- Use `appPrisma` from `@/app/utils/db` for all database queries and import Prisma types from `@/app/generated/app-client` — never `prisma` or removed `quranPrisma`.
 - `Chapter.pages` is a `"start-end"` string, not an array.
 
 ### PWA / offline
@@ -123,10 +123,10 @@ Apply on every task, scoped to the domains actually touched.
 - A new asset directory under `public/` must be added to `middleware.ts`'s matcher exclusion list, or `intl-middleware` 404s it behind a locale prefix.
 - Any new precache rule needs an explicit consent gate — `display-mode` alone is never sufficient.
 
-**Database schema (Prisma)**
-- New table: which database, `quran` or `app`? Scalar-id references only across the split.
+**Database schema (Prisma — `furqan_app`)**
+- Schema changes live in `prisma/app/schema.prisma` with scalar-only Quran references (never duplicate static `public/quran/` content into SQL tables).
 - `String @db.Text` for anything that can exceed 191 chars; plain `String` for single-word/short fields.
-- `furqan_app` schema changes need a migration (`app-migrate-dev`); `furqan_quran` changes need a reseed, not a migration file.
+- Every `furqan_app` schema change requires a versioned migration (`npm run app-migrate-dev`).
 
 **Clean code / YAGNI / KISS / DRY**
 - No new abstraction (registry, factory, provider interface) until a second real consumer exists.

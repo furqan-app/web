@@ -160,7 +160,7 @@ test.describe("Search Results Page", () => {
       await waitForIndexPrecached(page);
 
       // Any hit to the search API while offline is a bug — the engine must read
-      // the index directly (searchVersesOnline bails on navigator.onLine).
+      // the index directly (search runs locally against the static index).
       let searchApiCalls = 0;
       await page.route("**/api/search/**", (route) => {
         searchApiCalls += 1;
@@ -225,7 +225,7 @@ test.describe("Search Results Page", () => {
       await waitForIndexPrecached(page);
 
       // Any hit to the search API while offline is a bug — the engine must read
-      // the index directly (searchVersesOnline bails on navigator.onLine).
+      // the index directly (search runs locally against the static index).
       let searchApiCalls = 0;
       await page.route("**/api/search/**", (route) => {
         searchApiCalls += 1;
@@ -328,7 +328,7 @@ test.describe("Search Results Page", () => {
       });
 
       // Any hit to the search API at any point is a bug — the engine must read
-      // the index directly (searchVersesOnline bails on navigator.onLine).
+      // the index directly (search runs locally against the static index).
       let searchApiCalls = 0;
       await page.route("**/api/search/**", (route) => {
         searchApiCalls += 1;

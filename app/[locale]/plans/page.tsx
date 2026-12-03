@@ -6,6 +6,8 @@ import { MyPlansList } from "@/app/components/plans/MyPlansList";
 import { PlansSignedOutPrompt } from "@/app/components/plans/PlansSignedOutPrompt";
 import { AddPlanButton } from "@/app/components/plans/AddPlanButton";
 import { Locale } from "@/app/types/config";
+import { PageShell } from "@/app/components/ui/PageShell";
+import { PageHeader } from "@/app/components/ui/PageHeader";
 
 export default async function PlansPage({
   params: { locale },
@@ -20,27 +22,17 @@ export default async function PlansPage({
   ]);
 
   return (
-    <main className="container mx-auto px-4 py-8 md:py-10 max-w-2xl min-h-[calc(100dvh-3.5rem)]">
-      {/* Page Header: Title on start side + promoted AddPlanButton on end side */}
-      <header className="mb-6 md:mb-8 flex items-center justify-between gap-3 flex-wrap">
-        <div className="flex items-center gap-3">
-          <span className="fq-rule-mark hidden sm:inline-block" aria-hidden="true" />
-          <h1 className="font-tajawal font-extrabold text-2xl md:text-3xl text-foreground">
-            {t("plans.pageTitle")}
-          </h1>
-          <span className="fq-rule-mark fq-rule-mark--flip hidden sm:inline-block" aria-hidden="true" />
-        </div>
-
-        {session?.user ? (
-          <AddPlanButton variant="header" />
-        ) : null}
-      </header>
+    <PageShell>
+      <PageHeader
+        title={t("plans.pageTitle")}
+        action={session?.user ? <AddPlanButton variant="header" /> : undefined}
+      />
 
       {session?.user ? (
         <MyPlansList />
       ) : (
         <PlansSignedOutPrompt />
       )}
-    </main>
+    </PageShell>
   );
 }

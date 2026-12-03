@@ -93,7 +93,7 @@ export const OfflineDownloadPanel = ({
           strokeWidth={1.6}
         />
         <div className="space-y-1.5">
-          <h2 className="text-base font-semibold">
+          <h2 className="text-sm font-semibold">
             {t("offline.offlineTitle", "You're offline")}
           </h2>
           <p className="text-sm text-muted-foreground">
@@ -114,7 +114,7 @@ export const OfflineDownloadPanel = ({
     return (
       <div className="space-y-4">
         <div className="space-y-1.5 text-center">
-          <h2 className="text-base font-semibold">
+          <h2 className="text-sm font-semibold">
             {t("offline.runningTitle", "Downloading the Quran")}
           </h2>
         </div>
@@ -136,7 +136,7 @@ export const OfflineDownloadPanel = ({
             className="mx-auto size-8 text-muted-foreground"
             strokeWidth={1.6}
           />
-          <h2 className="text-base font-semibold">
+          <h2 className="text-sm font-semibold">
             {t("offline.partialTitle", "Some pages couldn't be downloaded")}
           </h2>
           <p className="text-sm text-muted-foreground">
@@ -166,7 +166,7 @@ export const OfflineDownloadPanel = ({
     <div className="space-y-4">
       <div className="space-y-1.5 text-center">
         <BookOpenCheck className="mx-auto size-8 text-primary" strokeWidth={1.6} />
-        <h2 className="text-base font-semibold">{title}</h2>
+        <h2 className="text-sm font-semibold">{title}</h2>
         <p className="text-sm text-muted-foreground">
           {leadIn ? `${leadIn} ${sizeNotice}` : sizeNotice}
         </p>

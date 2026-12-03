@@ -31,7 +31,7 @@ Plans (awrad) exist to build and sustain the habit of working through the mushaf
 
 ## Operating Context
 
-- Two-database split: `furqan_quran` (read-only Quran content) and `furqan_app` (user/interaction data) — never joined by FK (ADR 0008).
+- Single-database (`furqan_app` for user/interaction data) + committed build-time static Quran JSON under `public/quran/` (ADR 0078), storing scalar-only Quran references in `furqan_app`.
 - Core surfaces: mushaf reader (`/mushaf`), shared mushaf view (`/mushaf/[grant]`), page reader (`/pages/[id]`, `/pages/vertical`), marks (`/marks`), plans (`/plans`).
 - Locale-scoped routing (`/[locale]/...`), Arabic (RTL) and English (LTR) via next-intl.
 - Notifications (push + in-app) nudge users back into their reading habit.

@@ -38,11 +38,11 @@
                 <category android:name="android.intent.category.BROWSABLE" />
                 <data
                     android:scheme="https"
-                    android:host="furqan.taha7.com"
+                    android:host="furqan.athar-group.com"
                     android:pathPrefix="/ar" />
                 <data
                     android:scheme="https"
-                    android:host="furqan.taha7.com"
+                    android:host="furqan.athar-group.com"
                     android:pathPrefix="/en" />
             </intent-filter>
 
@@ -66,4 +66,10 @@
          from a user gesture (the settings toggle tap). Never SCHEDULE_EXACT_ALARM
          or RECEIVE_BOOT_COMPLETED — FCM delivery needs neither. -->
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
+    <!-- Memorization Mode on-device ASR (#649 / ADR 0080): Capacitor's built-in
+         BridgeWebChromeClient.onPermissionRequest requests BOTH RECORD_AUDIO and
+         MODIFY_AUDIO_SETTINGS when the WebView grants AUDIO_CAPTURE. -->
+    <uses-permission android:name="android.permission.RECORD_AUDIO" />
+    <uses-permission android:name="android.permission.MODIFY_AUDIO_SETTINGS" />
+    <uses-feature android:name="android.hardware.microphone" android:required="false" />
 </manifest>

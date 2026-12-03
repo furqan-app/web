@@ -1,8 +1,14 @@
 import { NextRequest } from "next/server";
 import { jsonResponse } from "@/app/api/response";
-import { appPrisma, quranPrisma } from "@/app/utils/db";
+import { appPrisma } from "@/app/utils/db";
 import { extractUser } from "@/app/api/request";
 import { withAuthorNames, type MarkWithAuthor } from "@/app/api/mushaf/access";
+import { getSurahs } from "@/app/hooks/get-surahs";
+import {
+  getStaticVerses,
+  getStaticWords,
+  type StaticWord,
+} from "@/app/lib/quran/static-data";
 import {
   VERSE_SNIPPET_WORD_LIMIT,
   MARK_CATEGORIES,
@@ -33,11 +39,21 @@ export type MarksPage = {
   data: Array<MarkListItem>;
 };
 
-const buildVerseSnippet = (words: Array<{ qpc_uthmani_hafs: string }>) => {
-  const displayWords = words.map((w) => w.qpc_uthmani_hafs);
-  return displayWords.length > VERSE_SNIPPET_WORD_LIMIT
-    ? `${displayWords.slice(0, VERSE_SNIPPET_WORD_LIMIT).join(" ")} ...`
-    : displayWords.join(" ");
+// Walk contiguous `verseKey:pos` keys in words.json so rub-starting tokens like
+// "۞ إِنَّ" stay counted as one word instead of splitting on whitespace.
+const buildVerseSnippet = (
+  verseKey: string,
+  words: Record<string, StaticWord>,
+): string => {
+  const displayWords: string[] = [];
+  for (let pos = 1; pos <= VERSE_SNIPPET_WORD_LIMIT; pos++) {
+    const word = words[`${verseKey}:${pos}`];
+    if (!word) break;
+    displayWords.push(word.h);
+  }
+  const hasMore = Boolean(words[`${verseKey}:${VERSE_SNIPPET_WORD_LIMIT + 1}`]);
+  const snippet = displayWords.join(" ");
+  return hasMore ? `${snippet} ...` : snippet;
 };
 
 const VALID_CATEGORIES = new Set(MARK_CATEGORIES.map((c) => c.key));
@@ -47,39 +63,25 @@ const VALID_CATEGORIES = new Set(MARK_CATEGORIES.map((c) => c.key));
  * so returned marks carry the denormalized fields needed by the local store (#546/#551).
  */
 const enrichMarks = async (
-  marks: Array<MarkWithAuthor>
+  marks: Array<MarkWithAuthor>,
 ): Promise<Array<MarkListItem>> => {
-  const wordMarks = marks.filter((m) => m.marked_type === "word");
-  const verseMarks = marks.filter((m) => m.marked_type === "verse");
+  if (marks.length === 0) return [];
 
-  const [words, verses] = await Promise.all([
-    wordMarks.length
-      ? quranPrisma.word.findMany({
-          where: { location: { in: wordMarks.map((m) => m.marked_id) } },
-          include: { verse: { include: { chapter: true } } },
-        })
-      : Promise.resolve([]),
-    verseMarks.length
-      ? quranPrisma.verse.findMany({
-          where: { verse_key: { in: verseMarks.map((m) => m.marked_id) } },
-          include: {
-            chapter: true,
-            Word: {
-              where: { char_type_name: "word" },
-              orderBy: { position: "asc" },
-            },
-          },
-        })
-      : Promise.resolve([]),
+  const [words, verses, surahs] = await Promise.all([
+    getStaticWords(),
+    getStaticVerses(),
+    getSurahs(),
   ]);
-
-  const wordByLocation = new Map(words.map((w) => [w.location, w]));
-  const verseByKey = new Map(verses.map((v) => [v.verse_key, v]));
+  const surahById = new Map(surahs.map((s) => [s.id, s]));
 
   return marks.flatMap((mark) => {
     if (mark.marked_type === "word") {
-      const word = wordByLocation.get(mark.marked_id);
-      if (!word) return [];
+      const word = words[mark.marked_id];
+      const parts = mark.marked_id.split(":");
+      const verseKey = parts.length === 3 ? `${parts[0]}:${parts[1]}` : "";
+      const verse = verses[verseKey];
+      const chapter = verse ? surahById.get(verse.chapter_id) : undefined;
+      if (!word || !verse || !chapter) return [];
 
       return [
         {
@@ -88,18 +90,19 @@ const enrichMarks = async (
           marked_type: mark.marked_type,
           marked_id: mark.marked_id,
           page_number: mark.page_number,
-          chapter_name_simple: word.verse.chapter.name_simple,
-          chapter_name_arabic: word.verse.chapter.name_arabic,
-          verse_number: word.verse.verse_number,
-          snippet: word.qpc_uthmani_hafs,
+          chapter_name_simple: chapter.name_simple,
+          chapter_name_arabic: chapter.name_arabic,
+          verse_number: verse.verse_number,
+          snippet: word.h,
           from_user: mark.from_user,
           author_name: mark.author_name,
         },
       ];
     }
 
-    const verse = verseByKey.get(mark.marked_id);
-    if (!verse) return [];
+    const verse = verses[mark.marked_id];
+    const chapter = verse ? surahById.get(verse.chapter_id) : undefined;
+    if (!verse || !chapter) return [];
 
     return [
       {
@@ -108,10 +111,10 @@ const enrichMarks = async (
         marked_type: mark.marked_type,
         marked_id: mark.marked_id,
         page_number: mark.page_number,
-        chapter_name_simple: verse.chapter.name_simple,
-        chapter_name_arabic: verse.chapter.name_arabic,
+        chapter_name_simple: chapter.name_simple,
+        chapter_name_arabic: chapter.name_arabic,
         verse_number: verse.verse_number,
-        snippet: buildVerseSnippet(verse.Word),
+        snippet: buildVerseSnippet(mark.marked_id, words),
         from_user: mark.from_user,
         author_name: mark.author_name,
       },

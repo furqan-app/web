@@ -153,7 +153,7 @@ Supersedes the marks clause of ADR 0014 for the self mushaf. See
   skew remains — that is inherent to last-write-wins and is accepted.
 - **Local records denormalize `snippet`, `chapter_name_simple`, `chapter_name_arabic` and
   `verse_number`**, captured in `MarkModal` at creation time. `/api/marks` builds these
-  server-side from `quranPrisma`; a guest has no session and an offline user has no
+  server-side from static Quran JSON (`public/quran/{words,verses,chapters}.json`; updated #750); a guest has no session and an offline user has no
   server, so My Marks cannot render without them.
 - **The owner stamp is sticky and evidence-based — never derived from `useSession()`.**
   next-auth reports **unauthenticated** whenever the `/api/auth/session` fetch fails or is

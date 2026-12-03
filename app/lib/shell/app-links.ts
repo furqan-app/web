@@ -1,4 +1,4 @@
-export const APP_LINK_HOST = "furqan.taha7.com";
+export const APP_LINK_HOST = "furqan.athar-group.com";
 export const HANDLED_APP_LINKS_KEY = "fq:handled-app-links";
 
 export function isSafeLocalePath(path: string): boolean {

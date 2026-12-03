@@ -265,7 +265,7 @@ export function DailyWirdReminderSection({ portalContainer: externalContainer }:
       data-testid="settings-section-wird-reminder"
     >
       {isError ? (
-        <div className="fq-section-row py-2 text-xs text-destructive">
+        <div className="flex items-center justify-between gap-3 px-4 sm:px-5 py-3 text-xs text-destructive">
           <span>
             {t("notifications.settings.wirdReminderLoadError", "Failed to load reminder settings")}
           </span>
@@ -279,12 +279,12 @@ export function DailyWirdReminderSection({ portalContainer: externalContainer }:
         </div>
       ) : (
         <>
-          <div className="fq-section-row">
+          <div className="flex items-center justify-between gap-3 p-4 sm:p-5">
             <label htmlFor="wird-reminder-switch" className="cursor-pointer flex-1 min-w-0">
-              <span className="text-[13px] font-medium text-foreground leading-tight">
+              <span className="block text-sm font-semibold text-foreground leading-snug">
                 {t("notifications.settings.wirdReminderTitle", "Daily Wird Reminders")}
               </span>
-              <p className="text-[11px] text-muted-foreground mt-0.5 leading-tight">
+              <p className="text-xs text-muted-foreground mt-0.5 leading-relaxed">
                 {t(
                   "notifications.settings.wirdReminderDescription",
                   "Daily reminders to keep up with your Quran reading at your preferred times"
@@ -301,7 +301,7 @@ export function DailyWirdReminderSection({ portalContainer: externalContainer }:
           </div>
 
           {saveError && (
-            <div className="px-3.5 py-2 bg-destructive/10 border-t border-destructive/20 text-xs text-destructive flex items-center justify-between">
+            <div className="px-4 sm:px-5 py-2.5 bg-destructive/10 border-t border-destructive/20 text-xs text-destructive flex items-center justify-between">
               <span>{t("notifications.settings.wirdReminderLoadError", "Failed to update reminder settings")}</span>
               <button
                 type="button"
@@ -316,7 +316,7 @@ export function DailyWirdReminderSection({ portalContainer: externalContainer }:
           {hasDedicatedReminders && !enabled && (
             <div
               data-testid="dedicated-reminders-remain-notice"
-              className="px-3.5 py-2.5 bg-muted/20 border-t border-border/60 text-[11px] text-muted-foreground leading-relaxed flex items-start gap-2"
+              className="px-4 sm:px-5 py-2.5 bg-muted/20 border-t border-border/60 text-xs text-muted-foreground leading-relaxed flex items-start gap-2"
             >
               <Info className="size-4 shrink-0 text-primary mt-0.5" />
               <span>
@@ -329,7 +329,7 @@ export function DailyWirdReminderSection({ portalContainer: externalContainer }:
           )}
 
           {enabled && (
-            <div className="border-t border-dashed border-border bg-muted/25 px-3.5 py-3 space-y-2.5">
+            <div className="border-t border-border/60 px-4 sm:px-5 py-4 space-y-3.5">
               {generalSlots.map((slot, index) => {
                 const isFirst = index === 0;
                 const isWeekly = slot.recurrence === "weekly";
@@ -337,7 +337,7 @@ export function DailyWirdReminderSection({ portalContainer: externalContainer }:
                 return (
                   <div key={slot.slot} className="flex flex-col gap-2">
                     <div className="flex items-center justify-between gap-3">
-                      <label className="text-[12px] font-medium text-foreground shrink-0">
+                      <label className="text-[13px] font-medium text-foreground shrink-0">
                         {tIntl("notifications.settings.wirdReminderSlotLabel", {
                           n: toLocaleNumeral(index + 1, locale),
                         })}
@@ -382,7 +382,7 @@ export function DailyWirdReminderSection({ portalContainer: externalContainer }:
                           onClick={() => handleSlotRecurrenceChange(slot.slot, "daily")}
                           className={`min-h-[44px] px-2.5 rounded-full text-[11px] font-medium transition-colors disabled:opacity-50 ${
                             !isWeekly
-                              ? "bg-primary text-primary-foreground font-semibold"
+                              ? "bg-primary text-primary-foreground font-medium"
                               : "text-muted-foreground hover:text-foreground"
                           }`}
                         >
@@ -396,7 +396,7 @@ export function DailyWirdReminderSection({ portalContainer: externalContainer }:
                           onClick={() => handleSlotRecurrenceChange(slot.slot, "weekly")}
                           className={`min-h-[44px] px-2.5 rounded-full text-[11px] font-medium transition-colors disabled:opacity-50 ${
                             isWeekly
-                              ? "bg-primary text-primary-foreground font-semibold"
+                              ? "bg-primary text-primary-foreground font-medium"
                               : "text-muted-foreground hover:text-foreground"
                           }`}
                         >
@@ -424,7 +424,7 @@ export function DailyWirdReminderSection({ portalContainer: externalContainer }:
                               }
                               className={`flex-1 min-h-[44px] min-w-[44px] whitespace-nowrap px-1 rounded-lg text-[11px] font-medium transition-colors disabled:opacity-50 ${
                                 isSelected
-                                  ? "bg-primary text-primary-foreground font-semibold"
+                                  ? "bg-primary text-primary-foreground font-medium"
                                   : "text-muted-foreground hover:text-foreground hover:bg-muted/50"
                               }`}
                             >
@@ -444,7 +444,7 @@ export function DailyWirdReminderSection({ portalContainer: externalContainer }:
                   onClick={handleAddSlot}
                   disabled={isLoading || isUpdating}
                   data-testid="wird-reminder-add-slot"
-                  className="w-full min-h-[44px] border border-dashed border-border/80 hover:bg-muted/30 text-xs font-semibold py-2 rounded-xl flex items-center justify-center gap-1.5 text-muted-foreground hover:text-foreground transition-colors disabled:opacity-50"
+                  className="w-full min-h-[44px] border border-dashed border-border/80 hover:bg-muted/30 text-xs font-medium py-2 rounded-xl flex items-center justify-center gap-1.5 text-muted-foreground hover:text-foreground transition-colors disabled:opacity-50"
                 >
                   <Plus className="size-3.5" />
                   <span>{t("notifications.settings.wirdReminderAdd", "Add another time")}</span>
@@ -461,7 +461,7 @@ export function DailyWirdReminderSection({ portalContainer: externalContainer }:
           )}
 
           {allActivePlansBound && enabled && (
-            <div className="px-3.5 py-2.5 bg-muted/20 border-t border-border/60 text-[11px] text-muted-foreground leading-relaxed">
+            <div className="px-4 sm:px-5 py-2.5 bg-muted/20 border-t border-border/60 text-xs text-muted-foreground leading-relaxed">
               {t(
                 "notifications.settings.allPlansBoundNotice",
                 "All your active plans have dedicated reminders. General reminders will not send alerts until an unbound plan is active."
@@ -470,9 +470,9 @@ export function DailyWirdReminderSection({ portalContainer: externalContainer }:
           )}
 
           {((isPushBlocked && enabled) || canPromptPush) && (
-            <div className="px-3.5 pb-3 bg-muted/25 space-y-1.5">
+            <div className="px-4 sm:px-5 pb-4 space-y-1.5">
               {isPushBlocked && enabled && (
-                <p className="text-[11px] text-muted-foreground/80 leading-snug">
+                <p className="text-xs text-muted-foreground/80 leading-snug">
                   {t(
                     "notifications.settings.wirdReminderPushBlocked",
                     "Push notifications are blocked in your browser. Enable them in browser settings to receive reminders."
@@ -485,7 +485,7 @@ export function DailyWirdReminderSection({ portalContainer: externalContainer }:
                   type="button"
                   onClick={() => subscribe()}
                   disabled={pushLoading}
-                  className="text-[11px] font-medium text-primary hover:underline leading-snug text-start block disabled:opacity-50"
+                  className="text-xs font-medium text-primary hover:underline leading-snug text-start block disabled:opacity-50"
                 >
                   {t(
                     "notifications.settings.wirdReminderEnablePush",

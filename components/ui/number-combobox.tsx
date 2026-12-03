@@ -196,7 +196,7 @@ export function NumberCombobox({
   if (label) {
     return (
       <div className="flex flex-col gap-1.5 flex-1 min-w-0">
-        <label className="text-xs font-semibold text-muted-foreground">{label}</label>
+        <label className="text-xs font-medium text-foreground">{label}</label>
         {trigger}
       </div>
     );

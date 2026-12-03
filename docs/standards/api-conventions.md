@@ -7,8 +7,6 @@ All API routes live under `app/api/`. Route files export named functions for eac
 ```
 app/api/quran/pages/[pageId]/route.ts       → GET /api/quran/pages/:pageId
 app/api/quran/pages/[pageId]/marks/route.ts → GET/POST /api/quran/pages/:pageId/marks
-app/api/search/verses/route.ts              → GET /api/search/verses
-app/api/search/chapters/route.ts            → GET /api/search/chapters
 app/api/auth/[...nextauth]/route.ts         → NextAuth handler
 ```
 

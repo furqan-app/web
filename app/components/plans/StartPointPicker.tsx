@@ -106,7 +106,7 @@ export const StartPointPicker = ({
   return (
     <div className="flex flex-col gap-3 rounded-2xl border border-border bg-card/60 p-3.5">
       <div className="flex items-center justify-between gap-2">
-        <span className="text-xs font-semibold text-foreground">
+        <span className="text-xs font-medium text-foreground">
           {t("plans.startPoint.label", "Start point (optional)")}
         </span>
         <span className="text-xs font-medium text-primary">
@@ -134,7 +134,7 @@ export const StartPointPicker = ({
               type="button"
               onClick={() => setMode("page")}
               className={cn(
-                "min-h-[44px] flex-1 rounded-full px-3 py-1 text-xs font-semibold transition-colors flex items-center justify-center gap-1.5",
+                "min-h-[44px] flex-1 rounded-full px-3 py-1 text-xs font-medium transition-colors flex items-center justify-center gap-1.5",
                 mode === "page"
                   ? "bg-primary text-primary-foreground shadow-sm"
                   : "text-muted-foreground hover:text-foreground"
@@ -147,7 +147,7 @@ export const StartPointPicker = ({
               type="button"
               onClick={() => setMode("surah")}
               className={cn(
-                "min-h-[44px] flex-1 rounded-full px-3 py-1 text-xs font-semibold transition-colors flex items-center justify-center gap-1.5",
+                "min-h-[44px] flex-1 rounded-full px-3 py-1 text-xs font-medium transition-colors flex items-center justify-center gap-1.5",
                 mode === "surah"
                   ? "bg-primary text-primary-foreground shadow-sm"
                   : "text-muted-foreground hover:text-foreground"

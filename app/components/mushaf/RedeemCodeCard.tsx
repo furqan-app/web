@@ -62,12 +62,12 @@ export const RedeemCodeCard = ({ onRedeemed }: Props) => {
           dir="ltr"
           autoCapitalize="characters"
           autoComplete="off"
-          className="font-mono tracking-widest uppercase placeholder:tracking-normal placeholder:normal-case"
+          className="font-mono tracking-widest uppercase placeholder:font-sans placeholder:tracking-normal placeholder:normal-case"
         />
         <button
           type="submit"
           disabled={loading || !code.trim()}
-          className="flex-none flex items-center justify-center gap-2 rounded-md px-4 py-2 text-sm font-medium bg-primary text-primary-foreground active:scale-[0.98] transition-transform duration-150 disabled:opacity-60 disabled:pointer-events-none"
+          className="fq-focus-ring flex-none flex items-center justify-center gap-2 rounded-xl px-4 py-2 text-sm font-medium bg-primary text-primary-foreground active:scale-[0.98] transition-transform duration-150 disabled:opacity-60 disabled:pointer-events-none"
         >
           {loading ? (
             <Loader2 className="size-4 animate-spin" />

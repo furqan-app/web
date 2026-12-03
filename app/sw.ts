@@ -15,6 +15,9 @@ import {
   RECITATION_DOWNLOAD_CACHE_NAME,
   TAFSIR_DOWNLOAD_CACHE_NAME,
   TAFSIR_DOWNLOAD_CACHE_PREFIX,
+  TILAWA_ASSET_HOST,
+  TILAWA_ORT_CACHE_NAME,
+  TILAWA_ORT_CACHE_PREFIX,
   fallbackDocumentUrl,
   offlineFallbackUrl,
   pageFontUrl,
@@ -317,6 +320,10 @@ const isMarksApi = (url: URL) =>
   url.pathname === "/api/marks" ||
   /^\/api\/quran\/pages\/[0-9]+\/marks$/.test(url.pathname);
 
+// Memorization API endpoints (ADR 0077, #651). Must never be served from cache.
+const isMemorizationApi = (url: URL) =>
+  url.pathname.startsWith("/api/plans/memorization");
+
 const serwist = new Serwist({
   precacheEntries: precacheManifest,
   skipWaiting: true,
@@ -467,6 +474,30 @@ const serwist = new Serwist({
       matcher: ({ sameOrigin, url }) => sameOrigin && isMarksApi(url),
       handler: new NetworkOnly(),
     },
+    // Quran Heart Memorization Map API (ADR 0077, #651)
+    {
+      matcher: ({ sameOrigin, url }) => sameOrigin && isMemorizationApi(url),
+      handler: new NetworkOnly(),
+    },
+    // On-device Recitation Tracker (ADR 0080, #647):
+    // - Models + reference are cached directly by @tilawa/core in `tilawa-models`.
+    //   NetworkOnly avoids defaultCache's 10s cross-origin NetworkFirst timeout
+    //   and duplicate Cache Storage writes for 25–68 MB weights.
+    // - ORT runtime WASM/JS chunks are small, version-pinned (`1.30.0`), and
+    //   immutable, so CacheFirst keeps offline sessions working after first load.
+    {
+      matcher: ({ url }) =>
+        url.hostname === TILAWA_ASSET_HOST &&
+        (url.pathname.startsWith("/v2/models/") ||
+          url.pathname.startsWith("/v2/reference/")),
+      handler: new NetworkOnly(),
+    },
+    {
+      matcher: ({ url }) =>
+        url.hostname === TILAWA_ASSET_HOST &&
+        url.pathname.startsWith("/v2/runtime/ort/"),
+      handler: new CacheFirst({ cacheName: TILAWA_ORT_CACHE_NAME }),
+    },
     // ADR 0049 — actually aborts the launch-time session fetch at 3s instead
     // of defaultCache's 10s NetworkOnly (whose own networkTimeoutSeconds only
     // races the SW's response to the page; it never cancels the underlying
@@ -513,7 +544,10 @@ self.addEventListener("activate", (event: ExtendableEvent) => {
               // cache (ADR 0060). Only stale versions are dropped — never the
               // current one, and this prefix collides with nothing else.
               (name.startsWith(TAFSIR_DOWNLOAD_CACHE_PREFIX) &&
-                name !== TAFSIR_DOWNLOAD_CACHE_NAME),
+                name !== TAFSIR_DOWNLOAD_CACHE_NAME) ||
+              // Same versioned cleanup for pinned ORT runtime caches (ADR 0080).
+              (name.startsWith(TILAWA_ORT_CACHE_PREFIX) &&
+                name !== TILAWA_ORT_CACHE_NAME),
           )
           .map((name) => caches.delete(name)),
       );

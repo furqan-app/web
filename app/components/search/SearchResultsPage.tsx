@@ -16,6 +16,9 @@ import { useVersePages } from "@hooks/use-verse-pages";
 import { useReaderBasePath } from "@hooks/use-reader-base-path";
 import { hardNavigateIfOffline } from "@/app/utils/platform";
 import { SearchSurahRow, SearchVerseRow } from "./SearchResultRows";
+import { PageShell } from "@/app/components/ui/PageShell";
+import { PageHeader } from "@/app/components/ui/PageHeader";
+import { EmptyStateCard } from "@/app/components/ui/EmptyStateCard";
 import type { MouseEvent, ReactNode } from "react";
 
 // Same shape for idle, loading, empty and error so the page never
@@ -32,14 +35,13 @@ const ResultsState = ({
   hint?: string;
   action?: ReactNode;
 }) => (
-  <div className="flex flex-col items-center gap-3 px-6 py-16 text-center">
-    <span className="fq-well grid size-12 place-items-center rounded-2xl text-[hsl(var(--control-inert))]">
-      {icon}
-    </span>
-    <p className="text-sm font-medium text-foreground">{title}</p>
-    {hint ? <p className="max-w-xs text-xs text-muted-foreground">{hint}</p> : null}
-    {action}
-  </div>
+  <EmptyStateCard
+    variant="plain"
+    icon={icon}
+    title={title}
+    hint={hint}
+    action={action}
+  />
 );
 
 // Skeleton mirrors a verse row's two lines so the loading state does not
@@ -135,16 +137,8 @@ export default function SearchResultsPage() {
       : undefined;
 
   return (
-    <main className="container mx-auto px-4 py-8 md:py-10 max-w-2xl min-h-[calc(100dvh-3.5rem)]">
-      <header className="text-center mb-6">
-        <div className="flex items-center justify-center gap-4">
-          <span className="fq-rule-mark" aria-hidden="true" />
-          <h1 className="font-tajawal font-extrabold text-3xl md:text-4xl text-foreground">
-            {t("search.pageTitle", "Search results")}
-          </h1>
-          <span className="fq-rule-mark fq-rule-mark--flip" aria-hidden="true" />
-        </div>
-      </header>
+    <PageShell>
+      <PageHeader title={t("search.pageTitle", "Search results")} />
 
       <div className="relative mb-6">
         {isLoading && (
@@ -158,7 +152,7 @@ export default function SearchResultsPage() {
           onChange={(e) => setQuery(e.target.value)}
           placeholder={t("search.pagePlaceholder", "Search the Quran…")}
           aria-label={t("search.pagePlaceholder", "Search the Quran…")}
-          className="font-tajawal pe-9 bg-muted border-0 focus-visible:ring-0"
+          className="pe-9 bg-muted border-0 focus-visible:ring-0"
         />
       </div>
 
@@ -201,7 +195,7 @@ export default function SearchResultsPage() {
           {surahs.length > 0 && (
             <section aria-label={t("surahs", "Surahs")} className="mb-6">
               <div className="fq-section-heading !rounded-none px-4 py-2">
-                <span className="text-[11px] font-semibold uppercase tracking-[0.14em] text-primary">
+                <span className="text-[11px] font-medium uppercase tracking-[0.14em] text-primary">
                   {t("surahs", "Surahs")} ({toLocaleNumeral(surahs.length, locale)})
                 </span>
               </div>
@@ -227,7 +221,7 @@ export default function SearchResultsPage() {
           {items.length > 0 && (
             <section aria-label={t("verses", "Verses")}>
               <div className="fq-section-heading !rounded-none px-4 py-2">
-                <span className="text-[11px] font-semibold uppercase tracking-[0.14em] text-primary">
+                <span className="text-[11px] font-medium uppercase tracking-[0.14em] text-primary">
                   {tSearch("resultsCount", {
                     count: total,
                     n: toLocaleNumeral(total, locale),
@@ -267,6 +261,6 @@ export default function SearchResultsPage() {
           )}
         </>
       )}
-    </main>
+    </PageShell>
   );
 }

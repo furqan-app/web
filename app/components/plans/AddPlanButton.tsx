@@ -26,7 +26,7 @@ export const AddPlanButton = ({ variant = "card", className }: AddPlanButtonProp
           data-testid="add-plan-button"
           onClick={() => setOpen(true)}
           className={cn(
-            "fq-focus-ring min-h-[44px] inline-flex items-center gap-2 rounded-xl bg-primary px-3.5 py-2 text-xs md:text-sm font-semibold text-primary-foreground shadow-sm transition active:scale-[0.97] hover:bg-primary/90 flex-none",
+            "fq-focus-ring min-h-[44px] inline-flex items-center gap-2 rounded-xl bg-primary px-3.5 py-2 text-xs font-medium text-primary-foreground shadow-sm transition active:scale-[0.97] hover:bg-primary/90 flex-none",
             className
           )}
         >
@@ -43,11 +43,11 @@ export const AddPlanButton = ({ variant = "card", className }: AddPlanButtonProp
             className
           )}
         >
-          <span className="grid size-9 flex-none place-items-center rounded-[11px] bg-primary/10 text-lg font-bold text-primary">
+          <span className="grid size-9 flex-none place-items-center rounded-[11px] bg-primary/10 text-primary">
             <Plus className="size-[18px]" strokeWidth={2} />
           </span>
           <div className="flex-1 min-w-0">
-            <div className="text-sm font-semibold text-foreground">
+            <div className="text-[13px] font-medium text-foreground">
               {t("plans.browse.addNew", "New wird")}
             </div>
             <div className="text-xs text-muted-foreground">

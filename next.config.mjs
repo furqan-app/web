@@ -1,4 +1,5 @@
 import { createHash } from 'node:crypto';
+import { fileURLToPath } from 'node:url';
 import createNextIntlPlugin from 'next-intl/plugin';
 import withSerwistInit from '@serwist/next';
 import { withSentryConfig } from '@sentry/nextjs';
@@ -180,6 +181,41 @@ const nextConfig = {
       issuer: /\.[jt]sx?$/,
       use: ['@svgr/webpack'],
     })
+
+    // @tilawa/core@2.0.1 uses ES2025 `with { type: "json" }` import attributes,
+    // which Next.js 14's Webpack 5 / acorn parser rejects; strip only the
+    // attribute so Webpack handles the JSON import natively (ADR 0080).
+    config.module.rules.push({
+      test: /node_modules[\\/]@tilawa[\\/]core[\\/]dist[\\/].*\.js$/,
+      use: [
+        {
+          loader: fileURLToPath(
+            new URL('./scripts/webpack/strip-json-import-attrs.cjs', import.meta.url),
+          ),
+        },
+      ],
+    })
+
+    // Default `onnxruntime-web/all` resolves to `dist/ort.all.bundle.min.mjs`,
+    // which emits `static/media/ort.all.bundle.min.*.mjs` containing `import.meta`
+    // and fails Next.js 14 Terser minification. Alias to `ort.all.min.js` (zero
+    // `import.meta`; loads WASM/MJS from `@tilawa/core/web`'s `wasmPaths`
+    // cached by `app/sw.ts`).
+    config.resolve = config.resolve || {}
+    config.resolve.alias = {
+      ...config.resolve.alias,
+      'onnxruntime-web/all': fileURLToPath(
+        new URL('./node_modules/onnxruntime-web/dist/ort.all.min.js', import.meta.url),
+      ),
+    }
+
+    config.ignoreWarnings = [
+      ...(config.ignoreWarnings || []),
+      {
+        module: /onnxruntime-web[\\/]dist[\\/]ort\.all\.min\.js$/,
+        message: /Critical dependency: require function is used/,
+      },
+    ]
 
     return config
   },

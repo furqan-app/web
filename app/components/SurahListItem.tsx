@@ -51,7 +51,7 @@ export const SurahListItem = ({ surah, isActive }: Props) => {
       }}
       data-surah-id={surah.id}
       className={cn(
-        "group flex flex-col rounded-2xl border border-border/80 bg-card hover:border-primary/50 transition-all duration-150 relative overflow-hidden shadow-sm dark:shadow-none",
+        "group fq-card flex flex-col hover:border-primary/50 transition-all duration-150 relative overflow-hidden",
         isActive && "border-primary/50 bg-primary/5",
       )}
     >
@@ -87,7 +87,7 @@ export const SurahListItem = ({ surah, isActive }: Props) => {
               className="fill-[hsl(var(--well)/var(--well-alpha))]"
             />
           </svg>
-          <span className="relative z-10 text-xs font-bold text-foreground">
+          <span className="relative z-10 text-xs font-medium text-foreground">
             {toLocaleNumeral(surah.id, locale)}
           </span>
         </div>
@@ -99,7 +99,7 @@ export const SurahListItem = ({ surah, isActive }: Props) => {
               {glyphCode}
             </div>
           ) : (
-            <div className="font-bold text-sm text-foreground leading-tight">
+            <div className="font-medium text-[13px] text-foreground leading-tight">
               {surah.name_simple}
             </div>
           )}

@@ -90,6 +90,7 @@
   "keepScreenAwakeLabel": "إبقاء الشاشة مضاءة",
   "keepScreenAwakeDescription": "منع شاشة جهازك من الإغلاق التلقائي أثناء فتح التطبيق",
   "theme": {
+    "appearance": "المظهر",
     "light": "فاتح",
     "dark": "داكن",
     "gold": "ذهبي"
@@ -261,6 +262,14 @@
       "cancel": "إلغاء"
     }
   },
+  "heart": {
+    "navLink": "قلبي القرآني",
+    "pageTitle": "قلبي القرآني",
+    "title": "قلبي القرآني",
+    "progressTitle": "حالة قلبي",
+    "mapAriaLabel": "خريطة القلب القرآني",
+    "signedOut": "سجّل الدخول لتتبّع حفظك للقرآن الكريم عبر خريطة قلبي القرآني."
+  },
   "plans": {
     "navLink": "خططي",
     "pageTitle": "الأوراد وخطط التعلم",
@@ -277,6 +286,92 @@
       "progress": "التقدّم",
       "manage": "إدارة الخطط",
       "reminders": "التنبيهات"
+    },
+    "heart": {
+      "legend": {
+        "mastered": "متقنة",
+        "needsReview": "تحتاج تعاهداً",
+        "partial": "حفظ جزئي",
+        "unmemorized": "غير محفوظة"
+      },
+      "stats": {
+        "pagesMemorized": "صفحة محفوظة",
+        "pagesRemaining": "{count} صفحة متبقية",
+        "completion": "نسبة الحفظ"
+      },
+      "inspector": {
+        "selectSurahPrompt": "اختر سورة من الخريطة لعرض تفاصيل حفظها",
+        "readInMushaf": "اقرأ في المصحف",
+        "toolsTitle": "أداة التحديد",
+        "toolMastered": "متقنة",
+        "toolNeedsReview": "تحتاج تعاهداً",
+        "toolEraser": "غير محفوظة",
+        "toolHint": "انقر على أرقام الصفحات بالأسفل لتحديد حالتها بالأداة المختارة",
+        "applyToAll": "تطبيق على الكل",
+        "totalPages": "صفحة",
+        "versesCount": "آية",
+        "pageNumber": "صفحة {page}",
+        "surahPrefix": "سورة",
+        "pageAbbrev": "ص",
+        "retentionMastered": "{count} متقنة",
+        "retentionNeedsReview": "{count} تحتاج تعاهداً",
+        "sheetTitle": "تفاصيل السورة والمحفوظ",
+        "sheetDescription": "تعديل صفحات السورة وتحديد حالتها من الحفظ والمراجعة",
+        "makkah": "مكية",
+        "madinah": "مدنية"
+      }
+    },
+    "heartPulse": {
+      "createTitle": "إنشاء أوراد نبض القلب الذكية",
+      "editTitle": "تعديل ورد نبض القلب",
+      "description": "خطة مخصصة متعددة المسارات تعتمد على تشخيص حالة حفظك في القلب القرآني، مع تحديد طاقتك اليومية وتحديث خلايا القلب فور إنجاز أورادك.",
+      "planName": "نبض القلب",
+      "diagnosticTitle": "تشخيص الصدر الحالي",
+      "diagnosticHint": "يُحدد أولويات الحفظ والمراجعة",
+      "masteredPages": "صفحة متقنة",
+      "slippingPages": "صفحة تحتاج تعهداً",
+      "unmemorizedPages": "صفحة غير محفوظة",
+      "directionLabel": "مسار واتجاه السير في الحفظ والمراجعة",
+      "directionAscending": "من سورة الناس صعوداً",
+      "directionAscendingDesc": "يبدأ من قصار السور وجزء عم صعوداً، مع تخطي ما أتقنته تماماً.",
+      "directionDescending": "من سورة البقرة نزولاً",
+      "directionDescendingDesc": "يبدأ من سورة البقرة نزولاً حسب ترتيب المصحف الشريف.",
+      "directionAscendingShort": "من الناس صعوداً",
+      "directionDescendingShort": "من البقرة نزولاً",
+      "pagesPerDayShort": "ص/يوم",
+      "recommended": "الموصى به",
+      "tracksLabel": "تحديد المسارات والمقادير اليومية",
+      "hifzDesc": "حفظ الصفحات غير المحفوظة تباعاً حسب الاتجاه المختار.",
+      "noUnmemorizedPages": "لا توجد صفحات غير محفوظة؛ جميع سور المصحف محفوظة بالفعل.",
+      "motafallitDesc": "مراجعة وتثبيت الصفحات التي تحتاج تعاهداً في قلبك لنقلها إلى متقنة.",
+      "noSlippingPages": "لا توجد صفحات تحتاج تعهداً في قلبك حالياً.",
+      "qareebDesc": "نافذة متأخرة لمراجعة وتثبيت آخر ما تم إنجازه في الحفظ الجديد.",
+      "tahdeerDesc": "سماع وتلاوة ورد الغد من الحفظ الجديد مسبقاً لتسهيل حفظه.",
+      "requiresUnmemorized": "يتطلب وجود صفحات غير محفوظة في مسار الحفظ الجديد.",
+      "requiresHifzTrack": "يتطلب تفعيل مسار الحفظ الجديد أولاً.",
+      "fullyMasteredNotice": "ما شاء الله! قلبك متقن بالكامل (٦٠٤ صفحة متقنة). لا توجد صفحات غير محفوظة أو تحتاج تعهداً لإنشاء ورد لها حالياً.",
+      "pagesPerDay": "صفحة / يوم",
+      "halfPagePerDay": "نصف صفحة / يوم",
+      "trailingPages": "آخر صفحات",
+      "trailingHalfPage": "آخر نصف صفحة",
+      "trailingOnePage": "آخر صفحة",
+      "trailingPageAndHalf": "آخر صفحة ونصف",
+      "trailingTwoPages": "آخر صفحتين",
+      "repeatPasses": "تكرار",
+      "cardTitle": "ورد نبض القلب الذكي",
+      "nameLabel": "اسم الورد",
+      "goToWird": "الذهاب إلى ورد اليوم",
+      "activeDesc": "خطة يومية مبنية على نبض صدرك وحفظك في القلب القرآني.",
+      "bannerHint": "أنشئ خطتك من نبض قلبك",
+      "createButton": "إنشاء ورد القلب",
+      "editButton": "تعديل الورد",
+      "startPlan": "بدء الخطة",
+      "saveChanges": "حفظ التعديلات",
+      "cancel": "إلغاء",
+      "errors": {
+        "atLeastOneTrack": "يرجى اختيار مسار واحد على الأقل لتفعيل الخطة",
+        "generic": "حدث خطأ أثناء حفظ الخطة"
+      }
     },
     "dashboard": {
       "title": "سجل الإنجاز والتقدّم",
@@ -514,6 +609,10 @@
       "custom": {
         "label": "ورد مخصص",
         "description": "ورد مخصص بمقدار ووتيرة حسب اختيارك."
+      },
+      "heartPulse": {
+        "label": "نبض القلب",
+        "description": "خطة أوراد ذكية متعددة المسارات مبنية على تشخيص حالة حفظك في القلب القرآني."
       }
     },
     "presets": {
@@ -546,7 +645,8 @@
       "hifz": "الحفظ الجديد",
       "tahdeer": "التحضير",
       "qareeb": "مراجعة القريب",
-      "baeed": "مراجعة البعيد"
+      "baeed": "مراجعة البعيد",
+      "motafallit": "مراجعة المتفلت"
     },
     "activities": {
       "read": "قراءة",
@@ -829,6 +929,50 @@
   },
   "nativeSignIn": {
     "error": "تعذّر تسجيل الدخول بحساب Google. تأكّد من اتصالك بالإنترنت ومن وجود حساب Google على الجهاز، ثم حاول مرة أخرى."
+  },
+  "memorization": {
+    "start": "ابدأ التسميع",
+    "startShort": "تسميع",
+    "listening": "جاري التسميع",
+    "checkWord": "راجع الكلمة",
+    "preparing": "جاري التجهيز...",
+    "downloadingPercent": "جاري التحميل... {percent}٪",
+    "hint": "تلميح",
+    "showText": "إظهار",
+    "hideText": "إخفاء",
+    "showTextAria": "إظهار النص",
+    "hideTextAria": "إخفاء النص",
+    "stop": "إيقاف",
+    "cancel": "إلغاء",
+    "retry": "إعادة المحاولة",
+    "dismiss": "إغلاق",
+    "consentTitle": "تنزيل نموذج التسميع الصوتي",
+    "consentDescription": "سيتم تنزيل النموذج الصوتي مرة واحدة على جهازك (حوالي ٢٥ ميجابايت) ليعمل التسميع وإخفاء الآيات بدون إنترنت وبخصوصية تامة دون إرسال صوتك لأي خادم.",
+    "consentConfirm": "تنزيل",
+    "aiDisclaimer": "تنبيه: يعتمد التسميع على الذكاء الاصطناعي وقد يخطئ أحيانًا، وهو مخصص لمراجعة الحفظ فقط ولا يكتشف أخطاء التجويد أو التشكيل ولا يغني عن المراجعة مع معلم متقن.",
+    "attribution": "يعتمد على نموذج Tilawa مفتوح المصدر بترخيص CC BY 4.0",
+    "settingsTitle": "نموذج التسميع الصوتي",
+    "settingsCached": "محفوظ على الجهاز للعمل بدون إنترنت",
+    "settingsNotCached": "يُنزّل عند أول استخدام (حوالي ٢٥ ميجابايت)",
+    "clearModel": "مسح النموذج",
+    "clearing": "جاري المسح...",
+    "clearFailed": "تعذر مسح النموذج المحفوظ. حاول مرة أخرى.",
+    "strictnessLabel": "مستوى التسميع",
+    "strictnessAria": "مستوى التسميع: {level}، اضغط للتبديل",
+    "strictnessEasy": "سهل",
+    "strictnessMedium": "متوسط",
+    "strictnessStrict": "متشدد",
+    "strictnessDescEasy": "مناسب للأطفال والمبتدئين — يتسامح مع طريقة النطق ويمسك نسيان الكلمات والآيات.",
+    "strictnessDescMedium": "توازن مناسب لأغلب القراء — يلقط أخطاء الكلمات بوضوح مع مرونة في النطق.",
+    "strictnessDescStrict": "للحافظ المتقن — أعلى حساسية لأخطاء الكلمات واختلاف النطق.",
+    "errors": {
+      "mic-denied": "تم رفض صلاحية الميكروفون. اسمح بالوصول من إعدادات المتصفح أو الجهاز.",
+      "mic-unavailable": "لم يتم العثور على ميكروفون متاح على هذا الجهاز.",
+      "insecure-context": "التسميع الصوتي يتطلب اتصالًا آمنًا (HTTPS).",
+      "offline-model-missing": "أنت غير متصل بالإنترنت ونموذج التسميع غير محفوظ بعد على الجهاز.",
+      "model-load-failed": "تعذّر تحميل نموذج التسميع الصوتي. تأكّد من اتصالك وحاول مرة أخرى.",
+      "inference-failed": "حدث خطأ أثناء التسميع الصوتي. حاول مرة أخرى."
+    }
   },
   "close": "إغلاق"
 }

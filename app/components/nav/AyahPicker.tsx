@@ -230,7 +230,7 @@ const AyahPicker = ({ surah, surahs, currentPage }: Props) => {
               {tSidebar("filterNoMatches")}
             </p>
           )           : (
-            <div className="mt-2 max-h-96 overflow-y-auto rounded-xl border border-border divide-y divide-border/70 [&::-webkit-scrollbar]:w-1.5 [&::-webkit-scrollbar-track]:bg-transparent [&::-webkit-scrollbar-thumb]:bg-border [&::-webkit-scrollbar-thumb]:rounded-full">
+            <div className="mt-2 max-h-96 overflow-y-auto fq-scroll-nice rounded-xl border border-border divide-y divide-border/70">
               {filteredList.map((s) => (
                 <button
                   key={s.id}
