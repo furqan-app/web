@@ -9,6 +9,7 @@ import { DesktopQuranFontSizeProvider } from "@/app/contexts/DesktopQuranFontSiz
 import { QuranSafhaViewProvider } from "@/app/contexts/QuranSafhaViewContext";
 import { QuranMushafProvider } from "@/app/contexts/QuranMushafContext";
 import { RecitationProvider } from "@/app/contexts/RecitationContext";
+import { MemorizationProvider } from "@/app/contexts/MemorizationContext";
 import { SidebarProvider } from "@/app/contexts/SidebarContext";
 import { SettingsSidebarProvider } from "@/app/contexts/SettingsSidebarContext";
 import { NavOverlayProvider } from "@/app/contexts/NavOverlayContext";
@@ -67,7 +68,8 @@ export default async function LocaleLayout({
               <QuranSafhaViewProvider>
                 <RecitationProvider>
                   <QueryProvider>
-                    <TafsirProvider>
+                    <MemorizationProvider>
+                      <TafsirProvider>
                       <SidebarProvider>
                         <SettingsSidebarProvider>
                           <NavOverlayProvider>
@@ -99,6 +101,7 @@ export default async function LocaleLayout({
                         </SettingsSidebarProvider>
                       </SidebarProvider>
                     </TafsirProvider>
+                    </MemorizationProvider>
                   </QueryProvider>
                 </RecitationProvider>
               </QuranSafhaViewProvider>

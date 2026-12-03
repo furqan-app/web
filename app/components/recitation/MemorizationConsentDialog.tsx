@@ -1,0 +1,101 @@
+"use client";
+
+import { Download, ExternalLink, Info, Mic } from "lucide-react";
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from "@/components/ui/dialog";
+import { Button } from "@/components/ui/button";
+import { TILAWA_ATTRIBUTION_URL } from "@/app/constants/recitation";
+import { useMemorization } from "@/app/contexts/MemorizationContext";
+import { useCloseOnBackGesture } from "@/app/hooks/use-close-on-back-gesture";
+import useTranslations from "@/app/hooks/use-translations";
+
+/**
+ * First-use confirmation gate before downloading the ~25 MB on-device
+ * `@tilawa/core` speech model and opening the microphone (ADR 0080).
+ */
+export function MemorizationConsentDialog() {
+  const t = useTranslations();
+  const { consentOpen, setConsentOpen, confirmDownloadAndStart } =
+    useMemorization();
+
+  useCloseOnBackGesture(consentOpen, () => setConsentOpen(false));
+
+  return (
+    <Dialog open={consentOpen} onOpenChange={setConsentOpen}>
+      <DialogContent
+        className="max-w-sm"
+        closeLabel={t("close", "Close")}
+      >
+        <DialogHeader>
+          <DialogTitle className="flex items-center gap-2 text-sm font-semibold text-foreground">
+            <Mic className="size-4 shrink-0 text-primary" aria-hidden="true" />
+            <span>
+              {t("memorization.consentTitle", "Download voice memorization model")}
+            </span>
+          </DialogTitle>
+          <DialogDescription className="pt-1 text-xs leading-relaxed text-muted-foreground">
+            {t(
+              "memorization.consentDescription",
+              "A one-time on-device voice model (~25 MB) will be downloaded so memorization tracking works privately offline without sending audio to any server.",
+            )}
+          </DialogDescription>
+        </DialogHeader>
+
+        <div className="flex items-start gap-2 rounded-lg border border-warning/40 bg-warning/10 px-3 py-2 text-[11px] leading-relaxed text-foreground">
+          <Info className="mt-0.5 size-3.5 shrink-0 text-warning" strokeWidth={1.8} aria-hidden="true" />
+          <p>
+            {t(
+              "memorization.aiDisclaimer",
+              "Note: Memorization tracking uses AI and may make mistakes. It checks word recall only — it does not detect tajweed or tashkeel (diacritics) errors and does not replace a qualified teacher.",
+            )}
+          </p>
+        </div>
+
+        <div className="rounded-lg border border-border/70 bg-muted/40 px-3 py-2">
+          <a
+            href={TILAWA_ATTRIBUTION_URL}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="fq-focus-ring inline-flex items-center gap-1.5 rounded text-[11px] font-medium text-muted-foreground transition-colors hover:text-foreground"
+          >
+            <span>
+              {t(
+                "memorization.attribution",
+                "Powered by Tilawa open-source speech model (CC BY 4.0)",
+              )}
+            </span>
+            <ExternalLink className="size-3 shrink-0" aria-hidden="true" />
+          </a>
+        </div>
+
+        <DialogFooter className="mt-1 flex-row items-center justify-end gap-2 border-t border-border/40 pt-3 sm:gap-2">
+          <Button
+            type="button"
+            variant="outline"
+            size="sm"
+            onClick={() => setConsentOpen(false)}
+            className="h-9 rounded-xl px-4 text-xs font-medium text-muted-foreground hover:text-foreground"
+          >
+            {t("memorization.cancel", "Cancel")}
+          </Button>
+          <Button
+            type="button"
+            size="sm"
+            data-testid="memorization-consent-confirm"
+            onClick={confirmDownloadAndStart}
+            className="h-9 gap-1.5 rounded-xl px-4 text-xs font-medium"
+          >
+            <Download className="size-3.5 shrink-0" aria-hidden="true" />
+            <span>{t("memorization.consentConfirm", "Download")}</span>
+          </Button>
+        </DialogFooter>
+      </DialogContent>
+    </Dialog>
+  );
+}

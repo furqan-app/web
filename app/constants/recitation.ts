@@ -29,6 +29,20 @@ export const PAUSE_BETWEEN_REPEATS_STEP_MS = 500;
 // several live nodes (ADR 0021's 2026-08-03 addendum).
 export const RECITATION_HIGHLIGHT_CLASS = "fq-recitation-active-word";
 
+// Memorization Mode DOM contract (ADR 0021, ADR 0023, ADR 0080 — issue #648).
+// Applied imperatively via `createMemorizationDomController` directly onto the
+// root container and `[data-fq-word]` nodes (all live pager copies), never
+// through React state down QuranSafha/QuranWord.
+export const MEMORIZATION_MODE_ATTR = "data-fq-memorization";
+export const MEMORIZATION_MODE_ACTIVE = "active";
+export const MEMORIZATION_HIDE_ATTR = "data-fq-memorization-hide";
+export const MEMORIZATION_HIDE_ACTIVE = "true";
+export const MEMORIZATION_REVEALED_CLASS = "fq-word-revealed";
+export const MEMORIZATION_HINTED_CLASS = "fq-word-hinted";
+export const MEMORIZATION_ERROR_CLASS = "fq-word-error";
+export const MEMORIZATION_CURRENT_CLASS = "fq-word-current";
+export const TILAWA_ATTRIBUTION_URL = "https://tilawa.dev";
+
 // Quran structure is immutable — the "none" (no stop) stopPoint's target is
 // hardcoded rather than queried. See docs/plans/recitation-playback.md
 // Addendum 5.

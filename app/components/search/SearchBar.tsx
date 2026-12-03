@@ -13,33 +13,13 @@ import { useCloseOnBackGesture } from "@/app/hooks/use-close-on-back-gesture";
 import { hardNavigateIfOffline } from "@/app/utils/platform";
 import { Input } from "@/components/ui/input";
 import { Loader2, Search, SearchX, ArrowLeft } from "lucide-react";
-import type { ReactNode } from "react";
+import { EmptyStateCard } from "@/app/components/ui/EmptyStateCard";
 import {
     Sheet,
     SheetContent,
     SheetTitle,
     SheetDescription,
 } from "@/components/ui/sheet";
-
-// One shape for idle, loading and no-results, so the overlay never restructures
-// itself as the query changes — only its contents do.
-const SearchState = ({
-    icon,
-    title,
-    hint,
-}: {
-    icon: ReactNode;
-    title: string;
-    hint?: string;
-}) => (
-    <div className="flex flex-col items-center gap-3 px-6 py-16 text-center">
-        <span className="fq-well grid size-12 place-items-center rounded-2xl text-[hsl(var(--control-inert))]">
-            {icon}
-        </span>
-        <p className="text-sm font-medium text-foreground">{title}</p>
-        {hint ? <p className="max-w-xs text-xs text-muted-foreground">{hint}</p> : null}
-    </div>
-);
 
 // Grant-aware search-page path: /search normally, /mushaf/[grant]/search
 // under a grant (ADR 0012). The only basePath shapes useReaderBasePath ever
@@ -136,29 +116,32 @@ export const SearchBar = () => {
                     <SheetDescription className="sr-only">
                         {t("search.description", "Search for a surah or verse by name or number.")}
                     </SheetDescription>
-                    {/* Input row */}
-                    <div className="flex items-center gap-2 h-14 px-3 border-b border-border shrink-0">
-                        <button
-                            onClick={() => setOpen(false)}
-                            className="fq-chrome-btn fq-focus-ring size-7"
-                            aria-label="Close search"
-                        >
-                            <ArrowLeft className="size-5" strokeWidth={1.7} />
-                        </button>
-                        <div className="relative flex-1">
-                            {isLoading && (
-                                <div className="absolute end-3 top-1/2 -translate-y-1/2 z-10">
-                                    <Loader2 className="size-4 animate-spin text-muted-foreground" />
-                                </div>
-                            )}
-                            <Input
-                                ref={inputRef}
-                                type="text"
-                                value={query}
-                                onChange={(e) => handleQueryChange(e.target.value)}
-                                placeholder={t("search.placeholder", "Search the Quran...")}
-                                className="font-tajawal pe-9 bg-muted border-0 focus-visible:ring-0"
-                            />
+                    {/* Input row — outer wrapper absorbs safe-area / PWA fullscreen
+                        top clearance without compressing the inner h-14 row (#800). */}
+                    <div className="fq-search-sheet-header border-b border-border shrink-0 pt-[env(safe-area-inset-top,0px)]">
+                        <div className="flex items-center gap-2 h-14 px-3">
+                            <button
+                                onClick={() => setOpen(false)}
+                                className="fq-chrome-btn fq-focus-ring size-7"
+                                aria-label="Close search"
+                            >
+                                <ArrowLeft className="size-5" strokeWidth={1.7} />
+                            </button>
+                            <div className="relative flex-1">
+                                {isLoading && (
+                                    <div className="absolute end-3 top-1/2 -translate-y-1/2 z-10">
+                                        <Loader2 className="size-4 animate-spin text-muted-foreground" />
+                                    </div>
+                                )}
+                                <Input
+                                    ref={inputRef}
+                                    type="text"
+                                    value={query}
+                                    onChange={(e) => handleQueryChange(e.target.value)}
+                                    placeholder={t("search.placeholder", "Search the Quran...")}
+                                    className="pe-9 bg-muted border-0 focus-visible:ring-0"
+                                />
+                            </div>
                         </div>
                     </div>
                     {/* Four states, not one. Before this the overlay rendered
@@ -167,7 +150,9 @@ export const SearchBar = () => {
                         empty box, and a slow query looked like a broken one. */}
                     <div className="min-h-0 flex-1 overflow-y-auto fq-scroll-nice">
                         {!isSearchQueryValid(query) ? (
-                            <SearchState
+                            <EmptyStateCard
+                                variant="plain"
+                                className="py-16"
                                 icon={<Search className="size-6" strokeWidth={1.6} />}
                                 title={t("search.idleTitle", "Search the Quran")}
                                 hint={t(
@@ -176,7 +161,9 @@ export const SearchBar = () => {
                                 )}
                             />
                         ) : isLoading ? (
-                            <SearchState
+                            <EmptyStateCard
+                                variant="plain"
+                                className="py-16"
                                 icon={<Loader2 className="size-6 animate-spin" strokeWidth={1.6} />}
                                 title={t("search.loading", "Searching…")}
                             />
@@ -189,7 +176,9 @@ export const SearchBar = () => {
                                 className="relative w-full mt-0 rounded-none shadow-none border-0 max-h-none"
                             />
                         ) : (
-                            <SearchState
+                            <EmptyStateCard
+                                variant="plain"
+                                className="py-16"
                                 icon={<SearchX className="size-6" strokeWidth={1.6} />}
                                 title={t("search.noResults", "Nothing found")}
                                 hint={t(
@@ -207,7 +196,7 @@ export const SearchBar = () => {
                         links: /search normally, /mushaf/[grant]/search under
                         a grant (ADR 0012). */}
                     {hasResults && (
-                        <div className="shrink-0 border-t border-border bg-background px-4 py-2">
+                        <div className="shrink-0 border-t border-border bg-background px-4 pt-2 pb-[max(0.5rem,env(safe-area-inset-bottom,0px))]">
                             <Link
                                 href={`${searchPath}?q=${encodeURIComponent(debouncedQuery)}`}
                                 onClick={(e) => {

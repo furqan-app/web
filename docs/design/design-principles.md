@@ -86,7 +86,7 @@ Ornament closes and frames; it never divides, never sits inside the reading colu
 
 The **reading size is a contract, not an aesthetic** — ADR 0054 and `docs/standards/quran-rendering.md`. No principle here may move it.
 
-The interface scale is small, dense and quiet so nothing in the chrome competes with the page: a bold wordmark, a semibold page-orientation line that truncates rather than wraps, small tracked-out muted secondary orientation, and the smallest heaviest-tracked step reserved for section overlines.
+The interface scale is small, dense and quiet so nothing in the chrome competes with the page: a semibold wordmark/title, a compact page-orientation line that truncates rather than wraps, small tracked-out muted secondary orientation, and the smallest tracked step reserved for section overlines. Non-reader routes follow the canonical UI Type Scale (max UI weight `600`, `11px` floor, shared `PageShell`/`PageHeader`/`SurfaceCard` primitives) in [ADR 0081](../architecture/adr/0081-ui-type-scale-and-surface-primitives.md).
 
 ## Navigation buttons
 

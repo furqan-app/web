@@ -24,7 +24,7 @@ typography:
     fontWeight: 400
   ui-emphasis:
     fontFamily: "IBM Plex Sans Arabic, system-ui, sans-serif"
-    fontWeight: 700
+    fontWeight: 600
   quran-word-on-page:
     fontFamily: "quran-p{pageId} (per-page glyph font)"
   quran-standalone:
@@ -99,7 +99,14 @@ Three named themes (`.theme-light`, `.theme-gold`, `.theme-dark` on `<html>`), e
 **Quran Reading Font (standalone):** UthmanicHafs1Ver18 (local, `--uthmanic` / `font-uthmanic`) — used for verse/word display outside the page route (search, marks, tooltips).
 **Surah Name Font:** a custom glyph font (`sura_names.ttf`, `--surah-names` / `font-surahnames`) that maps a zero-padded surah number (`"001"`–`"114"`) to a calligraphic surah-name glyph — never pass `name_arabic` text to it.
 
-**Character:** IBM Plex Sans Arabic carries all UI chrome with a clean, humanist geometric register; the Quran/surah fonts are swapped in only for scripture and surah-name display, so the reading content always reads as calligraphic manuscript text sitting inside a plainer, quieter interface frame.
+**Character:** IBM Plex Sans Arabic (loaded in weights `300`–`700` via `next/font/google` and mapped to `font-sans`) carries all UI chrome with a clean, humanist geometric register; the Quran/surah fonts are swapped in only for scripture and surah-name display, so the reading content always reads as calligraphic manuscript text sitting inside a plainer, quieter interface frame.
+
+### UI Type Scale & Surface Primitives (ADR 0081)
+- **Max UI weight `600` (`font-semibold`):** reserved for headings (`h1`/`h2`/`h3`, dialog/sheet titles) and numeric KPIs. Tabs, buttons, list rows, `<label>`s, badges, and eyebrows cap at `font-medium` (`500`). Never use `font-extrabold` (weight 800 triggers synthetic faux-bolding).
+- **`11px` floor:** never use `text-[8px]`, `text-[9px]`, or `text-[10px]` in UI chrome.
+- **Scale:** `h1` `text-lg md:text-xl font-semibold` (18–20px) · Card/Hero/Dialog title `text-sm font-semibold` (14px) · Side-sheet title `text-[15px] font-semibold` · List row / Form `<label>` `text-[13px] font-medium` / `text-xs font-medium` (13px / 12px) · Tabs/Buttons/Chips `text-xs font-medium` / `text-[11px] font-medium` · Metrics `text-base sm:text-lg font-semibold tabular-nums`.
+- **Shared primitives:** `PageShell`, `PageHeader`, `SurfaceCard` / `.fq-card`, `SignedOutCard`, `EmptyStateCard`, and `SegmentedTabs`.
+- **Icons & Tailwind v3:** size icons for optical balance per icon/context; never use Tailwind v4 no-op classes (`shadow-xs`, `shadow-2xs`, `backdrop-blur-xs`, `size-4.5`, `size-22`, etc.).
 
 ### Named Rules
 **The Column–Font Contract Rule.** Every Quran-text rendering context has exactly one correct source column and one correct font — never mix across rows (see [docs/standards/quran-rendering.md](docs/standards/quran-rendering.md)). Getting this wrong silently renders the wrong glyphs (e.g. unrendered rub-el-hizb markers, or a surah-name font fed literal Arabic text instead of a page number).
@@ -126,7 +133,7 @@ Hybrid, and deliberately different per theme. Chrome surfaces (dialogs, dropdown
 
 ### Shadow Vocabulary
 - **Reader chrome bar** (`--reader-chrome-bar-shadow`: `0 2px 8px rgba(0,0,0,0.06), 0 16px 48px -16px rgba(0,0,0,0.14)`): floating nav/recitation bars in light/gold; resolves to `none` in dark (raised face + warm rim instead).
-- **Standard card lift** (same value as above, per [docs/design/design-principles.md](docs/design/design-principles.md)): the default elevated-card treatment outside the reader.
+- **Standard card lift** (`--card-cast`: subtle resting border separation on light/gold/dark) vs floating panels (`--panel-cast`).
 
 ### Named Rules
 **The Flat Face Rule.** The mushaf page face never carries a lighting gradient or radial highlight — depth is edge-only (rim, stack, crease, cast), in every theme, at every breakpoint.
@@ -153,10 +160,8 @@ Hybrid, and deliberately different per theme. Chrome surfaces (dialogs, dropdown
 Circular, not icon-as-button: `w-[52px] h-[52px] rounded-full`, `bg-card border border-border`, `ChevronLeft`/`ChevronRight` from lucide-react at `size={18} strokeWidth={1.8}`. Hover: `bg-accent text-accent-foreground`. Never use a filled or circle-wrapped icon variant (e.g. `ArrowRightCircle`) — reads too heavy against the thin-stroke reading aesthetic.
 
 ### Cards / Containers
-- **Corner style:** `rounded-[20px]` for the mushaf page and primary dialogs; `rounded-xl`/`rounded-lg` for secondary surfaces.
-- **Background:** `bg-card`, or `--mushaf-paper` specifically for the reading page.
-- **Shadow strategy:** see Elevation & Depth — conventional shadow off the reader, edge-based depth on it.
-- **Border:** `border border-border` where a border is used; the reader page instead uses its rim tokens.
+- **Corner style:** `rounded-[20px]` for the mushaf page, primary dialogs, and `hero` cards (`.fq-card-hero`); `rounded-2xl` (`.fq-card`) for standard cards; `rounded-xl`/`rounded-lg` for secondary surfaces.
+- **Background & elevation:** `.fq-card` (`bg-card border border-border` with whisper-light `--card-cast`), or `--mushaf-paper` specifically for the reading page. Floating overlays (dialogs, sheets, popovers, dropdowns) use `--panel-cast` (`.fq-panel-cast`). Never use undefined utility names, `shadow-2xl`, or `shadow-sm` alone on elevated cards.
 
 ### Reading Surface Ornaments (signature)
 - **Corner star ornaments:** four 18px SVG stars at each corner of the mushaf card, `text-primary opacity-60`, path `M9 1L10.5 7L17 8.5L10.5 10L9 17L7.5 10L1 8.5L7.5 7Z` (viewBox 0 0 18 18), `pointer-events-none`.

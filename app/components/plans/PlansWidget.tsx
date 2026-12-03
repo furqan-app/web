@@ -403,11 +403,11 @@ export const PlansWidget = () => {
           style={isOverlayMode ? { transitionTimingFunction: EASE_OUT } : undefined}
         >
           <div className="flex flex-col gap-0.5 select-none">
-            <span className="text-[11px] font-bold text-foreground leading-tight">
+            <span className="text-[11px] font-medium text-foreground leading-tight">
               {getOfferTitle(smartCompletion.activeOffer.assignment.activity)}
             </span>
             {smartCompletion.activeOffer.planName ? (
-              <span className="text-[9px] text-muted-foreground leading-none">
+              <span className="text-[11px] text-muted-foreground leading-none">
                 {smartCompletion.activeOffer.planName}
               </span>
             ) : null}
@@ -417,7 +417,7 @@ export const PlansWidget = () => {
               type="button"
               data-testid="smart-completion-confirm"
               onClick={smartCompletion.handleConfirmOffer}
-              className="fq-focus-ring min-h-[44px] px-3 py-1.5 rounded-full bg-primary text-primary-foreground text-xs font-semibold flex items-center gap-1 active:scale-[0.97] transition-all hover:bg-primary/90"
+              className="fq-focus-ring min-h-[44px] px-3 py-1.5 rounded-full bg-primary text-primary-foreground text-xs font-medium flex items-center gap-1 active:scale-[0.97] transition-all hover:bg-primary/90"
             >
               <Check className="size-3.5" aria-hidden="true" />
               <span>{t("plans.detection.confirm", "Confirm")}</span>
@@ -449,7 +449,7 @@ export const PlansWidget = () => {
         >
           <div className="flex items-center gap-1.5 select-none">
             <Check className="size-3.5 text-primary flex-shrink-0" aria-hidden="true" />
-            <span className="text-xs font-bold text-foreground">
+            <span className="text-xs font-medium text-foreground">
               {smartCompletion.autoWriteNotice.activity === "listen"
                 ? t("plans.detection.autoWriteNoticeListening", "Listening wird auto-recorded")
                 : smartCompletion.autoWriteNotice.activity === "read"
@@ -461,7 +461,7 @@ export const PlansWidget = () => {
             type="button"
             data-testid="smart-completion-undo"
             onClick={smartCompletion.handleUndoAutoWrite}
-            className="fq-focus-ring min-h-[44px] px-3 py-1.5 rounded-full bg-foreground/10 text-foreground hover:bg-foreground/15 text-xs font-semibold flex items-center gap-1 active:scale-[0.97] transition-all"
+            className="fq-focus-ring min-h-[44px] px-3 py-1.5 rounded-full bg-foreground/10 text-foreground hover:bg-foreground/15 text-xs font-medium flex items-center gap-1 active:scale-[0.97] transition-all"
           >
             <RotateCcw className="size-3" aria-hidden="true" />
             <span>{t("plans.detection.undo", "Undo")}</span>
@@ -538,7 +538,7 @@ export const PlansWidget = () => {
               const ui = PLAN_TEMPLATE_UI[plan.templateKey];
               return (
                 <div key={plan.planId} className="flex flex-col gap-2">
-                  <div className="text-xs font-bold text-primary">
+                  <div className="text-xs font-medium text-primary">
                     {plan.name || (ui ? t(ui.labelKey, ui.defaultLabel) : plan.templateKey)}
                   </div>
                   {assignments.map((assignment) => (

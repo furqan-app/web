@@ -4,6 +4,7 @@ import { HomeSearchSection } from "../components/home/HomeSearchSection";
 import { getSurahs } from "../hooks/get-surahs";
 import { Locale } from "../types/config";
 import { getLanguageDirection } from "../utils/i18n";
+import { PageShell } from "../components/ui/PageShell";
 
 // Bounds Hostinger CDN edge-cache poisoning to a 5-minute window instead of
 // Next's default 1-year s-maxage (see ADR 0035).
@@ -20,9 +21,9 @@ export default async function Home({
   const isRTL = getLanguageDirection(locale) === "rtl";
 
   return (
-    <main className="container mx-auto px-4 py-8 md:py-10 min-h-screen max-w-5xl">
+    <PageShell maxWidth="5xl" className="min-h-screen">
       <HomeHero isRTL={isRTL} />
       <HomeSearchSection surahs={surahs} />
-    </main>
+    </PageShell>
   );
 }

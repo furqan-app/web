@@ -6,45 +6,40 @@ Active decisions for search. Part of `docs/architecture/decisions/`; always-load
 
 ## Search
 
-**Status:** active
+**Status:** active (updated `#750` — local-only execution)
 
-**Decision:** `/api/search/verses` and `/api/search/chapters` cap results to `take: 10` with a deterministic `orderBy: { id: 'asc' }`, and both the client (`useSearch`, `SearchBar`) and the API routes themselves require the trimmed query to be 2+ characters before searching (`app/constants/search.ts`'s `isSearchQueryValid`). `SearchBar` listens globally for `Cmd+K` / `Ctrl+K` key combinations to toggle the search overlay on desktop. `/api/search/chapters` parses numeric queries (normalizing Eastern Arabic digits `٠-٩` to Western `0-9`) to match chapter `id` directly for valid numbers 1–114 alongside Arabic and simple names.
+**Decision:** Search runs exclusively client-side in [`useSearch`](../../../app/hooks/use-search.ts) and [`useSearchInfiniteVerses`](../../../app/hooks/use-search-infinite.ts) against the precached static JSON assets (`public/quran/search-index.json` + `public/quran/chapters.json` + `public/quran/verse-pages/{mushafId}.json`), both online and offline. Verse results are paginated with deterministic index order (`take: 10` in the `SearchBar` overlay, `take: 20` `SEARCH_RESULTS_PAGE_TAKE` on `/[locale]/search`), and `isSearchQueryValid` in `app/constants/search.ts` requires the trimmed query to be 2+ characters before running. `SearchBar` listens globally for `Cmd+K` / `Ctrl+K` key combinations to toggle the search overlay on desktop. Chapter filtering parses numeric queries (normalizing Eastern Arabic digits `٠-٩` to Western `0-9`) to match chapter `id` directly for valid numbers 1–114 alongside Arabic and simple names. (`/api/search/verses` and `/api/search/chapters` were retired in `#750`.)
 
-**Rationale:** The verse search eager-loads each matching verse's full `Word[]` array; without a cap, a common search term could return a very large payload whose render blocks the main thread right as the (500ms-debounced) result lands — felt as input lag, not a debounce bug. The min-length gate must be enforced server-side too, not just client-side, so a direct API call can't bypass it. See `docs/plans/fix-search-debounce-lag.md`. Keyboard shortcuts and numeric chapter lookups enable rapid navigation and discovery without requiring manual mouse targeting.
+**Rationale:** Eager-loading full result sets or triggering unfiltered searches on 1-character inputs degrades typing responsiveness on low-end devices. Serving both online and offline searches from the single local index path eliminates duplicate DB queries and keeps online/offline behavior identical. Keyboard shortcuts and numeric chapter lookups enable rapid navigation and discovery without requiring manual mouse targeting.
 
 **Constraints:**
-- Any new search endpoint added later should follow the same cap + min-length pattern, using `isSearchQueryValid` from `app/constants/search.ts` rather than re-deriving the threshold.
-- Do not remove the `take`/`orderBy` pair or the query-length gate as a "cleanup" — they are load-bearing for perceived typing responsiveness, not arbitrary.
-- `take: 10` is a UI-payload cap, not a hard ceiling on search capability — it is escaped via the dedicated full-results page (`/[locale]/search`, `+[grant]` nested entry, #539): a `useInfiniteQuery` list in `take: 20` chunks (`SEARCH_RESULTS_PAGE_TAKE`, within `MAX_VERSE_TAKE = 50`) through the same paginated API, reached from the overlay's fixed "More results" footer (#538). The overlay keeps `take: 10`; do not "unify" the two chunk sizes — one is typed-query responsiveness, the other is scroll paging.
+- Any search entry point must reuse `isSearchQueryValid` from `app/constants/search.ts` rather than re-deriving the threshold.
+- Do not unify the overlay (`take: 10`) and full-results page (`take: 20`) chunk sizes — one is typed-query responsiveness, the other is scroll paging.
 - `Cmd+K` / `Ctrl+K` keydown listener in `SearchBar.tsx` must always check for both `metaKey` (macOS) and `ctrlKey` (Windows/Linux) and call `e.preventDefault()`.
 
-**Arabic query normalization:** `Verse.text_imlaei_simple` is sourced from the upstream `qdc` API and is confirmed hamza-free across the entire table — it never contains `أ`/`إ`/`آ`, only bare `ا`. Verse search normalizes the incoming query (hamza-alif variants → bare alif) before the Prisma `contains` match; the column itself is never touched. See [ADR 0007](../adr/0007-arabic-search-query-normalization.md).
+**Arabic query normalization:** `text_imlaei_simple` in the static index is sourced from QDC and is hamza-free across all 6,236 verses — it never contains `أ`/`إ`/`آ`, only bare `ا`. Verse search normalizes the incoming query (hamza-alif variants → bare alif) via `normalizeArabicQuery` before matching. See [ADR 0007](../adr/0007-arabic-search-query-normalization.md).
 
-**Home navigation filter (2026-08-25, #363):** the home page's client-side surah filter (`app/utils/nav-search.ts`) folds hamza-on-alif forms on **both** sides at compare time — a deliberate divergence from the overlay's strict chapter `contains`, allowed because both sides are in-memory strings there (no DB column semantics involved). Do not port this fold into `/api/search/chapters`; that endpoint keeps strict matching and its accepted mismatch.
+**Home navigation filter (2026-08-25, #363):** the home page's client-side surah filter (`app/utils/nav-search.ts`) folds hamza-on-alif forms on **both** sides at compare time — a deliberate divergence from the search overlay's strict `name_arabic` match (`searchChaptersOffline`), which preserves exact Arabic spelling for the 114 surahs while case-folding Latin `name_simple`.
 
-**Constraints:**
-- `Chapter.name_arabic` is real Arabic text and is **not** hamza-free (e.g. `الأنعام`) — the query-only normalization used for verse search does not apply to chapter search. This is an accepted characteristic, not a defect: chapter names are a small (114), low-cardinality list users can select visually rather than type from memory. Do not assume chapter search shares verse search's normalization behavior.
-- Do not extend query-only normalization to any column that isn't verified hamza-free; check the actual DB data first (see ADR 0007 Option A vs B).
+## Local Search Index
 
-## Offline Search Index
+**Status:** active (made sole path in `#750`)
 
-**Status:** active
-
-**Decision:** Verse search works offline from a committed precached index,
+**Decision:** Both online and offline search read the committed precached index,
 `public/quran/search-index.json` (generated by `scripts/quran-search-index/generate.js`), holding
 one row per verse: `{ k: verse_key, t: text_imlaei_simple, d: pre-joined qpc_uthmani_hafs display
-string, c: chapter_id }`. `useSearch` uses the API online and this index when
-`navigator.onLine === false` or the fetch rejects, with the same `take`/`skip` paging and the same
-normalization as the matching online route: verse matching applies `normalizeArabicQuery`
-(hamza-alif fold) only — no digit fold, `text_imlaei_simple` has no digits — while offline surah
-search filters the already-precached `chapters.json` with the `normalizeDigits` numeric-id fold, the
-same as `/api/search/chapters`. See [ADR 0062](../adr/0062-precached-search-index-offline-engine.md).
+string, c: chapter_id }`, together with `chapters.json` and `verse-pages/{mushafId}.json`.
+`useSearch` includes `mushafId` in its `verses` React Query key and calls `searchVersesOffline` /
+`searchChaptersOffline` directly (no `/api/search/*` backend routes). Verse matching applies
+`normalizeArabicQuery` (hamza-alif fold) only — no digit fold, `text_imlaei_simple` has no digits —
+while chapter search filters `chapters.json` with `normalizeDigits` numeric-id fold. See
+[ADR 0062](../adr/0062-precached-search-index-offline-engine.md).
 
 **Constraints:**
 - The display string is the `Word.qpc_uthmani_hafs` join in `position` order — never
   `text_imlaei_simple` (simplified alif/hamza) and never `text_uthmani` / `words.text_uthmani`
-  (renders waqf codepoints as plain circles under `UthmanicHafs1Ver18`; proven by a 2026-09-06
-  browser experiment, reverted). The match column stays `text_imlaei_simple`.
+  (renders waqf codepoints as plain circles under `UthmanicHafs1Ver18`). The match string stays
+  `text_imlaei_simple`.
 - The index carries no page number and no surah names: page resolves at use time through the
   active mushaf edition's `verse-pages/{mushafId}.json`, names through `chapters.json` (ADR 0033).
   Word text is edition-agnostic; only placement differs per edition.

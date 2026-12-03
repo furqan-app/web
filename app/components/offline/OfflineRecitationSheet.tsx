@@ -155,19 +155,27 @@ export const OfflineRecitationSheet = () => {
           className="fq-section-row fq-focus-ring w-full text-start"
         >
           <div className="flex-1 min-w-0">
-            <span className="text-sm font-medium text-foreground">
+            <span className="text-[13px] font-medium text-foreground leading-tight">
               {t("offlineRecitation.title", "Offline Recitation")}
             </span>
-            <p className="text-xs text-muted-foreground mt-0.5">
+            <p className="text-[11px] text-muted-foreground mt-0.5 leading-tight">
               {t("offlineRecitation.description", "Download a surah or juz' for offline listening.")}
             </p>
           </div>
           <ChevronRight className={isRTL ? "size-4 rotate-180 text-[hsl(var(--control-inert))]" : "size-4 text-[hsl(var(--control-inert))]"} />
         </button>
       </SheetTrigger>
-      <SheetContent ref={setSheetContentEl} side={isRTL ? "left" : "right"} dir={getLanguageDirection(locale)} closeLabel={t("common.close", "Close")}>
-        <SheetHeader>
-          <SheetTitle>{t("offlineRecitation.title", "Offline Recitation")}</SheetTitle>
+      <SheetContent
+        ref={setSheetContentEl}
+        side={isRTL ? "left" : "right"}
+        dir={getLanguageDirection(locale)}
+        closeLabel={t("common.close", "Close")}
+        className="w-full sm:max-w-[408px] gap-0 p-0 flex flex-col"
+      >
+        <SheetHeader className="shrink-0 px-5 pb-3.5 pt-[max(1.25rem,calc(0.75rem+env(safe-area-inset-top,0px)))] border-b border-border/70 text-start">
+          <SheetTitle className="text-[15px] font-semibold leading-none text-foreground">
+            {t("offlineRecitation.title", "Offline Recitation")}
+          </SheetTitle>
           <SheetDescription className="sr-only">
             {t(
               "offlineRecitation.description",
@@ -176,11 +184,11 @@ export const OfflineRecitationSheet = () => {
           </SheetDescription>
         </SheetHeader>
 
-        <div className="p-4 space-y-6 mt-2 overflow-y-auto">
+        <div className="min-h-0 flex-1 space-y-5 overflow-y-auto fq-scroll-nice px-5 py-4 pb-[calc(1rem+env(safe-area-inset-bottom,0px))]">
           <div>
-            <h3 className="text-sm font-medium text-muted-foreground mb-2">
+            <div className="fq-overline">
               {t("recitation.reciter", "Reciter")}
-            </h3>
+            </div>
             <ReciterCombobox
               reciters={reciters}
               value={reciterId}
@@ -217,7 +225,7 @@ export const OfflineRecitationSheet = () => {
               </TabsTrigger>
             </TabsList>
 
-            <TabsContent value="surah" className="mt-3 space-y-2 max-h-72 overflow-y-auto">
+            <TabsContent value="surah" className="mt-3 space-y-2 max-h-72 overflow-y-auto fq-scroll-nice">
               {chapters.map((surah: SurahResult) => {
                 const state = reciterId ? getItemState("surah", surah.id, reciterId) : "idle";
                 const name = surahDisplayName(surah, locale);
@@ -242,7 +250,7 @@ export const OfflineRecitationSheet = () => {
               })}
             </TabsContent>
 
-            <TabsContent value="juz" className="mt-3 space-y-2 max-h-72 overflow-y-auto">
+            <TabsContent value="juz" className="mt-3 space-y-2 max-h-72 overflow-y-auto fq-scroll-nice">
               {Array.from({ length: JUZ_COUNT }, (_, i) => i + 1).map((juzNumber) => {
                 const state = reciterId ? getItemState("juz", juzNumber, reciterId) : "idle";
                 const label = `${juzWord} ${toLocaleNumeral(juzNumber, locale)}`;
@@ -273,9 +281,9 @@ export const OfflineRecitationSheet = () => {
           </Tabs>
 
           <div>
-            <h3 className="text-sm font-medium text-muted-foreground mb-2">
+            <div className="fq-overline">
               {t("offlineRecitation.downloaded", "Downloaded")}
-            </h3>
+            </div>
             {downloads.length === 0 ? (
               <p className="text-xs text-muted-foreground px-1">
                 {t("offlineRecitation.noneDownloaded", "Nothing downloaded yet.")}

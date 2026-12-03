@@ -40,7 +40,7 @@ export function NativeSignInErrorNotice() {
   return (
     <div
       role="alert"
-      className="fixed inset-x-4 bottom-4 z-50 mx-auto max-w-sm rounded-xl border border-border bg-card p-4 text-sm text-card-foreground shadow-lg transition-opacity duration-150 motion-reduce:transition-none"
+      className="fixed inset-x-4 bottom-4 z-50 mx-auto max-w-sm rounded-xl border border-border bg-card p-4 text-sm text-card-foreground fq-panel-cast transition-opacity duration-150 motion-reduce:transition-none"
     >
       {t("error")}
     </div>

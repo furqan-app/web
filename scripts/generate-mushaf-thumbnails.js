@@ -4,16 +4,15 @@
  * cropped to a fixed size, saved to public/mushaf-previews/{mushafId}.png.
  *
  * Static, pre-rendered, run manually (`node scripts/generate-mushaf-thumbnails.js`)
- * — never at request time. Re-run only if page-1's font assets change.
+ * — never at request time. Re-run only if page-1's font or static JSON changes.
  *
- * Must use the real DB-seeded glyph string (word.code_v1 / word.code_v2), not
- * typed Arabic text: QCF fonts remap each word to a page-local PUA codepoint
- * sequence, so plain Unicode input would not draw the correct glyphs (ADR 0033
- * — glyph field, font file and word placement are one edition-owned unit).
+ * Reads the pre-resolved edition glyph strings directly from committed static
+ * page JSON (`public/quran/pages/{mushafId}/1.json`): QCF fonts remap each word
+ * to a page-local PUA codepoint sequence (ADR 0033).
  */
+const fs = require("fs");
 const path = require("path");
 const { chromium } = require("@playwright/test");
-const { requireQuranDatabaseUrl, createQuranClient } = require("./quran-seed/db-connection");
 
 const PUBLIC_DIR = path.join(__dirname, "..", "public");
 const OUT_DIR = path.join(PUBLIC_DIR, "mushaf-previews");
@@ -21,19 +20,16 @@ const OUT_DIR = path.join(PUBLIC_DIR, "mushaf-previews");
 const EDITIONS = [
   {
     mushafId: 2,
-    glyphField: "code_v1",
     fontFile: path.join(PUBLIC_DIR, "fonts/v1/woff2/p1.woff2"),
     usesColorGlyphs: false,
   },
   {
     mushafId: 1,
-    glyphField: "code_v2",
     fontFile: path.join(PUBLIC_DIR, "fonts/v2/woff2/p1.woff2"),
     usesColorGlyphs: false,
   },
   {
     mushafId: 19,
-    glyphField: "code_v2",
     fontFile: path.join(PUBLIC_DIR, "fonts/v4/colrv1/woff2/p1.woff2"),
     usesColorGlyphs: true,
   },
@@ -42,27 +38,20 @@ const EDITIONS = [
 const WIDTH = 240;
 const HEIGHT = 80;
 
-/** The basmalah's glyph string, in word order, for one edition's page 1. */
-async function fetchBasmalahGlyphs(prisma, mushafId, glyphField) {
-  const rows = await prisma.mushafWordLayout.findMany({
-    where: { mushaf_id: mushafId, page_number: 1 },
-    select: {
-      line_number: true,
-      word: {
-        select: { position: true, verse_key: true, [glyphField]: true },
-      },
-    },
-    orderBy: [{ word: { verse_id: "asc" } }, { word: { position: "asc" } }],
-  });
-
-  const basmalahWords = rows
-    .filter((row) => row.word.verse_key === "1:1")
-    .map((row) => row.word[glyphField]);
+/** The basmalah's glyph string, in word order, from an edition's static page 1 JSON. */
+function readBasmalahGlyphs(mushafId, publicDir = PUBLIC_DIR) {
+  const pagePath = path.join(publicDir, "quran/pages", String(mushafId), "1.json");
+  const pageData = JSON.parse(fs.readFileSync(pagePath, "utf-8"));
+  const basmalahWords = Object.entries(pageData.lines || {})
+    .sort(([a], [b]) => Number(a) - Number(b))
+    .flatMap(([, words]) => words)
+    .filter((word) => word.verse_key === "1:1")
+    .map((word) => word.glyph);
 
   if (basmalahWords.length === 0) {
     throw new Error(
-      `generate-mushaf-thumbnails: no verse 1:1 words found for mushaf ${mushafId} — ` +
-        "check MushafWordLayout seeding.",
+      `generate-mushaf-thumbnails: no verse 1:1 words found in ${pagePath} — ` +
+        "run `npm run generate:quran` to regenerate static assets.",
     );
   }
   return basmalahWords.join(" ");
@@ -114,18 +103,14 @@ function htmlFor({ glyphs, fontFile, fontFamily, usesColorGlyphs }) {
 }
 
 async function main() {
-  const fs = require("fs");
   fs.mkdirSync(OUT_DIR, { recursive: true });
-
-  const url = requireQuranDatabaseUrl();
-  const prisma = createQuranClient(url);
   const browser = await chromium.launch();
 
   try {
     const page = await browser.newPage({ viewport: { width: WIDTH, height: HEIGHT } });
 
     for (const edition of EDITIONS) {
-      const glyphs = await fetchBasmalahGlyphs(prisma, edition.mushafId, edition.glyphField);
+      const glyphs = readBasmalahGlyphs(edition.mushafId);
       const fontFamily = `mushaf-preview-${edition.mushafId}`;
       // page.setContent() leaves the page on "about:blank", whose origin can't
       // load file:// font resources. Write to a temp .html and page.goto() it
@@ -149,11 +134,14 @@ async function main() {
     }
   } finally {
     await browser.close();
-    await prisma.$disconnect();
   }
 }
 
-main().catch((err) => {
-  console.error(err);
-  process.exit(1);
-});
+module.exports = { readBasmalahGlyphs };
+
+if (require.main === module) {
+  main().catch((err) => {
+    console.error(err);
+    process.exit(1);
+  });
+}

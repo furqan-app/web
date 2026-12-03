@@ -17,6 +17,8 @@ import { AddPlanButton } from "./AddPlanButton";
 import { PlansProgressTab } from "./PlansProgressTab";
 import { DailyWirdReminderSection } from "@/app/components/notifications/DailyWirdReminderSection";
 import { PlansBrowseDialog, type PlansBrowseView } from "./PlansBrowseDialog";
+import { HeartPulsePlanDialog } from "./HeartPulsePlanDialog";
+import { useMemorizationMap } from "@hooks/use-memorization-map";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Link, useRouter } from "@/i18n/routing";
 import { TimeCombobox, formatTimeOption } from "@/components/ui/time-combobox";
@@ -34,13 +36,10 @@ import {
   DropdownMenuItem,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
+import { SurfaceCard } from "@/app/components/ui/SurfaceCard";
+import { EmptyStateCard } from "@/app/components/ui/EmptyStateCard";
+import { SegmentedTabs, type SegmentedTabItem } from "@/app/components/ui/SegmentedTabs";
 import { cn } from "@/lib/utils";
-
-// A plan IS a distinct object the user acts on, edits and dismisses, so a card
-// is warranted here (unlike a marks row). Only the hardcoded rgba literal goes:
-// it drew a real shadow on light and gold and nothing at all on dark, where
-// --background is (7,15,23). --panel-cast spends dark's lift where it shows.
-const CARD_SHADOW = "fq-panel-cast";
 
 const STATUS_ACTIONS: Record<UserPlanStatus, { status: UserPlanStatus; icon: typeof Pause; labelKey: string; defaultLabel: string }[]> = {
   active: [
@@ -73,13 +72,13 @@ const STATUS_LABEL: Record<UserPlanStatus, { labelKey: string; defaultLabel: str
 };
 
 const PlanRowSkeleton = () => (
-  <div className="fq-panel-cast flex items-center gap-3 rounded-2xl border border-border bg-card p-4 animate-pulse">
+  <SurfaceCard padding="sm" className="flex items-center gap-3 animate-pulse">
     <span className="size-9 rounded-xl bg-muted flex-none" />
     <div className="flex-1 min-w-0 flex flex-col gap-1.5">
       <div className="h-3 w-24 rounded bg-muted" />
       <div className="h-4 w-40 rounded bg-muted" />
     </div>
-  </div>
+  </SurfaceCard>
 );
 
 const groupHistoryByDate = (entries: PlanProgressHistoryEntry[]) => {
@@ -110,7 +109,7 @@ const PlanHistorySection = ({ planId }: { planId: number }) => {
       <button
         type="button"
         onClick={() => setExpanded((v) => !v)}
-        className="fq-focus-ring flex items-center gap-1.5 rounded-md text-xs font-semibold text-[hsl(var(--control-inert))] transition-colors hover:text-[hsl(var(--control-live))]"
+        className="fq-focus-ring flex items-center gap-1.5 rounded-md text-xs font-medium text-[hsl(var(--control-inert))] transition-colors hover:text-[hsl(var(--control-live))]"
       >
         <ChevronDown
           className={cn(
@@ -138,7 +137,7 @@ const PlanHistorySection = ({ planId }: { planId: number }) => {
               {grouped.map((group) => (
                 <div key={group.date} className="relative">
                   <span className="absolute -start-[18px] top-0.5 size-2.5 rounded-full bg-primary" />
-                  <div className="text-xs font-bold text-foreground">
+                  <div className="text-xs font-medium text-foreground">
                     {new Date(`${group.date}T00:00:00`).toLocaleDateString(
                       locale === "ar" ? "ar-u-nu-arab" : locale,
                       {
@@ -229,6 +228,37 @@ export const PlanParametersSummary = ({ plan }: { plan: UserPlanListItem }) => {
     const pace = quantityAmount(plan.params.quantities?.reviewing, 1);
     const unit = plan.params.trackUnits?.reviewing;
     parts.push(getPlanPaceSummary(pace, unit, locale, tIntl));
+  } else if (plan.template_key === "heart-pulse") {
+    const p = plan.params;
+    const dir =
+      p.direction === "descending"
+        ? t("plans.heartPulse.directionDescendingShort", "من البقرة نزولاً")
+        : t("plans.heartPulse.directionAscendingShort", "من الناس صعوداً");
+    parts.push(dir);
+    if (p.activeTracks?.includes("hifz")) {
+      const q = typeof p.quantities?.hifz === "number" ? p.quantities.hifz : 1;
+      parts.push(
+        `${t("plans.tracks.hifz", "الحفظ الجديد")}: ${toLocaleNumeral(q, locale)} ${t("plans.heartPulse.pagesPerDayShort", "ص/يوم")}`
+      );
+    }
+    if (p.activeTracks?.includes("motafallit")) {
+      const q = typeof p.quantities?.motafallit === "number" ? p.quantities.motafallit : 2;
+      parts.push(
+        `${t("plans.tracks.motafallit", "مراجعة المتفلت")}: ${toLocaleNumeral(q, locale)} ${t("plans.heartPulse.pagesPerDayShort", "ص/يوم")}`
+      );
+    }
+    if (p.activeTracks?.includes("qareeb")) {
+      const q = typeof p.quantities?.qareeb === "number" ? p.quantities.qareeb : 5;
+      parts.push(
+        `${t("plans.tracks.qareeb", "مراجعة القريب")}: ${toLocaleNumeral(q, locale)} ${t("plans.heart.inspector.pageAbbrev", "ص")}`
+      );
+    }
+    if (p.activeTracks?.includes("tahdeer")) {
+      const q = typeof p.quantities?.tahdeer === "number" ? p.quantities.tahdeer : 3;
+      parts.push(
+        `${t("plans.tracks.tahdeer", "التحضير")}: ×${toLocaleNumeral(q, locale)}`
+      );
+    }
   } else if (plan.template_key === "custom" && plan.definition) {
     const summary = formatCustomWirdDefinitionSummary(
       plan.definition,
@@ -269,6 +299,11 @@ const PlanCard = ({ plan }: { plan: UserPlanListItem }) => {
   const statusUi = STATUS_LABEL[plan.status];
   const actions = STATUS_ACTIONS[plan.status];
   const editView = EDIT_VIEW_FOR_TEMPLATE[plan.template_key];
+  const isHeartPulse = plan.template_key === "heart-pulse";
+  const canEdit = Boolean(editView) || isHeartPulse;
+  const { memorizationMap, isLoading: isLoadingMap } = useMemorizationMap({
+    enabled: isHeartPulse && editOpen,
+  });
 
   const { data: todayData } = useTodayAssignments();
   const verseIndex = usePlanVerseIndex();
@@ -388,12 +423,10 @@ const PlanCard = ({ plan }: { plan: UserPlanListItem }) => {
   });
 
   return (
-    <div
+    <SurfaceCard
       onClick={handleCardClick}
-      className={cn(
-        "flex flex-col gap-3.5 rounded-2xl border border-border bg-card p-4 transition-all hover:border-primary/40 cursor-pointer group/card",
-        CARD_SHADOW
-      )}
+      padding="sm"
+      className="flex flex-col gap-3.5 transition-all hover:border-primary/40 cursor-pointer group/card"
     >
       <div className="flex items-start justify-between gap-3">
         <Link
@@ -403,12 +436,12 @@ const PlanCard = ({ plan }: { plan: UserPlanListItem }) => {
         >
           {/* Identity icon */}
           <span className="grid place-items-center size-9 rounded-xl bg-primary/10 text-primary flex-none mt-0.5 group-hover:bg-primary/20 group-hover/card:bg-primary/20 transition-colors">
-            {Icon ? <Icon className="size-[19px]" strokeWidth={1.6} /> : null}
+            {Icon ? <Icon className="size-[18px]" strokeWidth={1.7} /> : null}
           </span>
           <div className="flex-1 min-w-0">
             <div className="flex items-center gap-2 flex-wrap">
-              <span className="text-sm font-extrabold text-foreground group-hover:text-primary group-hover/card:text-primary transition-colors">
-                {plan.template_key === "custom" && plan.name
+              <span className="text-[13px] font-medium text-foreground group-hover:text-primary group-hover/card:text-primary transition-colors">
+                {plan.name
                   ? plan.name
                   : ui
                     ? t(ui.labelKey, ui.defaultLabel)
@@ -416,7 +449,7 @@ const PlanCard = ({ plan }: { plan: UserPlanListItem }) => {
               </span>
               <span
                 className={cn(
-                  "text-[11px] px-2 py-0.5 rounded-md font-semibold",
+                  "text-[11px] px-2 py-0.5 rounded-md font-medium",
                   plan.status === "active"
                     ? "bg-primary/10 text-primary"
                     : "bg-muted text-muted-foreground",
@@ -430,11 +463,11 @@ const PlanCard = ({ plan }: { plan: UserPlanListItem }) => {
         </Link>
 
         <div className="flex items-center gap-1.5 flex-none" onClick={(e) => e.stopPropagation()}>
-          {editView ? (
+          {canEdit ? (
             <button
               type="button"
               onClick={() => setEditOpen(true)}
-              className="fq-focus-ring min-h-[44px] inline-flex items-center gap-1.5 rounded-lg border border-border px-3 py-2 text-xs font-semibold text-foreground hover:bg-accent/50 transition-colors"
+              className="fq-focus-ring min-h-[44px] inline-flex items-center gap-1.5 rounded-lg border border-border px-3 py-2 text-xs font-medium text-foreground hover:bg-accent/50 transition-colors"
             >
               <Pencil className="size-3.5" strokeWidth={1.8} />
               <span>{t("plans.actions.edit", "Edit")}</span>
@@ -466,12 +499,22 @@ const PlanCard = ({ plan }: { plan: UserPlanListItem }) => {
         </div>
       </div>
 
-      {editView ? (
+      {editView && editOpen ? (
         <PlansBrowseDialog
           open={editOpen}
           onOpenChange={setEditOpen}
           initialView={editView}
           initialPlan={plan}
+        />
+      ) : null}
+
+      {isHeartPulse && editOpen ? (
+        <HeartPulsePlanDialog
+          open={editOpen}
+          onOpenChange={setEditOpen}
+          memorizationMap={memorizationMap}
+          isLoadingMap={isLoadingMap}
+          existingPlan={plan}
         />
       ) : null}
 
@@ -483,7 +526,7 @@ const PlanCard = ({ plan }: { plan: UserPlanListItem }) => {
           <div className="flex items-center gap-2 text-muted-foreground min-w-0 flex-1">
             <Bell className="size-3.5 shrink-0 text-muted-foreground" />
             {weeklyDayName ? (
-              <span className="inline-flex items-center rounded-md bg-primary/10 px-2 py-1 text-[11px] font-semibold text-primary whitespace-nowrap flex-none">
+              <span className="inline-flex items-center rounded-md bg-primary/10 px-2 py-1 text-[11px] font-medium text-primary whitespace-nowrap flex-none">
                 {weeklyDayName}
               </span>
             ) : null}
@@ -494,7 +537,7 @@ const PlanCard = ({ plan }: { plan: UserPlanListItem }) => {
                     time: formattedTime,
                   })}
                 </span>
-                <span className="text-[10px] text-muted-foreground">
+                <span className="text-[11px] text-muted-foreground">
                   ({t("plans.dedicatedReminder.generalNotice", "Excluded from general reminders")})
                 </span>
               </div>
@@ -533,7 +576,7 @@ const PlanCard = ({ plan }: { plan: UserPlanListItem }) => {
                   updateDedicatedReminder({ planId: plan.id, time: "20:00", enabled: true })
                 }
                 data-testid={`plan-card-dedicated-set-${plan.id}`}
-                className="fq-focus-ring min-h-[44px] inline-flex items-center gap-1 rounded-lg border border-border px-2.5 py-1.5 text-[11px] font-semibold text-foreground hover:bg-accent/50 transition-colors"
+                className="fq-focus-ring min-h-[44px] inline-flex items-center gap-1 rounded-lg border border-border px-2.5 py-1.5 text-[11px] font-medium text-foreground hover:bg-accent/50 transition-colors"
               >
                 <Plus className="size-3" />
                 <span>{t("plans.dedicatedReminder.set", "Set dedicated time")}</span>
@@ -544,7 +587,7 @@ const PlanCard = ({ plan }: { plan: UserPlanListItem }) => {
       )}
 
       <PlanHistorySection planId={plan.id} />
-    </div>
+    </SurfaceCard>
   );
 };
 
@@ -580,123 +623,89 @@ export const MyPlansList = () => {
 
   const { totalTasks, pendingTasks } = computeTodayTaskCounts(todayData);
 
+  const tabItems: SegmentedTabItem<"today" | "progress" | "reminders">[] = [
+    {
+      value: "today",
+      label: t("plans.tabs.today", "My Awrad"),
+      id: "tab-today",
+      panelId: "tabpanel-today",
+      testId: "tab-today",
+      srOnlyTestId: "tab-plans",
+      badge:
+        totalTasks > 0 ? (
+          <span
+            className={cn(
+              "inline-flex items-center justify-center px-1.5 py-0.5 min-w-5 h-[18px] text-[11px] rounded-full font-medium transition-colors",
+              pendingTasks === 0
+                ? "bg-primary/15 text-primary"
+                : "bg-muted text-muted-foreground",
+            )}
+          >
+            {pendingTasks === 0
+              ? "✓"
+              : `${toLocaleNumeral(pendingTasks, locale)}/${toLocaleNumeral(totalTasks, locale)}`}
+          </span>
+        ) : active.length > 0 ? (
+          <span className="inline-flex items-center justify-center px-1.5 py-0.5 min-w-5 h-[18px] text-[11px] rounded-full bg-muted text-muted-foreground font-medium">
+            {toLocaleNumeral(active.length, locale)}
+          </span>
+        ) : null,
+    },
+    {
+      value: "progress",
+      label: t("plans.tabs.progress", "Progress"),
+      id: "tab-progress",
+      panelId: "tabpanel-progress",
+      testId: "tab-progress",
+    },
+    {
+      value: "reminders",
+      label: t("plans.tabs.reminders", "Reminders"),
+      id: "tab-reminders",
+      panelId: "tabpanel-reminders",
+      testId: "tab-reminders",
+    },
+  ];
+
   return (
     <div className="flex flex-col gap-6">
-      {/* Segmented Navigation Tabs */}
-      <div
-        className="flex p-1 rounded-2xl bg-muted/50 border border-border text-xs font-semibold"
-        role="tablist"
-        aria-label={t("plans.pageTitle", "Daily Awrad & Learning Plans")}
-      >
-        <button
-          type="button"
-          role="tab"
-          id="tab-today"
-          data-testid="tab-today"
-          aria-selected={activeTab === "today"}
-          aria-controls="tabpanel-today"
-          onClick={() => setActiveTab("today")}
-          className={cn(
-            "flex-1 min-h-[44px] flex items-center justify-center gap-2 py-2 px-3 rounded-xl transition-all duration-150 fq-focus-ring",
-            activeTab === "today"
-              ? "bg-card text-foreground shadow-sm font-bold border border-border/60"
-              : "text-muted-foreground hover:text-foreground"
-          )}
-        >
-          <span data-testid="tab-plans" className="sr-only" aria-hidden="true" />
-          <span>{t("plans.tabs.today", "My Awrad")}</span>
-          {totalTasks > 0 ? (
-            <span
-              className={cn(
-                "inline-flex items-center justify-center px-1.5 py-0.5 min-w-5 h-4 text-[10px] rounded-full font-bold transition-colors",
-                pendingTasks === 0
-                  ? "bg-primary/15 text-primary"
-                  : "bg-muted text-muted-foreground"
-              )}
-            >
-              {pendingTasks === 0 ? "✓" : `${toLocaleNumeral(pendingTasks, locale)}/${toLocaleNumeral(totalTasks, locale)}`}
-            </span>
-          ) : active.length > 0 ? (
-            <span className="inline-flex items-center justify-center px-1.5 py-0.5 min-w-5 h-4 text-[10px] rounded-full bg-muted text-muted-foreground font-bold">
-              {toLocaleNumeral(active.length, locale)}
-            </span>
-          ) : null}
-        </button>
-
-        <button
-          type="button"
-          role="tab"
-          id="tab-progress"
-          data-testid="tab-progress"
-          aria-selected={activeTab === "progress"}
-          aria-controls="tabpanel-progress"
-          onClick={() => setActiveTab("progress")}
-          className={cn(
-            "flex-1 min-h-[44px] flex items-center justify-center gap-2 py-2 px-3 rounded-xl transition-all duration-150 fq-focus-ring",
-            activeTab === "progress"
-              ? "bg-card text-foreground shadow-sm font-bold border border-border/60"
-              : "text-muted-foreground hover:text-foreground"
-          )}
-        >
-          <span>{t("plans.tabs.progress", "Progress")}</span>
-        </button>
-
-        <button
-          type="button"
-          role="tab"
-          id="tab-reminders"
-          data-testid="tab-reminders"
-          aria-selected={activeTab === "reminders"}
-          aria-controls="tabpanel-reminders"
-          onClick={() => setActiveTab("reminders")}
-          className={cn(
-            "flex-1 min-h-[44px] flex items-center justify-center gap-2 py-2 px-3 rounded-xl transition-all duration-150 fq-focus-ring",
-            activeTab === "reminders"
-              ? "bg-card text-foreground shadow-sm font-bold border border-border/60"
-              : "text-muted-foreground hover:text-foreground"
-          )}
-        >
-          <span>{t("plans.tabs.reminders", "Reminders")}</span>
-        </button>
-      </div>
+      <SegmentedTabs
+        value={activeTab}
+        onChange={setActiveTab}
+        items={tabItems}
+        ariaLabel={t("plans.pageTitle", "Daily Awrad & Learning Plans")}
+      />
 
       {/* Tab 1: My Awrad (Merged Tasks & Plans) */}
       {activeTab === "today" ? (
         <div id="tabpanel-today" data-testid="tabpanel-today" role="tabpanel" aria-labelledby="tab-today" className="flex flex-col gap-4">
           {items.length === 0 ? (
-            <div className="fq-section-group flex flex-col items-center gap-3 px-6 py-14 text-center">
-              <span className="fq-well grid size-12 place-items-center rounded-2xl text-[hsl(var(--control-inert))]">
-                <Target className="size-6" strokeWidth={1.6} />
-              </span>
-              <p className="text-sm font-medium text-foreground">
-                {t("plans.empty", "No plans yet — enroll in one below.")}
-              </p>
-              <p className="max-w-xs text-xs text-muted-foreground">
-                {t(
-                  "plans.emptyHint",
-                  "A plan gives you a daily portion to read, listen to, or memorise.",
-                )}
-              </p>
-              <div className="w-full pt-2">
-                <AddPlanButton />
-              </div>
-            </div>
+            <EmptyStateCard
+              variant="group"
+              icon={<Target className="size-5" strokeWidth={1.6} />}
+              title={t("plans.empty", "No plans yet — enroll in one below.")}
+              hint={t(
+                "plans.emptyHint",
+                "A plan gives you a daily portion to read, listen to, or memorise.",
+              )}
+              action={<AddPlanButton />}
+            />
           ) : (
             <>
               {active.length > 0 ? (
                 <PlansTodayHero onSelectReminders={() => setActiveTab("reminders")} />
               ) : (
-                <div className="fq-card flex flex-col items-center gap-3 p-8 text-center">
+                <SurfaceCard variant="hero" padding="lg" className="flex flex-col items-center gap-2.5 text-center">
                   <p className="text-sm font-semibold text-foreground">
                     {t("plans.noTasksToday", "No tasks due today.")}
                   </p>
-                  <p className="text-xs text-muted-foreground max-w-sm">
+                  <p className="text-xs text-muted-foreground max-w-sm leading-relaxed">
                     {t(
                       "plans.noTasksHint",
                       "Your plans may be paused or completed. You can view or resume them in the list below."
                     )}
                   </p>
-                </div>
+                </SurfaceCard>
               )}
 
               <div className="flex flex-col gap-3.5 pt-2">
@@ -722,12 +731,12 @@ export const MyPlansList = () => {
                       aria-expanded={isCompletedOpen}
                       aria-controls="completed-plans-list"
                       onClick={() => setIsCompletedOpen((prev) => !prev)}
-                      className="fq-focus-ring flex items-center justify-between w-full px-3.5 py-2.5 rounded-xl border border-border/70 bg-card hover:bg-accent/40 text-xs font-semibold text-muted-foreground hover:text-foreground transition-all duration-150"
+                      className="fq-focus-ring flex items-center justify-between w-full px-3.5 py-2.5 rounded-xl border border-border/70 bg-card hover:bg-accent/40 text-xs font-medium text-muted-foreground hover:text-foreground transition-all duration-150"
                     >
                       <div className="flex items-center gap-2">
                         <CheckCircle2 className="size-3.5 text-primary" />
                         <span>{t("plans.completedPlans", "Completed awrad")}</span>
-                        <span className="inline-flex items-center justify-center px-1.5 py-0.5 min-w-4 h-4 text-[10px] rounded-full bg-muted font-bold text-muted-foreground border border-border/50">
+                        <span className="inline-flex items-center justify-center px-1.5 py-0.5 min-w-5 h-[18px] text-[11px] rounded-full bg-muted font-medium text-muted-foreground border border-border/50">
                           {toLocaleNumeral(completed.length, locale)}
                         </span>
                       </div>
@@ -780,9 +789,9 @@ export const MyPlansList = () => {
           aria-labelledby="tab-reminders"
           className="flex flex-col gap-4"
         >
-          <div className="fq-card p-4">
+          <SurfaceCard padding="none" className="overflow-hidden">
             <DailyWirdReminderSection />
-          </div>
+          </SurfaceCard>
         </div>
       ) : null}
     </div>

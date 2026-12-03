@@ -2,7 +2,7 @@ import "server-only";
 
 import { cache } from "react";
 
-import { quranPrisma } from "@/app/utils/db";
+import { getStaticVerses } from "@/app/lib/quran/static-data";
 import { getSurahMeta, normalizeVerseKey } from "@/app/utils/quran-navigation";
 import { toVersePlainText } from "@/app/utils/share-verse";
 
@@ -31,10 +31,8 @@ export const getShareVerseData = cache(
     const surahMeta = getSurahMeta(surah);
     if (!surahMeta) return null;
 
-    const verse = await quranPrisma.verse.findFirst({
-      where: { verse_key: verseKey },
-      select: { text_uthmani: true, page_number: true },
-    });
+    const verses = await getStaticVerses();
+    const verse = verses[verseKey];
     if (!verse) return null;
 
     return {

@@ -289,7 +289,7 @@ export const PlanEnrollForm = ({ templateKey, existingPlan, onDone }: Props) => 
                   : unitSuffixFor(mode);
               return (
                 <div key={trackKey} className="flex flex-col items-center gap-3">
-                  <span className="text-xs font-medium text-muted-foreground">
+                  <span className="text-xs font-medium text-foreground">
                     {ui ? t(ui.labelKey, ui.defaultLabel) : trackKey}
                     {" — "}
                     {unitSuffix}
@@ -326,7 +326,7 @@ export const PlanEnrollForm = ({ templateKey, existingPlan, onDone }: Props) => 
         type="button"
         onClick={handleSubmit}
         disabled={!isValid || isPending || !historyLoaded}
-        className="w-full rounded-xl bg-primary px-4 py-2.5 text-sm font-semibold text-primary-foreground disabled:opacity-50 active:scale-[0.98] transition-transform duration-150"
+        className="w-full rounded-xl bg-primary px-4 py-2.5 text-[13px] font-medium text-primary-foreground disabled:opacity-50 active:scale-[0.98] transition-transform duration-150"
       >
         {isEdit ? t("plans.saveChanges", "Save changes") : t("plans.enroll", "Start plan")}
       </button>

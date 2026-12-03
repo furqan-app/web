@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { useLocale } from "next-intl";
 import { Maximize2, Minimize2, PanelLeftOpen, ChevronDown, Settings } from "lucide-react";
 import { SearchBar } from "@components/search/SearchBar";
@@ -32,6 +32,7 @@ export const Nav = () => {
 
   const [isFullscreen, setIsFullscreen] = useState(false);
   const [fullscreenEnabled, setFullscreenEnabled] = useState(false);
+  const navRef = useRef<HTMLElement>(null);
 
   useIsomorphicLayoutEffect(() => {
     setFullscreenEnabled(!!document.fullscreenEnabled);
@@ -39,6 +40,45 @@ export const Nav = () => {
     document.addEventListener("fullscreenchange", onChange);
     return () => document.removeEventListener("fullscreenchange", onChange);
   }, []);
+
+  useIsomorphicLayoutEffect(() => {
+    const root = document.documentElement;
+    if (!isDesktopUp) {
+      root.style.removeProperty("--fq-desktop-chrome-top");
+      return;
+    }
+    const nav = navRef.current;
+    if (!nav) return;
+
+    const syncDesktopChromeTop = () => {
+      const bottom = Math.round(nav.getBoundingClientRect().bottom + window.scrollY);
+      if (bottom > 0) {
+        root.style.setProperty("--fq-desktop-chrome-top", `${bottom}px`);
+      }
+    };
+
+    syncDesktopChromeTop();
+
+    const ro = typeof ResizeObserver !== "undefined" ? new ResizeObserver(syncDesktopChromeTop) : null;
+    ro?.observe(nav);
+
+    const parent = nav.parentElement;
+    const mo =
+      parent && typeof MutationObserver !== "undefined"
+        ? new MutationObserver(syncDesktopChromeTop)
+        : null;
+    if (parent && mo) {
+      mo.observe(parent, { childList: true });
+    }
+
+    window.addEventListener("resize", syncDesktopChromeTop);
+    return () => {
+      ro?.disconnect();
+      mo?.disconnect();
+      window.removeEventListener("resize", syncDesktopChromeTop);
+      root.style.removeProperty("--fq-desktop-chrome-top");
+    };
+  }, [isDesktopUp]);
 
   const toggleFullscreen = () => {
     if (!document.fullscreenElement) {
@@ -50,6 +90,7 @@ export const Nav = () => {
 
   return (
     <nav
+      ref={navRef}
       className={cn(
         // fq-chrome-bar: opaque face, rim and cast from one rule in every
         // theme. Replaces `bg-background/75 backdrop-blur-md` plus a hardcoded

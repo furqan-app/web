@@ -9,7 +9,7 @@ dotenv.config();
 // and never `capacitor://`. `server.url` is per environment via
 // CAP_SERVER_URL or LOCAL_DEV_SERVER so dev / TestFlight / prod each point at their own host;
 // allowNavigation always covers the active host plus production.
-const PROD_HOST = "furqan.taha7.com";
+const PROD_HOST = "furqan.athar-group.com";
 
 // Normalize server URL to a clean origin: trailing slashes, paths, or query
 // parameters break Android's addWebMessageListener origin rules and root-relative redirects.
@@ -75,6 +75,9 @@ const config: CapacitorConfig = {
   },
   // Only Google is enabled; the Facebook SDK adds the AD_ID permission.
   plugins: {
+    PushNotifications: {
+      presentationOptions: ["badge", "sound", "alert"],
+    },
     SocialLogin: {
       providers: { google: true, facebook: false, apple: false, twitter: false },
       logLevel: 1,

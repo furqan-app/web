@@ -1,0 +1,87 @@
+export {
+  createMemorizationDomController,
+  MEMORIZATION_WORD_LOCATION_ATTR,
+  MEMORIZATION_WORD_SELECTOR,
+  mergeRevealedRange,
+  trimRevealedRangesBefore,
+} from "@/app/lib/recitation-tracker/dom-controller";
+export type {
+  CreateMemorizationDomControllerOptions,
+  MemorizationClassListLike,
+  MemorizationDomController,
+  MemorizationDomRoot,
+  MemorizationDomScope,
+  MemorizationDomState,
+  MemorizationMutationObserverCtor,
+  MemorizationMutationObserverLike,
+  MemorizationMutationRecordLike,
+  MemorizationWordElement,
+  WordRange,
+} from "@/app/lib/recitation-tracker/dom-controller";
+export {
+  getStrictnessProfile,
+  isMemorizationErrorClass,
+  RevealGate,
+} from "@/app/lib/recitation-tracker/gate";
+export type {
+  AcousticSpikeThreshold,
+  ActivePageWordBounds,
+  RevealGateOptions,
+  RevealGateSnapshot,
+  StrictnessProfile,
+} from "@/app/lib/recitation-tracker/gate";
+export {
+  playMemorizationCue,
+  primeMemorizationCueAudio,
+  resetMemorizationCueAudioForTest,
+} from "@/app/lib/recitation-tracker/sound-cues";
+export type { MemorizationCueKind } from "@/app/lib/recitation-tracker/sound-cues";
+export {
+  clearTilawaModelCache,
+  isTilawaModelCached,
+} from "@/app/lib/recitation-tracker/model-cache";
+export {
+  createTilawaTrackerEngine,
+  isAbortError,
+} from "@/app/lib/recitation-tracker/tilawa-adapter";
+export type {
+  CreateTilawaAdapterOptions,
+  TilawaWebModule,
+} from "@/app/lib/recitation-tracker/tilawa-adapter";
+export {
+  compareWordRef,
+  formatVerseKey,
+  formatWordLocation,
+  mapTilawaWordToFurqanLocation,
+  mapTilawaWordToFurqanRef,
+  parseWordLocation,
+} from "@/app/lib/recitation-tracker/word-map";
+export {
+  DEFAULT_MEMORIZATION_STRICTNESS,
+  isMemorizationStrictness,
+  MEMORIZATION_STRICTNESS_ORDER,
+} from "@/app/lib/recitation-tracker/types";
+export type {
+  ActiveMistake,
+  DownloadProgress,
+  EngineStatus,
+  GateEvent,
+  GateResolveReason,
+  MemorizationErrorClass,
+  MemorizationPassage,
+  MemorizationStrictness,
+  MistakeClass,
+  ModelTierPreference,
+  PronunciationErrorClass,
+  RawCheckerUpdate,
+  RawPositionUpdate,
+  RecitationTrackerEngine,
+  TrackerEngineCallbacks,
+  TrackerError,
+  TrackerErrorCode,
+  TrackerLockState,
+  TrackerModelInfo,
+  TrackerSessionHandle,
+  TrackerSessionOptions,
+  WordRef,
+} from "@/app/lib/recitation-tracker/types";
