@@ -91,6 +91,10 @@ test.describe("Memorization Mode Reader UI styling (#648)", () => {
     // Activate memorization mode
     await page.evaluate(() => {
       document.documentElement.setAttribute("data-fq-memorization", "active");
+      document.documentElement.setAttribute(
+        "data-fq-memorization-hide",
+        "true",
+      );
     });
 
     // All .fq-qword > span hidden (opacity: 0); .fq-ayah-end and .fq-bismillah stay visible (non-vacuous)
@@ -257,6 +261,7 @@ test.describe("Memorization Mode Reader UI styling (#648)", () => {
     // Deactivate removes masking cleanly
     await page.evaluate(() => {
       document.documentElement.removeAttribute("data-fq-memorization");
+      document.documentElement.removeAttribute("data-fq-memorization-hide");
       document
         .querySelectorAll(".fq-word-revealed, .fq-word-hinted, .fq-word-error")
         .forEach((el) =>
@@ -293,6 +298,10 @@ test.describe("Memorization Mode Reader UI styling (#648)", () => {
     await page.evaluate(
       ({ r, h, e }) => {
         document.documentElement.setAttribute("data-fq-memorization", "active");
+        document.documentElement.setAttribute(
+          "data-fq-memorization-hide",
+          "true",
+        );
         document
           .querySelectorAll(`[data-fq-word="${r}"]`)
           .forEach((el) => el.classList.add("fq-word-revealed"));

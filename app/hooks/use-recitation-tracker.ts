@@ -5,16 +5,20 @@ import { useRecitation } from "@contexts/RecitationContext";
 import { useVersePages } from "@hooks/use-verse-pages";
 import {
   clearTilawaModelCache,
+  compareWordRef,
   createTilawaTrackerEngine,
+  DEFAULT_MEMORIZATION_STRICTNESS,
   isAbortError,
   isTilawaModelCached,
   RevealGate,
 } from "@/app/lib/recitation-tracker";
 import type {
   ActiveMistake,
+  ActivePageWordBounds,
   DownloadProgress,
   EngineStatus,
   GateEvent,
+  MemorizationStrictness,
   ModelTierPreference,
   RecitationTrackerEngine,
   TrackerError,
@@ -22,11 +26,25 @@ import type {
   TrackerModelInfo,
   TrackerSessionHandle,
   TrackerSessionOptions,
+  WordRef,
 } from "@/app/lib/recitation-tracker";
+
+export const DEFAULT_SILENCE_AUTO_STOP_MS = 20_000;
+export const DEFAULT_PENDING_REVEAL_FLUSH_MS = 650;
+const INITIAL_NOISE_FLOOR_DB = -60;
+const SPEECH_MARGIN_DB = 12;
+const MIN_SPEECH_DB = -48;
+const SILENCE_POLL_MS = 1000;
 
 export type UseRecitationTrackerOptions = {
   engine?: RecitationTrackerEngine;
   defaultTier?: ModelTierPreference;
+  hasWord?: (ref: WordRef) => boolean;
+  getActiveWordBounds?: () => ActivePageWordBounds | null;
+  confirmWordBeforeReveal?: boolean;
+  strictness?: MemorizationStrictness;
+  pendingRevealFlushMs?: number;
+  silenceTimeoutMs?: number;
 };
 
 export type UseRecitationTrackerResult = {
@@ -42,7 +60,7 @@ export type UseRecitationTrackerResult = {
   start: (options?: Omit<TrackerSessionOptions, "signal">) => Promise<void>;
   stop: () => Promise<void>;
   cancelDownload: () => void;
-  revealHint: () => void;
+  revealHint: (fallbackNextRef?: WordRef) => void;
   clearCache: () => Promise<void>;
   subscribe: (listener: (event: GateEvent) => void) => () => void;
 };
@@ -83,6 +101,7 @@ export function useRecitationTracker(
     status: recitationStatus,
     stop: stopRecitationPlayback,
   } = useRecitation();
+  const prevRecitationStatusRef = useRef(recitationStatus);
 
   const [hasStarted, setHasStarted] = useState(false);
   const { data: versePages } = useVersePages(hasStarted);
@@ -116,22 +135,49 @@ export function useRecitationTracker(
   }, []);
 
   const gateRef = useRef<RevealGate | null>(null);
+  const hasWordRef = useRef(options.hasWord);
+  hasWordRef.current = options.hasWord;
+  const getActiveWordBoundsRef = useRef(options.getActiveWordBounds);
+  getActiveWordBoundsRef.current = options.getActiveWordBounds;
+  const confirmWordBeforeReveal = options.confirmWordBeforeReveal ?? false;
+  const strictness = options.strictness ?? DEFAULT_MEMORIZATION_STRICTNESS;
+  const strictnessRef = useRef(strictness);
+  strictnessRef.current = strictness;
+  const pendingRevealFlushMs =
+    options.pendingRevealFlushMs ?? DEFAULT_PENDING_REVEAL_FLUSH_MS;
+  const silenceTimeoutMs =
+    options.silenceTimeoutMs ?? DEFAULT_SILENCE_AUTO_STOP_MS;
+
   const getGate = useCallback((): RevealGate => {
     if (!gateRef.current) {
-      gateRef.current = new RevealGate();
+      gateRef.current = new RevealGate({
+        hasWord: (ref) => hasWordRef.current?.(ref) ?? false,
+        getActiveWordBounds: () => getActiveWordBoundsRef.current?.() ?? null,
+        confirmWordBeforeReveal,
+        strictness: strictnessRef.current,
+      });
     }
     return gateRef.current;
-  }, []);
+  }, [confirmWordBeforeReveal]);
+
+  useEffect(() => {
+    gateRef.current?.setStrictness(strictness);
+  }, [strictness]);
 
   const listenersRef = useRef(new Set<(event: GateEvent) => void>());
   const handleRef = useRef<TrackerSessionHandle | null>(null);
   const abortControllerRef = useRef<AbortController | null>(null);
+  const pendingFlushTimerRef = useRef<ReturnType<typeof setTimeout> | null>(
+    null,
+  );
   const sessionTokenRef = useRef(0);
   const isStartingRef = useRef(false);
   const cacheStateCommittedRef = useRef(false);
   const lastProgressKeyRef = useRef("");
   const mountedRef = useRef(true);
 
+  const noiseFloorDbRef = useRef(INITIAL_NOISE_FLOOR_DB);
+  const lastActivityAtRef = useRef(0);
   const statusRef = useRef<EngineStatus>("idle");
   const trackerStateRef = useRef<TrackerLockState | null>(null);
   const trackedPageRef = useRef<number | null>(null);
@@ -170,10 +216,20 @@ export function useRecitationTracker(
 
         if (event.type === "reveal") {
           latestVerseKeyRef.current = event.verseKey;
-          const page = versePagesRef.current?.[event.verseKey];
-          if (page !== undefined && page !== trackedPageRef.current) {
-            trackedPageRef.current = page;
-            setTrackedPage(page);
+          const rawPage = versePagesRef.current?.[event.verseKey];
+          if (rawPage !== undefined) {
+            const bounds = getActiveWordBoundsRef.current?.() ?? null;
+            const page =
+              bounds !== null &&
+              compareWordRef(event.ref, bounds.last) > 0 &&
+              event.ref.surah === bounds.last.surah &&
+              event.ref.ayah === bounds.last.ayah
+                ? Math.min(604, rawPage + 1)
+                : rawPage;
+            if (page !== trackedPageRef.current) {
+              trackedPageRef.current = page;
+              setTrackedPage(page);
+            }
           }
         }
       }
@@ -185,6 +241,52 @@ export function useRecitationTracker(
       }
     },
     [getGate],
+  );
+
+  const clearPendingFlushTimer = useCallback(() => {
+    if (pendingFlushTimerRef.current !== null) {
+      clearTimeout(pendingFlushTimerRef.current);
+      pendingFlushTimerRef.current = null;
+    }
+  }, []);
+
+  const syncPendingFlushTimer = useCallback(
+    (token: number) => {
+      clearPendingFlushTimer();
+      const gate = getGate();
+      if (
+        !confirmWordBeforeReveal ||
+        pendingRevealFlushMs <= 0 ||
+        (!gate.hasPendingReveal() && !gate.hasSuspectedErrors())
+      ) {
+        return;
+      }
+      pendingFlushTimerRef.current = setTimeout(() => {
+        pendingFlushTimerRef.current = null;
+        if (
+          sessionTokenRef.current !== token ||
+          !mountedRef.current ||
+          statusRef.current !== "listening"
+        ) {
+          return;
+        }
+        const activeGate = getGate();
+        const revealEvents = activeGate.flushPendingReveal();
+        if (revealEvents.length > 0) {
+          emitGateEvents(revealEvents);
+        }
+        if (activeGate.hasSuspectedErrors()) {
+          emitGateEvents(activeGate.promoteSuspectedErrors());
+        }
+      }, pendingRevealFlushMs);
+    },
+    [
+      clearPendingFlushTimer,
+      confirmWordBeforeReveal,
+      emitGateEvents,
+      getGate,
+      pendingRevealFlushMs,
+    ],
   );
 
   const subscribe = useCallback(
@@ -219,8 +321,11 @@ export function useRecitationTracker(
           stopRecitationPlayback();
         }
 
-        const { onProgress: callerOnProgress, ...engineOptions } =
-          sessionOptions;
+        const {
+          onProgress: callerOnProgress,
+          onLevel: callerOnLevel,
+          ...engineOptions
+        } = sessionOptions;
         const tier = engineOptions.tier ?? activeTier;
         if (tier !== activeTier) {
           setActiveTier(tier);
@@ -230,6 +335,8 @@ export function useRecitationTracker(
         setError(null);
         setDownloadProgress(null);
         lastProgressKeyRef.current = "";
+        noiseFloorDbRef.current = INITIAL_NOISE_FLOOR_DB;
+        lastActivityAtRef.current = Date.now();
         trackerStateRef.current = null;
         setTrackerState(null);
         trackedPageRef.current = null;
@@ -245,6 +352,9 @@ export function useRecitationTracker(
 
         const updateStatus = (next: EngineStatus) => {
           if (sessionTokenRef.current !== token || !mountedRef.current) return;
+          if (next === "listening") {
+            lastActivityAtRef.current = Date.now();
+          }
           statusRef.current = next;
           setStatus(next);
         };
@@ -255,6 +365,31 @@ export function useRecitationTracker(
               ...engineOptions,
               tier,
               signal: controller.signal,
+              onLevel: (db) => {
+                callerOnLevel?.(db);
+                if (
+                  sessionTokenRef.current !== token ||
+                  statusRef.current !== "listening"
+                ) {
+                  return;
+                }
+                const floor = noiseFloorDbRef.current;
+                const isSpeech =
+                  db > floor + SPEECH_MARGIN_DB && db > MIN_SPEECH_DB;
+                if (isSpeech) {
+                  lastActivityAtRef.current = Date.now();
+                  const activeGate = getGate();
+                  if (
+                    activeGate.hasPendingReveal() ||
+                    activeGate.hasSuspectedErrors()
+                  ) {
+                    syncPendingFlushTimer(token);
+                  }
+                } else {
+                  const rate = db < floor ? 0.2 : 0.01;
+                  noiseFloorDbRef.current = floor + (db - floor) * rate;
+                }
+              },
             },
             {
               onStatus: updateStatus,
@@ -285,18 +420,25 @@ export function useRecitationTracker(
                   trackerStateRef.current = update.state;
                   setTrackerState(update.state);
                 }
-                emitGateEvents(getGate().handlePosition(update));
+                const events = getGate().handlePosition(update);
+                if (events.length > 0) {
+                  lastActivityAtRef.current = Date.now();
+                }
+                emitGateEvents(events);
+                syncPendingFlushTimer(token);
               },
               onChecker: (update) => {
                 if (sessionTokenRef.current !== token || !mountedRef.current) {
                   return;
                 }
                 emitGateEvents(getGate().handleChecker(update));
+                syncPendingFlushTimer(token);
               },
               onError: (trackerErr) => {
                 if (sessionTokenRef.current !== token || !mountedRef.current) {
                   return;
                 }
+                clearPendingFlushTimer();
                 const staleHandle = handleRef.current;
                 handleRef.current = null;
                 staleHandle?.dispose();
@@ -308,6 +450,7 @@ export function useRecitationTracker(
                 if (sessionTokenRef.current !== token || !mountedRef.current) {
                   return;
                 }
+                clearPendingFlushTimer();
                 handleRef.current = null;
                 if (statusRef.current !== "error") {
                   statusRef.current = "idle";
@@ -356,15 +499,18 @@ export function useRecitationTracker(
     },
     [
       activeTier,
+      clearPendingFlushTimer,
       emitGateEvents,
       getEngine,
       getGate,
       recitationStatus,
       stopRecitationPlayback,
+      syncPendingFlushTimer,
     ],
   );
 
   const stop = useCallback(async () => {
+    clearPendingFlushTimer();
     abortControllerRef.current?.abort();
     abortControllerRef.current = null;
 
@@ -377,6 +523,7 @@ export function useRecitationTracker(
       await handle.stop();
     }
 
+    clearPendingFlushTimer();
     sessionTokenRef.current += 1;
     lastProgressKeyRef.current = "";
 
@@ -393,12 +540,13 @@ export function useRecitationTracker(
     blockedErrorRef.current = null;
     setBlockedError(null);
     emitGateEvents(getGate().reset());
-  }, [emitGateEvents, getGate]);
+  }, [clearPendingFlushTimer, emitGateEvents, getGate]);
 
   const cancelDownload = useCallback(() => {
     if (statusRef.current !== "downloading" && !abortControllerRef.current) {
       return;
     }
+    clearPendingFlushTimer();
     sessionTokenRef.current += 1;
     abortControllerRef.current?.abort();
     abortControllerRef.current = null;
@@ -406,11 +554,46 @@ export function useRecitationTracker(
     statusRef.current = "idle";
     setStatus("idle");
     setDownloadProgress(null);
-  }, []);
+  }, [clearPendingFlushTimer]);
 
-  const revealHint = useCallback(() => {
-    emitGateEvents(getGate().revealHint());
-  }, [emitGateEvents, getGate]);
+  const revealHint = useCallback(
+    (fallbackNextRef?: WordRef) => {
+      clearPendingFlushTimer();
+      if (statusRef.current === "listening") {
+        lastActivityAtRef.current = Date.now();
+      }
+      emitGateEvents(getGate().revealHint(fallbackNextRef));
+    },
+    [clearPendingFlushTimer, emitGateEvents, getGate],
+  );
+
+  useEffect(() => {
+    if (status !== "listening" || silenceTimeoutMs <= 0) {
+      return;
+    }
+    const interval = setInterval(() => {
+      if (Date.now() - lastActivityAtRef.current >= silenceTimeoutMs) {
+        void stop();
+      }
+    }, SILENCE_POLL_MS);
+
+    return () => {
+      clearInterval(interval);
+    };
+  }, [silenceTimeoutMs, status, stop]);
+
+  // Bidirectional mutual exclusion: if QDC audio playback begins from any
+  // surface (e.g., MarkModal "Play from here"), release the mic immediately.
+  useEffect(() => {
+    const prev = prevRecitationStatusRef.current;
+    prevRecitationStatusRef.current = recitationStatus;
+    const wasReciting = prev === "playing" || prev === "loading";
+    const isReciting =
+      recitationStatus === "playing" || recitationStatus === "loading";
+    if (!wasReciting && isReciting && statusRef.current !== "idle") {
+      void stop();
+    }
+  }, [recitationStatus, stop]);
 
   const clearCache = useCallback(async () => {
     await stop();
@@ -429,6 +612,7 @@ export function useRecitationTracker(
     mountedRef.current = true;
     return () => {
       mountedRef.current = false;
+      clearPendingFlushTimer();
       sessionTokenRef.current += 1;
       abortControllerRef.current?.abort();
       abortControllerRef.current = null;
@@ -438,7 +622,7 @@ export function useRecitationTracker(
         void engineRef.current.dispose();
       }
     };
-  }, [ownsEngine]);
+  }, [clearPendingFlushTimer, ownsEngine]);
 
   return {
     status,

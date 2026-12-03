@@ -72,14 +72,20 @@ describe("useRecitationTracker", () => {
     vi.restoreAllMocks();
   });
 
-  function mountHook(engine: RecitationTrackerEngine) {
+  function mountHook(
+    engine: RecitationTrackerEngine,
+    hookOptions: Omit<
+      Parameters<typeof useRecitationTracker>[0],
+      "engine"
+    > = {},
+  ) {
     let latest!: UseRecitationTrackerResult;
     let renderCount = 0;
     let renderer!: ReactTestRenderer;
 
     function Harness() {
       renderCount += 1;
-      latest = useRecitationTracker({ engine });
+      latest = useRecitationTracker({ engine, ...hookOptions });
       return null;
     }
 
@@ -250,12 +256,12 @@ describe("useRecitationTracker", () => {
 
     act(() => {
       capturedCallbacks.onChecker({
-        id: "err-1",
+        id: "err-skip",
         state: "confirmed",
-        errorClass: "omitted_word",
+        errorClass: "skipped_passage",
         location: { surah: 2, ayah: 2, word: 4 },
         expected: "رَيْبَ",
-        confidence: 0.9,
+        confidence: 0.95,
       });
       capturedCallbacks.onPosition({
         state: "locked",
@@ -278,6 +284,32 @@ describe("useRecitationTracker", () => {
       events.some(
         (e) =>
           e.type === "reveal" && e.location === "2:2:4" && e.hinted === true,
+      ),
+    ).toBe(true);
+
+    // Non-blocking word-level error marks red without setting blockedError so forward recitation continues.
+    act(() => {
+      capturedCallbacks.onChecker({
+        id: "err-word",
+        state: "confirmed",
+        errorClass: "wrong_word",
+        location: { surah: 2, ayah: 2, word: 5 },
+        confidence: 0.91,
+      });
+    });
+    expect(mounted.latest.blockedError).toBeNull();
+    expect(
+      events.some((e) => e.type === "error" && e.mistake.location === "2:2:5"),
+    ).toBe(true);
+
+    // Silent hint fallback when unblocked reveals the supplied next word ref.
+    act(() => {
+      mounted.latest.revealHint({ surah: 2, ayah: 2, word: 6 });
+    });
+    expect(
+      events.some(
+        (e) =>
+          e.type === "reveal" && e.location === "2:2:6" && e.hinted === true,
       ),
     ).toBe(true);
 
@@ -417,6 +449,274 @@ describe("useRecitationTracker", () => {
     expect(mockClearModelCache).toHaveBeenCalledTimes(1);
     expect(engineDispose).not.toHaveBeenCalled();
     expect(mounted.latest.isModelCached).toBe(false);
+
+    mounted.unmount();
+  });
+
+  it("auto-stops after prolonged silence and resets timer on speech bursts or hints", async () => {
+    vi.useFakeTimers();
+    try {
+      let capturedOpts!: TrackerSessionOptions;
+      let capturedCallbacks!: TrackerEngineCallbacks;
+      const stopHandle = vi.fn().mockResolvedValue(undefined);
+      const callerOnLevel = vi.fn();
+
+      const engine: RecitationTrackerEngine = {
+        start: vi.fn(async (opts, cbs) => {
+          capturedOpts = opts;
+          capturedCallbacks = cbs;
+          cbs.onStatus?.("listening");
+          return { stop: stopHandle, dispose: vi.fn() };
+        }),
+        dispose: vi.fn().mockResolvedValue(undefined),
+      };
+
+      const mounted = mountHook(engine, { silenceTimeoutMs: 5000 });
+
+      await act(async () => {
+        await mounted.latest.start({ onLevel: callerOnLevel });
+      });
+      expect(mounted.latest.status).toBe("listening");
+
+      // Advance 3s with steady quiet room noise -> should NOT stop yet, and forwards caller onLevel.
+      await act(async () => {
+        vi.advanceTimersByTime(3000);
+        capturedOpts.onLevel?.(-55);
+      });
+      expect(callerOnLevel).toHaveBeenCalledWith(-55);
+      expect(mounted.latest.status).toBe("listening");
+
+      // Speech burst above adaptive noise floor resets the 5s window.
+      await act(async () => {
+        capturedOpts.onLevel?.(-24);
+        vi.advanceTimersByTime(3000);
+      });
+      expect(mounted.latest.status).toBe("listening");
+
+      // Calling revealHint also resets the inactivity timer.
+      await act(async () => {
+        mounted.latest.revealHint({ surah: 2, ayah: 1, word: 1 });
+        vi.advanceTimersByTime(3000);
+      });
+      expect(mounted.latest.status).toBe("listening");
+
+      // Passing 5s of uninterrupted silence auto-stops the session cleanly.
+      await act(async () => {
+        vi.advanceTimersByTime(3000);
+        await Promise.resolve();
+      });
+      expect(stopHandle).toHaveBeenCalledTimes(1);
+      expect(mounted.latest.status).toBe("idle");
+      expect(capturedCallbacks).toBeDefined();
+
+      mounted.unmount();
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it("defers trailing reveal under confirmWordBeforeReveal, extends timer on ongoing speech, and flushes after pause", async () => {
+    vi.useFakeTimers();
+    try {
+      let capturedOpts!: TrackerSessionOptions;
+      let capturedCallbacks!: TrackerEngineCallbacks;
+
+      const engine: RecitationTrackerEngine = {
+        start: vi.fn(async (opts, cbs) => {
+          capturedOpts = opts;
+          capturedCallbacks = cbs;
+          cbs.onStatus?.("listening");
+          return { stop: vi.fn().mockResolvedValue(undefined), dispose: vi.fn() };
+        }),
+        dispose: vi.fn().mockResolvedValue(undefined),
+      };
+
+      const mounted = mountHook(engine, {
+        confirmWordBeforeReveal: true,
+        pendingRevealFlushMs: 650,
+        silenceTimeoutMs: 20_000,
+      });
+
+      const events: GateEvent[] = [];
+      mounted.latest.subscribe((ev) => events.push(ev));
+
+      await act(async () => {
+        await mounted.latest.start();
+      });
+
+      act(() => {
+        capturedCallbacks.onPosition({
+          state: "locked",
+          word: { surah: 2, ayah: 2, word: 2 },
+          spanStart: { surah: 2, ayah: 2, word: 1 },
+          cost: 0.02,
+        });
+      });
+
+      // Only 2:2:1 revealed so far; 2:2:2 is staged pending confirmation.
+      expect(
+        events.filter((e) => e.type === "reveal").map((e) => e.location),
+      ).toEqual(["2:2:1"]);
+
+      // Ongoing speech at 400ms postpones the flush timer past the original 650ms mark.
+      await act(async () => {
+        vi.advanceTimersByTime(400);
+        capturedOpts.onLevel?.(-20);
+        vi.advanceTimersByTime(400);
+      });
+      expect(
+        events.filter((e) => e.type === "reveal").map((e) => e.location),
+      ).toEqual(["2:2:1"]);
+
+      // Once 650ms of post-speech quiet elapses without a suspected error, 2:2:2 reveals cleanly.
+      await act(async () => {
+        vi.advanceTimersByTime(300);
+      });
+      expect(
+        events.filter((e) => e.type === "reveal").map((e) => e.location),
+      ).toEqual(["2:2:1", "2:2:2"]);
+
+      // A suspected mistake on 2:2:3 unresolved after 650ms of quiet marks red without blocking forward progress.
+      act(() => {
+        capturedCallbacks.onChecker({
+          id: "err-sus-timeout",
+          state: "suspected",
+          errorClass: "wrong_word",
+          location: { surah: 2, ayah: 2, word: 3 },
+          confidence: 0.89,
+        });
+      });
+      expect(mounted.latest.blockedError).toBeNull();
+
+      await act(async () => {
+        vi.advanceTimersByTime(700);
+      });
+      expect(mounted.latest.blockedError).toBeNull();
+      expect(
+        events.some((e) => e.type === "error" && e.mistake.location === "2:2:3"),
+      ).toBe(true);
+
+      mounted.unmount();
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it("enforces bidirectional mutual exclusion when QDC audio starts during active memorization or vice versa", async () => {
+    const stopHandle = vi.fn().mockResolvedValue(undefined);
+    const engine: RecitationTrackerEngine = {
+      start: vi.fn(async (_opts, cbs) => {
+        cbs.onStatus?.("listening");
+        return { stop: stopHandle, dispose: vi.fn() };
+      }),
+      dispose: vi.fn().mockResolvedValue(undefined),
+    };
+
+    const mounted = mountHook(engine);
+    await act(async () => {
+      await mounted.latest.start();
+    });
+    expect(mounted.latest.status).toBe("listening");
+
+    // External QDC playback start (e.g., MarkModal Play from here) stops memorization.
+    mockRecitationStatus = "playing";
+    await act(async () => {
+      mounted.rerender();
+    });
+    expect(stopHandle).toHaveBeenCalledTimes(1);
+    expect(mounted.latest.status).toBe("idle");
+
+    // Starting memorization while QDC audio is already playing stops QDC playback
+    // without cancelling the newly started memorization session.
+    await act(async () => {
+      await mounted.latest.start();
+    });
+    expect(mockStopPlayback).toHaveBeenCalledTimes(1);
+    expect(mounted.latest.status).toBe("listening");
+
+    mounted.unmount();
+  });
+
+  it("allows unanchored start on another page, then ignores off-page updates once anchored while advancing on mid-ayah rollover", async () => {
+    let capturedCallbacks!: TrackerEngineCallbacks;
+    const engine: RecitationTrackerEngine = {
+      start: vi.fn(async (_opts, cbs) => {
+        capturedCallbacks = cbs;
+        cbs.onStatus?.("listening");
+        return { stop: vi.fn().mockResolvedValue(undefined), dispose: vi.fn() };
+      }),
+      dispose: vi.fn().mockResolvedValue(undefined),
+    };
+
+    const mounted = mountHook(engine, {
+      getActiveWordBounds: () => ({
+        first: { surah: 2, ayah: 1, word: 1 },
+        last: { surah: 2, ayah: 2, word: 5 },
+      }),
+    });
+    const events: GateEvent[] = [];
+    mounted.latest.subscribe((ev) => events.push(ev));
+
+    // Unanchored initial start on another page (2:10:1 -> page 3) is accepted before anchoring.
+    await act(async () => {
+      await mounted.latest.start();
+    });
+    act(() => {
+      capturedCallbacks.onPosition({
+        state: "locked",
+        word: { surah: 2, ayah: 10, word: 1 },
+        spanStart: { surah: 2, ayah: 10, word: 1 },
+      });
+    });
+    expect(mounted.latest.trackedPage).toBe(3);
+
+    // Restart and anchor onto the visible page (2:2:1).
+    await act(async () => {
+      await mounted.latest.stop();
+      await mounted.latest.start();
+    });
+    events.length = 0;
+
+    act(() => {
+      capturedCallbacks.onPosition({
+        state: "locked",
+        word: { surah: 2, ayah: 2, word: 1 },
+        spanStart: { surah: 2, ayah: 2, word: 1 },
+      });
+    });
+    expect(mounted.latest.trackedPage).toBe(2);
+    const eventsAfterAnchor = events.length;
+
+    // Now anchored on page 2, off-page mutashabihat/jump update (2:10:1 -> page 3) is ignored.
+    act(() => {
+      capturedCallbacks.onPosition({
+        state: "locked",
+        word: { surah: 2, ayah: 10, word: 1 },
+        spanStart: { surah: 2, ayah: 10, word: 1 },
+      });
+    });
+    expect(mounted.latest.trackedPage).toBe(2);
+    expect(events).toHaveLength(eventsAfterAnchor);
+
+    // Reaching bounds.last (2:2:5, page 2) and rolling sequentially into 2:2:6
+    // advances trackedPage to page 3 across the mid-ayah break.
+    act(() => {
+      capturedCallbacks.onPosition({
+        state: "locked",
+        word: { surah: 2, ayah: 2, word: 5 },
+        spanStart: { surah: 2, ayah: 2, word: 1 },
+      });
+    });
+    expect(mounted.latest.trackedPage).toBe(2);
+
+    act(() => {
+      capturedCallbacks.onPosition({
+        state: "locked",
+        word: { surah: 2, ayah: 2, word: 6 },
+        spanStart: { surah: 2, ayah: 2, word: 1 },
+      });
+    });
+    expect(mounted.latest.trackedPage).toBe(3);
 
     mounted.unmount();
   });

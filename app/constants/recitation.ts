@@ -35,9 +35,13 @@ export const RECITATION_HIGHLIGHT_CLASS = "fq-recitation-active-word";
 // through React state down QuranSafha/QuranWord.
 export const MEMORIZATION_MODE_ATTR = "data-fq-memorization";
 export const MEMORIZATION_MODE_ACTIVE = "active";
+export const MEMORIZATION_HIDE_ATTR = "data-fq-memorization-hide";
+export const MEMORIZATION_HIDE_ACTIVE = "true";
 export const MEMORIZATION_REVEALED_CLASS = "fq-word-revealed";
 export const MEMORIZATION_HINTED_CLASS = "fq-word-hinted";
 export const MEMORIZATION_ERROR_CLASS = "fq-word-error";
+export const MEMORIZATION_CURRENT_CLASS = "fq-word-current";
+export const TILAWA_ATTRIBUTION_URL = "https://tilawa.dev";
 
 // Quran structure is immutable — the "none" (no stop) stopPoint's target is
 // hardcoded rather than queried. See docs/plans/recitation-playback.md
