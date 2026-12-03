@@ -26,7 +26,7 @@ describe("NativePushTapListener", () => {
     Object.defineProperty(globalThis, "window", {
       value: {
         location: {
-          origin: "https://furqan.taha7.com",
+          origin: "https://furqan.athar-group.com",
           pathname: "/ar",
           search: "",
           hash: "",

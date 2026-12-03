@@ -38,7 +38,7 @@ describe("NativeAppLinkListener", () => {
     Object.defineProperty(globalThis, "window", {
       value: {
         location: {
-          origin: "https://furqan.taha7.com",
+          origin: "https://furqan.athar-group.com",
           pathname: "/ar",
           search: "",
           hash: "",
@@ -66,7 +66,7 @@ describe("NativeAppLinkListener", () => {
   });
 
   it("navigates to cold launch URL on mount", async () => {
-    const shareUrl = "https://furqan.taha7.com/ar/share/verse/2/255";
+    const shareUrl = "https://furqan.athar-group.com/ar/share/verse/2/255";
     mockApp.getLaunchUrl.mockResolvedValueOnce({ url: shareUrl });
     mockApp.addListener.mockResolvedValueOnce({ remove: vi.fn() });
 
@@ -80,7 +80,7 @@ describe("NativeAppLinkListener", () => {
   });
 
   it("does not navigate again when remounting with the same launch URL (sessionStorage guard)", async () => {
-    const shareUrl = "https://furqan.taha7.com/ar/share/verse/2/255";
+    const shareUrl = "https://furqan.athar-group.com/ar/share/verse/2/255";
     mockApp.getLaunchUrl.mockResolvedValue({ url: shareUrl });
     mockApp.addListener.mockResolvedValue({ remove: vi.fn() });
 
@@ -121,7 +121,7 @@ describe("NativeAppLinkListener", () => {
     expect(appUrlHandler).toBeDefined();
 
     await act(async () => {
-      appUrlHandler?.({ url: "https://furqan.taha7.com/en/share/verse/1/1" });
+      appUrlHandler?.({ url: "https://furqan.athar-group.com/en/share/verse/1/1" });
     });
 
     expect(assign).toHaveBeenCalledWith("/en/share/verse/1/1");
@@ -145,7 +145,7 @@ describe("NativeAppLinkListener", () => {
       renderer = create(<NativeAppLinkListener />);
     });
 
-    const shareUrl = "https://furqan.taha7.com/ar/share/verse/2/255";
+    const shareUrl = "https://furqan.athar-group.com/ar/share/verse/2/255";
 
     // First warm open
     await act(async () => {
@@ -169,7 +169,7 @@ describe("NativeAppLinkListener", () => {
 
   it("ignores non-locale URLs", async () => {
     mockApp.getLaunchUrl.mockResolvedValueOnce({
-      url: "https://furqan.taha7.com/api/auth/signin",
+      url: "https://furqan.athar-group.com/api/auth/signin",
     });
     mockApp.addListener.mockResolvedValueOnce({ remove: vi.fn() });
 

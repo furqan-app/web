@@ -1,6 +1,6 @@
 # Deploy Furqan to Hostinger
 
-Target: https://furqan.taha7.com  
+Target: https://furqan.athar-group.com  
 Stack: Next.js 14, MySQL (`furqan_app`), static Quran JSON (`public/quran/`), NextAuth Google OAuth
 
 ---
@@ -32,7 +32,7 @@ The deploy installs the Node.js app into a **`nodejs` folder outside `public_htm
 at one of:
 
 - `~/nodejs`, or
-- `/home/<username>/domains/furqan.taha7.com/nodejs`
+- `/home/<username>/domains/furqan.athar-group.com/nodejs`
 
 `public_html` only holds the `.htaccess`/proxy that forwards requests to the Node
 process. The `DO_NOT_UPLOAD_HERE` marker at the home root is Hostinger telling you
@@ -86,8 +86,8 @@ over SSH — set these in hPanel → **Websites → your site → Node.js → En
 variables** (the running app reads them from the platform):
 
 ```env
-NEXT_PUBLIC_BASE_URL=https://furqan.taha7.com
-NEXTAUTH_URL=https://furqan.taha7.com
+NEXT_PUBLIC_BASE_URL=https://furqan.athar-group.com
+NEXTAUTH_URL=https://furqan.athar-group.com
 NEXTAUTH_SECRET=<run `openssl rand -base64 32` locally to generate>
 
 GOOGLE_CLIENT_ID=<your Google client ID>
@@ -142,14 +142,14 @@ After saving, push any change to `prod` (or manually trigger a redeploy in hPane
 
 Add to **Authorized redirect URIs**:
 ```
-https://furqan.taha7.com/api/auth/callback/google
+https://furqan.athar-group.com/api/auth/callback/google
 ```
 
 ---
 
 ## Phase 7 — Verify
 
-- [ ] `https://furqan.taha7.com` loads
+- [ ] `https://furqan.athar-group.com` loads
 - [ ] A Quran page renders with real data
 - [ ] Google login completes successfully
 
@@ -164,7 +164,7 @@ in-process worker or queue.
 1. hPanel → **Advanced** → **Cron Jobs**
 2. Add a new job, every 5 minutes:
    ```
-   curl -fsS -H "x-cron-secret: <CRON_SECRET value>" https://furqan.taha7.com/api/cron/reminders
+   curl -fsS -H "x-cron-secret: <CRON_SECRET value>" https://furqan.athar-group.com/api/cron/reminders
    ```
 3. Verify: check the job's run log after the first execution, or curl it manually
    and confirm the response is `{ "data": { "claimed": 0, "dispatched": 0, "failed": 0 } }`
