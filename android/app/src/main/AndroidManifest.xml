@@ -38,11 +38,11 @@
                 <category android:name="android.intent.category.BROWSABLE" />
                 <data
                     android:scheme="https"
-                    android:host="furqan.taha7.com"
+                    android:host="furqan.athar-group.com"
                     android:pathPrefix="/ar" />
                 <data
                     android:scheme="https"
-                    android:host="furqan.taha7.com"
+                    android:host="furqan.athar-group.com"
                     android:pathPrefix="/en" />
             </intent-filter>
 
