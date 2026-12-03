@@ -1,4 +1,21 @@
 export {
+  createMemorizationDomController,
+  mergeRevealedRange,
+} from "@/app/lib/recitation-tracker/dom-controller";
+export type {
+  CreateMemorizationDomControllerOptions,
+  MemorizationClassListLike,
+  MemorizationDomController,
+  MemorizationDomRoot,
+  MemorizationDomScope,
+  MemorizationDomState,
+  MemorizationMutationObserverCtor,
+  MemorizationMutationObserverLike,
+  MemorizationMutationRecordLike,
+  MemorizationWordElement,
+  WordRange,
+} from "@/app/lib/recitation-tracker/dom-controller";
+export {
   isMemorizationErrorClass,
   RevealGate,
 } from "@/app/lib/recitation-tracker/gate";
