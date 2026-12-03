@@ -1,6 +1,6 @@
 import { ReactNode } from "react";
 import { LucideIcon } from "lucide-react";
-import { cn } from "@/lib/utils";
+import { SurfaceCard } from "@/app/components/ui/SurfaceCard";
 
 type Props = {
   icon: LucideIcon;
@@ -21,12 +21,11 @@ export const SectionCard = ({
   className,
 }: Props) => {
   return (
-    <section
-      className={cn(
-        "fq-panel-cast relative bg-card border border-border rounded-[20px]",
-        hero ? "p-5 md:p-7" : "p-5 md:p-6",
-        className,
-      )}
+    <SurfaceCard
+      as="section"
+      variant="hero"
+      padding={hero ? "lg" : "md"}
+      className={className ? `relative ${className}` : "relative"}
     >
       {hero ? (
         // The layered inner frame is ornament, so it is identity — it was
@@ -40,7 +39,7 @@ export const SectionCard = ({
             <Icon className="size-[18px]" strokeWidth={1.8} />
           </span>
           <div className="min-w-0">
-            <h2 className="text-sm font-bold text-foreground leading-tight">
+            <h2 className="text-sm font-semibold text-foreground leading-tight">
               {title}
             </h2>
             {description ? (
@@ -52,6 +51,6 @@ export const SectionCard = ({
         </div>
         <div className="mt-4">{children}</div>
       </div>
-    </section>
+    </SurfaceCard>
   );
 };

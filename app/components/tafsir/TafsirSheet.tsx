@@ -178,7 +178,7 @@ export function TafsirSheet({
         side="bottom"
         dir={getLanguageDirection(locale)}
         hideDefaultClose
-        overlayClassName="bg-overlay/60 backdrop-blur-xs"
+        overlayClassName="bg-overlay/60 backdrop-blur-[2px]"
         className={cn(
           "flex flex-col p-0 gap-0 bg-background fq-panel-cast overflow-hidden",
           "w-full h-[60dvh] rounded-t-2xl border-t border-border"
@@ -202,12 +202,12 @@ export function TafsirSheet({
                 aria-label={t("previousAyah")}
                 className="min-w-[40px] min-h-[40px] sm:min-w-0 sm:size-9 flex items-center justify-center rounded-xl border border-border/80 bg-card/60 text-foreground transition-all hover:bg-muted active:scale-95 disabled:opacity-30 disabled:pointer-events-none shrink-0"
               >
-                {isRTL ? <ChevronRight className="size-4.5" /> : <ChevronLeft className="size-4.5" />}
+                {isRTL ? <ChevronRight className="size-[18px]" /> : <ChevronLeft className="size-[18px]" />}
               </button>
 
               {/* Centered Title & Verse Snippet */}
               <div className="flex-1 min-w-0 flex flex-col items-center justify-center text-center px-1 sm:px-4">
-                <SheetTitle className="text-sm sm:text-base font-semibold leading-tight text-foreground truncate tracking-tight">
+                <SheetTitle className="text-[15px] font-semibold leading-tight text-foreground truncate tracking-tight">
                   {surahName
                     ? t("surahAyahHeader", { surah: surahName, ayah: localizedAyah })
                     : t("title")}
@@ -236,7 +236,7 @@ export function TafsirSheet({
                 aria-label={t("nextAyah")}
                 className="min-w-[40px] min-h-[40px] sm:min-w-0 sm:size-9 flex items-center justify-center rounded-xl border border-border/80 bg-card/60 text-foreground transition-all hover:bg-muted active:scale-95 disabled:opacity-30 disabled:pointer-events-none shrink-0"
               >
-                {isRTL ? <ChevronLeft className="size-4.5" /> : <ChevronRight className="size-4.5" />}
+                {isRTL ? <ChevronLeft className="size-[18px]" /> : <ChevronRight className="size-[18px]" />}
               </button>
             </div>
 

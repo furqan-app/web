@@ -41,7 +41,7 @@ const BackButton = ({ onClick, label }: { onClick: () => void; label: string }) 
   <button
     type="button"
     onClick={onClick}
-    className="mb-3.5 flex items-center gap-1 text-xs font-semibold text-muted-foreground hover:text-foreground transition-colors"
+    className="mb-3.5 flex items-center gap-1 text-xs font-medium text-muted-foreground hover:text-foreground transition-colors"
   >
     <ChevronLeft className="size-3.5 rtl:rotate-180" strokeWidth={2} />
     {label}
@@ -66,7 +66,7 @@ const ViewHeader = ({
   <>
     {onBack ? <BackButton onClick={onBack} label={backLabel ?? ""} /> : null}
     <DialogHeader>
-      <DialogTitle className="text-base">{title}</DialogTitle>
+      <DialogTitle className="text-sm font-semibold">{title}</DialogTitle>
       <DialogDescription className="sr-only">{srDescription}</DialogDescription>
     </DialogHeader>
   </>
@@ -161,7 +161,7 @@ export const PlansBrowseDialog = ({
             <BookOpen className="size-[17px]" strokeWidth={1.7} />
           </span>
           <div className="flex-1 min-w-0">
-            <div className="text-sm font-semibold text-foreground">
+            <div className="text-[13px] font-medium text-foreground">
               {t("plans.browse.customWirdType.title", "New wird")}
             </div>
             <div className="text-xs text-muted-foreground truncate">
@@ -192,7 +192,7 @@ export const PlansBrowseDialog = ({
                 <HusunIcon className="size-[17px]" strokeWidth={1.7} />
               </span>
               <div className="flex-1 min-w-0">
-                <div className="text-sm font-semibold text-foreground">
+                <div className="text-[13px] font-medium text-foreground">
                   {t(husunUi.labelKey, husunUi.defaultLabel)}
                 </div>
                 <div className="text-xs text-muted-foreground truncate">
@@ -200,7 +200,7 @@ export const PlansBrowseDialog = ({
                 </div>
               </div>
               {activeHusun ? (
-                <span className="text-xs font-semibold text-primary flex-none">
+                <span className="text-xs font-medium text-primary flex-none">
                   {t("plans.status.active", "Active")}
                 </span>
               ) : (
@@ -231,7 +231,7 @@ export const PlansBrowseDialog = ({
                 <HeartPulseIcon className="size-[17px]" strokeWidth={1.7} />
               </span>
               <div className="flex-1 min-w-0">
-                <div className="text-sm font-semibold text-foreground">
+                <div className="text-[13px] font-medium text-foreground">
                   {t(heartPulseUi.labelKey, heartPulseUi.defaultLabel)}
                 </div>
                 <div className="text-xs text-muted-foreground truncate">
@@ -239,7 +239,7 @@ export const PlansBrowseDialog = ({
                 </div>
               </div>
               {activeHeartPulse ? (
-                <span className="text-xs font-semibold text-primary flex-none">
+                <span className="text-xs font-medium text-primary flex-none">
                   {t("plans.status.active", "Active")}
                 </span>
               ) : (
@@ -255,7 +255,7 @@ export const PlansBrowseDialog = ({
 
       {/* Ready-made Presets */}
       <div className="mt-4 pt-3 border-t border-border/60">
-        <div className="mb-2 px-1 text-xs font-semibold text-muted-foreground">
+        <div className="mb-2 px-1 text-xs font-medium text-muted-foreground">
           {t("plans.presets.sectionTitle", "أوراد جاهزة للاشتراك السريع")}
         </div>
         <div className="flex flex-col gap-1.5">
@@ -283,7 +283,7 @@ export const PlansBrowseDialog = ({
                     <PresetIcon className="size-[17px]" strokeWidth={1.7} />
                   </span>
                   <div className="flex-1 min-w-0">
-                    <div className="text-sm font-semibold text-foreground truncate">
+                    <div className="text-[13px] font-medium text-foreground truncate">
                       {title}
                     </div>
                     <div className="text-xs text-muted-foreground truncate">
@@ -335,7 +335,7 @@ export const PlansBrowseDialog = ({
                       }
                     );
                   }}
-                  className="shrink-0 px-3 py-1.5 rounded-lg bg-primary/10 text-primary hover:bg-primary hover:text-primary-foreground font-semibold text-xs transition-colors flex items-center gap-1.5 disabled:opacity-60 min-h-[36px]"
+                  className="shrink-0 px-3 py-1.5 rounded-lg bg-primary/10 text-primary hover:bg-primary hover:text-primary-foreground font-medium text-xs transition-colors flex items-center gap-1.5 disabled:opacity-60 min-h-[36px]"
                 >
                   {isEnrolling ? (
                     <>
@@ -378,7 +378,7 @@ export const PlansBrowseDialog = ({
         <button
           type="button"
           onClick={() => setView("husun-settings")}
-          className="mt-1.5 w-full rounded-xl bg-primary px-4 py-2.5 text-sm font-semibold text-primary-foreground active:scale-[0.98] transition-transform duration-150"
+          className="mt-1.5 w-full rounded-xl bg-primary px-4 py-2.5 text-[13px] font-medium text-primary-foreground active:scale-[0.98] transition-transform duration-150"
         >
           {t("plans.browse.next", "Next")}
         </button>

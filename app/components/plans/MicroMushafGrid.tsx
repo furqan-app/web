@@ -45,15 +45,14 @@ export function MicroMushafGrid({
               type="button"
               onClick={() => onPageClick(p)}
               className={cn(
-                "size-8 sm:size-8.5 rounded-full border flex items-center justify-center transition-all duration-150 fq-focus-ring select-none text-xs font-bold cursor-pointer",
-                locale === "ar" && "font-tajawal",
+                "size-8 sm:size-9 rounded-full border flex items-center justify-center transition-all duration-150 fq-focus-ring select-none text-xs font-medium cursor-pointer",
                 isMastered &&
-                  "bg-emerald-600 dark:bg-emerald-700 border-emerald-700 dark:border-emerald-600 text-white shadow-xs hover:brightness-105 active:scale-95",
+                  "bg-primary border-primary text-primary-foreground shadow-sm hover:brightness-105 active:scale-95",
                 isNeedsReview &&
-                  "bg-yellow-500 dark:bg-yellow-600 border-yellow-600 dark:border-yellow-500 text-stone-950 shadow-xs hover:brightness-105 active:scale-95",
+                  "bg-heart-review border-heart-review text-heart-review-foreground shadow-sm hover:brightness-105 active:scale-95",
                 !isMastered &&
                   !isNeedsReview &&
-                  "bg-card hover:bg-muted border-border text-muted-foreground hover:text-foreground font-medium shadow-2xs active:scale-95"
+                  "bg-card hover:bg-muted border-border text-muted-foreground hover:text-foreground font-medium active:scale-95"
               )}
               title={pageText}
               aria-label={`${pageText} - ${statusLabel}`}

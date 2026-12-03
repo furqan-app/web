@@ -238,11 +238,11 @@ export const PlanAssignmentRow = ({
                 return (
                   <>
                     <div className="flex items-center gap-2">
-                      <div className="text-sm font-semibold text-foreground truncate">
+                      <div className="text-[13px] font-medium text-foreground truncate">
                         {primaryTitle}
                       </div>
                       {planName && !isCustomNamed ? (
-                        <span className="text-[10px] font-medium text-muted-foreground bg-muted/60 px-1.5 py-0.5 rounded-md truncate max-w-[140px]">
+                        <span className="text-[11px] font-medium text-muted-foreground bg-muted/60 px-1.5 py-0.5 rounded-md truncate max-w-[140px]">
                           {planName}
                         </span>
                       ) : null}
@@ -253,7 +253,7 @@ export const PlanAssignmentRow = ({
                             "plans.detection.autoRecordedHint",
                             "This entry was automatically recorded based on your reading or listening.",
                           )}
-                          className="inline-flex items-center gap-1 rounded-full px-1.5 py-0.5 text-[10px] font-medium bg-primary/10 text-primary border border-primary/20 shrink-0"
+                          className="inline-flex items-center gap-1 rounded-full px-1.5 py-0.5 text-[11px] font-medium bg-primary/10 text-primary border border-primary/20 shrink-0"
                         >
                           <span>{t("plans.detection.autoRecordedBadge", "Auto-recorded")}</span>
                         </span>

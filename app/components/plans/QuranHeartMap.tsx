@@ -213,8 +213,8 @@ export function QuranHeartMap({
                 paintOrder="stroke fill"
                 filter={isMastered ? "url(#textLightShadow)" : undefined}
                 className={cn(
-                  isAr ? "font-tajawal" : "font-sans tracking-tight",
-                  "select-none pointer-events-none"
+                  !isAr && "tracking-tight",
+                  "font-sans select-none pointer-events-none"
                 )}
               >
                 {displayName}

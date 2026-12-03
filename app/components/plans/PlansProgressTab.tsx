@@ -13,6 +13,8 @@ import { Popover, PopoverTrigger, PopoverContent } from "@/components/ui/popover
 import type { DashboardHeatmapDay } from "@/app/lib/plans/dashboard";
 import type { PlanActivity } from "@/app/constants/plans";
 import { scrollToCurrentWeek } from "@/app/lib/plans/heatmap-scroll";
+import { SurfaceCard } from "@/app/components/ui/SurfaceCard";
+import { EmptyStateCard } from "@/app/components/ui/EmptyStateCard";
 
 const INTENSITY_CLASSES: Record<0 | 1 | 2 | 3 | 4, string> = {
   0: "bg-muted/40 dark:bg-white/[0.07]",
@@ -29,39 +31,30 @@ export const ProgressSkeleton = () => (
       <div className="h-3.5 w-64 rounded-md bg-muted/60" />
     </div>
     <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-      <div className="h-28 rounded-2xl border border-border bg-card p-4" />
-      <div className="h-28 rounded-2xl border border-border bg-card p-4" />
-      <div className="h-28 rounded-2xl border border-border bg-card p-4" />
-      <div className="h-28 rounded-2xl border border-border bg-card p-4" />
+      <div className="fq-card h-28 p-4" />
+      <div className="fq-card h-28 p-4" />
+      <div className="fq-card h-28 p-4" />
+      <div className="fq-card h-28 p-4" />
     </div>
-    <div className="h-44 rounded-2xl border border-border bg-card p-5" />
-    <div className="h-40 rounded-2xl border border-border bg-card p-5" />
+    <div className="fq-card h-44 p-5" />
+    <div className="fq-card h-40 p-5" />
   </div>
 );
 
 export const ProgressEmptyState = () => {
   const t = useTranslations();
   return (
-    <div
+    <EmptyStateCard
       data-testid="progress-empty-state"
-      className="fq-section-group flex flex-col items-center gap-3 px-6 py-14 text-center"
-    >
-      <span className="fq-well grid size-12 place-items-center rounded-2xl text-[hsl(var(--control-inert))]">
-        <Target className="size-6" strokeWidth={1.6} />
-      </span>
-      <p className="text-sm font-semibold text-foreground">
-        {t("plans.dashboard.empty.title", "No plans enrolled yet")}
-      </p>
-      <p className="max-w-xs text-xs text-muted-foreground">
-        {t(
-          "plans.dashboard.empty.hint",
-          "Enroll in a daily wird or custom plan to begin tracking your progress."
-        )}
-      </p>
-      <div className="w-full pt-2">
-        <AddPlanButton />
-      </div>
-    </div>
+      variant="group"
+      icon={<Target className="size-5" strokeWidth={1.6} />}
+      title={t("plans.dashboard.empty.title", "No plans enrolled yet")}
+      hint={t(
+        "plans.dashboard.empty.hint",
+        "Enroll in a daily wird or custom plan to begin tracking your progress."
+      )}
+      action={<AddPlanButton />}
+    />
   );
 };
 
@@ -113,13 +106,13 @@ const HeatmapCell = ({ day, locale, onSelectTab }: HeatmapCellProps) => {
         />
       </PopoverTrigger>
       <PopoverContent side="top" align="center" className="w-56 p-3 text-xs flex flex-col gap-2">
-        <div className="font-semibold text-foreground">{formattedDate}</div>
+        <div className="font-medium text-foreground">{formattedDate}</div>
         <div className="text-muted-foreground">{taskCountText}</div>
         {day.count > 0 && onSelectTab ? (
           <button
             type="button"
             onClick={() => onSelectTab("plans")}
-            className="fq-focus-ring mt-1 inline-flex items-center justify-center rounded-lg bg-accent/60 hover:bg-accent px-2.5 py-1.5 font-semibold text-accent-foreground transition-colors"
+            className="fq-focus-ring mt-1 inline-flex items-center justify-center rounded-lg bg-accent/60 hover:bg-accent px-2.5 py-1.5 font-medium text-accent-foreground transition-colors"
           >
             {t("plans.dashboard.heatmap.viewInHistory", "View in Plan History →")}
           </button>
@@ -250,7 +243,7 @@ export const PlansProgressTab = ({ hasPlans = true, onSelectTab }: PlansProgress
       {/* 1. Header Reflection Banner */}
       {isSparse ? (
         <div className="rounded-2xl border border-primary/20 bg-primary/5 p-4 text-center">
-          <p className="text-xs font-semibold text-primary">
+          <p className="text-xs font-medium text-primary">
             {t(
               "plans.dashboard.sparse.encouragement",
               "A blessed beginning — every single step in the study of the Qur'an brings reward."
@@ -259,7 +252,7 @@ export const PlansProgressTab = ({ hasPlans = true, onSelectTab }: PlansProgress
         </div>
       ) : (
         <div className="flex flex-col gap-1">
-          <h2 className="text-base font-bold text-foreground">
+          <h2 className="text-sm font-semibold text-foreground">
             {t("plans.dashboard.title", "Progress & Milestones")}
           </h2>
           <p className="text-xs text-muted-foreground">
@@ -286,25 +279,26 @@ export const PlansProgressTab = ({ hasPlans = true, onSelectTab }: PlansProgress
               : t("plans.dashboard.streaks.pendingToday", "Pending today");
 
           return (
-            <div
+            <SurfaceCard
               key={key}
-              className="fq-panel-cast flex flex-col justify-between gap-3 rounded-2xl border border-border bg-card p-4 transition-all"
+              padding="sm"
+              className="flex flex-col justify-between gap-3 transition-all"
             >
               <div className="flex items-center justify-between gap-2">
                 <div className="flex items-center gap-2">
-                  <span className="grid size-8 place-items-center rounded-xl bg-muted/60 text-foreground">
+                  <span className="grid size-8 place-items-center rounded-xl bg-muted/60 dark:bg-white/[0.08] text-foreground">
                     <Icon className="size-4" strokeWidth={1.8} />
                   </span>
-                  <span className="text-xs font-bold text-foreground">{label}</span>
+                  <span className="text-sm font-semibold text-foreground">{label}</span>
                 </div>
                 <span
                   className={cn(
-                    "inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-semibold transition-colors",
+                    "inline-flex items-center px-2 py-0.5 rounded-full text-[11px] font-medium transition-colors",
                     !hasActivePlan
-                      ? "bg-muted text-muted-foreground"
+                      ? "bg-muted dark:bg-white/[0.08] text-muted-foreground"
                       : streak.completedToday
                         ? "bg-primary/10 text-primary border border-primary/20"
-                        : "bg-muted/70 text-muted-foreground"
+                        : "bg-muted/70 dark:bg-white/[0.08] text-muted-foreground"
                   )}
                 >
                   {statusText}
@@ -313,7 +307,7 @@ export const PlansProgressTab = ({ hasPlans = true, onSelectTab }: PlansProgress
 
               <div className="flex items-baseline justify-between pt-1">
                 <div>
-                  <span className="text-2xl font-extrabold text-foreground tracking-tight">
+                  <span className="text-base sm:text-lg font-semibold tabular-nums text-foreground tracking-tight">
                     {tIntl("plans.dashboard.streaks.daysCount", {
                       count,
                       n: toLocaleNumeral(count, locale),
@@ -327,22 +321,23 @@ export const PlansProgressTab = ({ hasPlans = true, onSelectTab }: PlansProgress
                   })}
                 </span>
               </div>
-            </div>
+            </SurfaceCard>
           );
         })}
       </div>
 
       {/* 3. Cumulative Accomplishments Card */}
-      <div
+      <SurfaceCard
         data-testid="progress-totals-card"
-        className="fq-panel-cast rounded-2xl border border-border bg-card p-4 sm:p-5 flex flex-col gap-3.5"
+        padding="md"
+        className="flex flex-col gap-3.5"
       >
         <div className="flex items-center justify-between">
-          <span className="text-xs font-bold text-foreground">
+          <span className="text-sm font-semibold text-foreground">
             {t("plans.dashboard.totals.title", "Cumulative Accomplishments")}
           </span>
           {khatmat > 0 ? (
-            <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-xs font-bold bg-primary/15 text-primary border border-primary/20">
+            <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-xs font-medium bg-primary/15 text-primary border border-primary/20">
               <Sparkles className="size-3.5" />
               <span>
                 {tIntl("plans.dashboard.totals.khatmatCount", {
@@ -364,13 +359,13 @@ export const PlansProgressTab = ({ hasPlans = true, onSelectTab }: PlansProgress
               </span>
             </div>
             <div className="text-end">
-              <div className="text-xs font-bold text-foreground">
+              <div className="text-xs font-medium text-foreground">
                 {tIntl("plans.dashboard.totals.pagesCount", {
                   count: totals.read.pages,
                   n: toLocaleNumeral(totals.read.pages, locale),
                 })}
               </div>
-              <div className="text-[10px] text-muted-foreground">
+              <div className="text-[11px] text-muted-foreground">
                 {tIntl("plans.dashboard.totals.versesCount", {
                   count: totals.read.verses,
                   n: toLocaleNumeral(totals.read.verses, locale),
@@ -388,13 +383,13 @@ export const PlansProgressTab = ({ hasPlans = true, onSelectTab }: PlansProgress
               </span>
             </div>
             <div className="text-end">
-              <div className="text-xs font-bold text-foreground">
+              <div className="text-xs font-medium text-foreground">
                 {tIntl("plans.dashboard.totals.pagesCount", {
                   count: totals.listen.pages,
                   n: toLocaleNumeral(totals.listen.pages, locale),
                 })}
               </div>
-              <div className="text-[10px] text-muted-foreground">
+              <div className="text-[11px] text-muted-foreground">
                 {tIntl("plans.dashboard.totals.versesCount", {
                   count: totals.listen.verses,
                   n: toLocaleNumeral(totals.listen.verses, locale),
@@ -412,13 +407,13 @@ export const PlansProgressTab = ({ hasPlans = true, onSelectTab }: PlansProgress
               </span>
             </div>
             <div className="text-end">
-              <div className="text-xs font-bold text-foreground">
+              <div className="text-xs font-medium text-foreground">
                 {tIntl("plans.dashboard.totals.versesCount", {
                   count: totals.memorize.verses,
                   n: toLocaleNumeral(totals.memorize.verses, locale),
                 })}
               </div>
-              <div className="text-[10px] text-muted-foreground">
+              <div className="text-[11px] text-muted-foreground">
                 {tIntl("plans.dashboard.totals.pagesCount", {
                   count: totals.memorize.pages,
                   n: toLocaleNumeral(totals.memorize.pages, locale),
@@ -436,13 +431,13 @@ export const PlansProgressTab = ({ hasPlans = true, onSelectTab }: PlansProgress
               </span>
             </div>
             <div className="text-end">
-              <div className="text-xs font-bold text-foreground">
+              <div className="text-xs font-medium text-foreground">
                 {tIntl("plans.dashboard.totals.pagesCount", {
                   count: totals.review.pages,
                   n: toLocaleNumeral(totals.review.pages, locale),
                 })}
               </div>
-              <div className="text-[10px] text-muted-foreground">
+              <div className="text-[11px] text-muted-foreground">
                 {tIntl("plans.dashboard.totals.versesCount", {
                   count: totals.review.verses,
                   n: toLocaleNumeral(totals.review.verses, locale),
@@ -451,16 +446,17 @@ export const PlansProgressTab = ({ hasPlans = true, onSelectTab }: PlansProgress
             </div>
           </div>
         </div>
-      </div>
+      </SurfaceCard>
 
       {/* 4. Activity Heatmap Card */}
-      <div
+      <SurfaceCard
         data-testid="progress-heatmap-card"
-        className="fq-panel-cast rounded-2xl border border-border bg-card p-4 sm:p-5 flex flex-col gap-4"
+        padding="md"
+        className="flex flex-col gap-4"
       >
         <div className="flex items-center justify-between">
           <div className="flex flex-col gap-0.5">
-            <span className="text-xs font-bold text-foreground">
+            <span className="text-sm font-semibold text-foreground">
               {t("plans.dashboard.heatmap.title", "Study & Habit Calendar")}
             </span>
             <span className="text-[11px] text-muted-foreground">
@@ -470,7 +466,7 @@ export const PlansProgressTab = ({ hasPlans = true, onSelectTab }: PlansProgress
               })}
             </span>
           </div>
-          <span className="text-[10px] text-muted-foreground hidden sm:inline">
+          <span className="text-[11px] text-muted-foreground hidden sm:inline">
             {t(
               "plans.dashboard.heatmap.directionHint",
               "Past weeks on left → Current week on right"
@@ -504,7 +500,7 @@ export const PlansProgressTab = ({ hasPlans = true, onSelectTab }: PlansProgress
                 return (
                   <div key={`month-${week.weekIndex}`} className="w-3 flex-none relative">
                     {showMonth ? (
-                      <span className="absolute top-0 start-0 text-[9px] font-bold text-muted-foreground whitespace-nowrap pointer-events-none">
+                      <span className="absolute top-0 start-0 text-[11px] font-normal text-muted-foreground whitespace-nowrap pointer-events-none">
                         {idx === 0 && isRtl
                           ? t("plans.dashboard.heatmap.currentMonthNow", "Now")
                           : monthName}
@@ -537,7 +533,7 @@ export const PlansProgressTab = ({ hasPlans = true, onSelectTab }: PlansProgress
         </div>
 
         {/* Heatmap Footer & Legend */}
-        <div className="flex items-center justify-between pt-1 text-[10px] text-muted-foreground">
+        <div className="flex items-center justify-between pt-1 text-[11px] text-muted-foreground">
           <span>
             {t(
               "plans.dashboard.heatmap.legendCaption",
@@ -554,7 +550,7 @@ export const PlansProgressTab = ({ hasPlans = true, onSelectTab }: PlansProgress
             <span>{t("plans.dashboard.heatmap.legendMore", "More")}</span>
           </div>
         </div>
-      </div>
+      </SurfaceCard>
     </div>
   );
 };

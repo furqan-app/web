@@ -19,20 +19,20 @@ export default function Custom404() {
 
   return (
     <div className="flex min-h-screen flex-col items-center justify-center bg-background px-4 text-center">
-      <p className="text-7xl md:text-8xl font-extrabold text-foreground">404</p>
+      <p className="text-6xl md:text-7xl font-semibold text-foreground">404</p>
 
       {/* Drawn ornament, identity accent. Plain <a> links stay plain <a>
           links — a next/link client-nav from the root 404 can paint before
           the locale tree's CSS chunk loads in production. */}
       <div className="mt-4 flex items-center justify-center gap-4">
         <span className="fq-rule-mark" aria-hidden="true" />
-        <h1 className="text-lg md:text-xl font-bold text-foreground">
+        <h1 className="text-lg md:text-xl font-semibold tracking-tight text-foreground">
           {t("notFound.title", "404 - Page Not Found")}
         </h1>
         <span className="fq-rule-mark fq-rule-mark--flip" aria-hidden="true" />
       </div>
 
-      <p className="mt-2 max-w-md text-sm text-muted-foreground leading-relaxed">
+      <p className="mt-2 max-w-md text-xs sm:text-sm text-muted-foreground leading-relaxed">
         {t(
           "notFound.description",
           "Sorry, the page you are looking for does not exist.",

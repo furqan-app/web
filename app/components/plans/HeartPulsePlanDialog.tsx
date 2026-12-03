@@ -103,7 +103,7 @@ function TrackCard({
           className="mt-0.5 size-4 rounded border-border text-primary focus:ring-primary cursor-pointer disabled:cursor-not-allowed"
         />
         <div className="flex flex-col min-w-0">
-          <span className="text-xs font-bold text-foreground flex items-center gap-1.5">
+          <span className="text-[13px] font-medium text-foreground flex items-center gap-1.5">
             {icon}
             {title}
           </span>
@@ -334,7 +334,7 @@ export function HeartPulsePlanDialog({
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent
         hideDefaultClose
-        className="w-[calc(100vw-2rem)] sm:max-w-xl max-h-[88vh] overflow-y-auto fq-scroll-nice p-5 sm:p-6 rounded-3xl border border-border/80 bg-card shadow-2xl text-start"
+        className="w-[calc(100vw-2rem)] sm:max-w-xl max-h-[88dvh] overflow-y-auto fq-scroll-nice p-5 sm:p-6 rounded-[20px] border border-border bg-background fq-panel-cast text-start"
       >
         <DialogHeader className="gap-1.5 pb-2.5 border-b border-border/40 text-start">
           <div className="flex items-center justify-between gap-2">
@@ -342,7 +342,7 @@ export function HeartPulsePlanDialog({
               <span className="grid place-items-center size-8 rounded-xl bg-primary/10 text-primary flex-none">
                 <Heart className="size-4" strokeWidth={1.75} />
               </span>
-              <DialogTitle className={cn("text-base sm:text-lg font-bold text-foreground truncate", locale === "ar" && "font-tajawal")}>
+              <DialogTitle className="text-sm font-semibold text-foreground truncate">
                 {existingPlan
                   ? t("plans.heartPulse.editTitle", { default: "تعديل ورد نبض القلب" })
                   : t("plans.heartPulse.createTitle", { default: "إنشاء أوراد نبض القلب الذكية" })}
@@ -367,7 +367,7 @@ export function HeartPulsePlanDialog({
 
         {/* Diagnostic Health Banner */}
         <div className="p-3.5 rounded-2xl bg-muted/40 border border-border/60 flex flex-col gap-2">
-          <div className="flex items-center justify-between text-xs font-semibold text-foreground">
+          <div className="flex items-center justify-between text-xs font-medium text-foreground">
             <span>{t("plans.heartPulse.diagnosticTitle", { default: "تشخيص الصدر الحالي" })}</span>
             <span className="text-[11px] text-muted-foreground font-normal">
               {t("plans.heartPulse.diagnosticHint", { default: "يُحدد أولويات الحفظ والمراجعة" })}
@@ -377,30 +377,30 @@ export function HeartPulsePlanDialog({
           <div className="grid grid-cols-3 gap-2 text-center">
             {/* Mastered pages */}
             <div className="p-2 rounded-xl bg-card border border-border/50 flex flex-col items-center gap-0.5">
-              <span className="text-sm sm:text-base font-extrabold text-emerald-600 dark:text-emerald-500">
+              <span className="text-sm font-semibold tabular-nums text-primary">
                 {toLocaleNumeral(diagnosis.masteredPagesCount, locale)}
               </span>
-              <span className="text-[10px] text-muted-foreground font-medium truncate w-full">
+              <span className="text-[11px] text-muted-foreground font-medium truncate w-full">
                 {t("plans.heartPulse.masteredPages", { default: "صفحة متقنة" })}
               </span>
             </div>
 
             {/* Slipping pages */}
             <div className="p-2 rounded-xl bg-card border border-border/50 flex flex-col items-center gap-0.5">
-              <span className="text-sm sm:text-base font-extrabold text-yellow-600 dark:text-yellow-500">
+              <span className="text-sm font-semibold tabular-nums text-warning">
                 {toLocaleNumeral(diagnosis.slippingPagesCount, locale)}
               </span>
-              <span className="text-[10px] text-muted-foreground font-medium truncate w-full">
+              <span className="text-[11px] text-muted-foreground font-medium truncate w-full">
                 {t("plans.heartPulse.slippingPages", { default: "صفحة تحتاج تعهداً" })}
               </span>
             </div>
 
             {/* Unmemorized pages */}
             <div className="p-2 rounded-xl bg-card border border-border/50 flex flex-col items-center gap-0.5">
-              <span className="text-sm sm:text-base font-extrabold text-foreground">
+              <span className="text-sm font-semibold tabular-nums text-foreground">
                 {toLocaleNumeral(diagnosis.unmemorizedPagesCount, locale)}
               </span>
-              <span className="text-[10px] text-muted-foreground font-medium truncate w-full">
+              <span className="text-[11px] text-muted-foreground font-medium truncate w-full">
                 {t("plans.heartPulse.unmemorizedPages", { default: "صفحة غير محفوظة" })}
               </span>
             </div>
@@ -409,7 +409,7 @@ export function HeartPulsePlanDialog({
 
         {/* Direction Selection */}
         <div className="flex flex-col gap-2 pt-1">
-          <label className={cn("text-xs font-bold text-foreground", locale === "ar" && "font-tajawal")}>
+          <label className="text-xs font-medium text-foreground">
             {t("plans.heartPulse.directionLabel", { default: "مسار واتجاه السير في الحفظ والمراجعة" })}
           </label>
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
@@ -425,11 +425,11 @@ export function HeartPulsePlanDialog({
               )}
             >
               <div className="flex items-center justify-between">
-                <span className="text-xs font-bold text-foreground flex items-center gap-1.5">
+                <span className="text-[13px] font-medium text-foreground flex items-center gap-1.5">
                   <ArrowUpRight className="size-3.5 text-primary rtl:rotate-90" />
                   {t("plans.heartPulse.directionAscending", { default: "من سورة الناس صعوداً" })}
                 </span>
-                <span className="text-[10px] font-semibold text-primary px-1.5 py-0.5 rounded-full bg-primary/10">
+                <span className="text-[11px] font-medium text-primary px-1.5 py-0.5 rounded-full bg-primary/10">
                   {t("plans.heartPulse.recommended", { default: "الموصى به" })}
                 </span>
               </div>
@@ -452,7 +452,7 @@ export function HeartPulsePlanDialog({
               )}
             >
               <div className="flex items-center justify-between">
-                <span className="text-xs font-bold text-foreground flex items-center gap-1.5">
+                <span className="text-[13px] font-medium text-foreground flex items-center gap-1.5">
                   <ArrowDownRight className="size-3.5 text-primary rtl:rotate-90" />
                   {t("plans.heartPulse.directionDescending", { default: "من سورة البقرة نزولاً" })}
                 </span>
@@ -469,7 +469,7 @@ export function HeartPulsePlanDialog({
         {/* Plan Name Field */}
         <div className="flex flex-col gap-1.5 pt-1">
           <div className="flex items-center justify-between">
-            <label className={cn("text-xs font-bold text-foreground", locale === "ar" && "font-tajawal")}>
+            <label className="text-xs font-medium text-foreground">
               {t("plans.heartPulse.nameLabel", { default: "اسم الورد" })}
             </label>
             {isNameManuallyEdited && (
@@ -479,7 +479,7 @@ export function HeartPulsePlanDialog({
                   setIsNameManuallyEdited(false);
                   setName(suggestedName);
                 }}
-                className="text-[11px] font-semibold text-primary hover:underline cursor-pointer"
+                className="text-[11px] font-medium text-primary hover:underline cursor-pointer"
               >
                 {t("plans.custom.resetSuggestedName", { default: "استعادة الاسم المقترح" })}
               </button>
@@ -494,18 +494,18 @@ export function HeartPulsePlanDialog({
               setName(e.target.value);
             }}
             placeholder={suggestedName}
-            className="w-full px-3.5 py-2 text-xs rounded-xl border border-border bg-background focus:outline-none focus:ring-1 focus:ring-primary font-medium text-foreground transition-all shadow-sm"
+            className="w-full px-3.5 py-2 text-xs rounded-xl border border-border bg-card focus:outline-none focus:ring-1 focus:ring-primary font-medium text-foreground transition-all"
           />
         </div>
 
         {/* Active Tracks & Pace Customization */}
         <div className="flex flex-col gap-3 pt-2">
-          <label className={cn("text-xs font-bold text-foreground", locale === "ar" && "font-tajawal")}>
+          <label className="text-xs font-medium text-foreground">
             {t("plans.heartPulse.tracksLabel", { default: "تحديد المسارات والمقادير اليومية" })}
           </label>
 
           {isFullyMastered && (
-            <div className="p-3 rounded-xl border border-emerald-500/30 bg-emerald-500/10 text-xs font-medium text-emerald-700 dark:text-emerald-400">
+            <div className="p-3 rounded-xl border border-primary/30 bg-primary/10 text-xs font-medium text-primary">
               {t("plans.heartPulse.fullyMasteredNotice")}
             </div>
           )}
@@ -542,10 +542,10 @@ export function HeartPulsePlanDialog({
               onToggle={() => toggleTrack("motafallit")}
               activeClassName={
                 hasSlipping
-                  ? "border-yellow-500/50 bg-yellow-500/5"
+                  ? "border-warning/50 bg-warning/5"
                   : "border-primary/50 bg-primary/5"
               }
-              icon={<RotateCcw className="size-3.5 text-yellow-600 dark:text-yellow-500 flex-none" />}
+              icon={<RotateCcw className="size-3.5 text-warning flex-none" />}
               title={t("plans.tracks.motafallit")}
               description={
                 hasSlipping
@@ -621,7 +621,7 @@ export function HeartPulsePlanDialog({
         </div>
 
         {errorMsg && (
-          <p className="text-xs font-semibold text-destructive px-1">{errorMsg}</p>
+          <p className="text-xs font-medium text-destructive px-1">{errorMsg}</p>
         )}
 
         <DialogFooter className="gap-2 pt-3 border-t border-border/40 mt-1 flex-row justify-end">
@@ -629,7 +629,7 @@ export function HeartPulsePlanDialog({
             type="button"
             disabled={isSubmitting}
             onClick={() => onOpenChange(false)}
-            className="min-h-[40px] px-4 py-2 rounded-xl text-sm font-medium text-muted-foreground hover:bg-accent hover:text-accent-foreground transition-colors fq-focus-ring cursor-pointer"
+            className="min-h-[40px] px-4 py-2 rounded-xl text-[13px] font-medium text-muted-foreground hover:bg-accent hover:text-accent-foreground transition-colors fq-focus-ring cursor-pointer"
           >
             {t("plans.heartPulse.cancel", { default: "إلغاء" })}
           </button>
@@ -637,7 +637,7 @@ export function HeartPulsePlanDialog({
             type="button"
             disabled={isSubmitting || isLoadingMap || isFullyMastered || enabledTrackKeys.length === 0}
             onClick={handleSubmit}
-            className="min-h-[40px] px-5 py-2 rounded-xl text-sm font-semibold bg-primary text-primary-foreground hover:bg-primary/90 transition-colors flex items-center justify-center gap-2 fq-focus-ring cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed active:scale-[0.98]"
+            className="min-h-[40px] px-5 py-2 rounded-xl text-[13px] font-medium bg-primary text-primary-foreground hover:bg-primary/90 transition-colors flex items-center justify-center gap-2 fq-focus-ring cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed active:scale-[0.98]"
           >
             {(isSubmitting || isLoadingMap) && <Loader2 className="size-4 animate-spin" />}
             {existingPlan

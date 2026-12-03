@@ -46,6 +46,11 @@
        recoverable notice, so warning is its own pair. */
     --warning: 32 74% 29%;
     --warning-foreground: 40 84% 95%;
+    /* Heart Map graphical fill for `needs_review` — matches QuranHeartMap SVG
+       golden yellow (`#facc15` -> `#ca8a04`) so legend/donut/brush stay 1:1
+       with the map while `--warning` remains calibrated for text contrast. */
+    --heart-review: 45 90% 47%;
+    --heart-review-foreground: 30 45% 10%;
     /* Cool slate rather than pure black: the scrim should read as the room
        dimming, not as a hole. */
     --overlay: 213 30% 25%;
@@ -131,7 +136,8 @@
       0 52px 100px -40px hsl(213 30% 25% / 0.26);
     --surface-rim: 0 0% 100%;
     --surface-rim-alpha: 0.95;
-    --panel-cast: 0 24px 64px hsl(213 30% 25% / 0.22);
+    --panel-cast: 0 10px 28px -8px hsl(213 30% 25% / 0.14);
+    --card-cast: 0 1px 2px hsl(213 30% 25% / 0.05);
 
     /* 4. Identity medallion. A struck seal is a material, not a tint: it keeps
        a dark face in every theme, so the white logo mark stays legible and the
@@ -177,6 +183,8 @@
        collapse into the surface — that prediction was correct. */
     --warning: 30 72% 27%;
     --warning-foreground: 42 80% 96%;
+    --heart-review: 43 86% 45%;
+    --heart-review-foreground: 30 45% 10%;
     --overlay: 36 34% 24%;
     /* Gold theme — richer warm ivory paper (the deeper, more golden variant that
        distinguishes it from the light theme). */
@@ -251,7 +259,8 @@
       0 52px 100px -40px hsl(36 42% 18% / 0.28);
     --surface-rim: 44 60% 99%;
     --surface-rim-alpha: 0.95;
-    --panel-cast: 0 24px 64px hsl(36 42% 18% / 0.24);
+    --panel-cast: 0 10px 28px -8px hsl(36 42% 18% / 0.16);
+    --card-cast: 0 1px 2px hsl(36 42% 18% / 0.06);
 
     /* 4. Identity medallion — dark face in every theme, see .theme-light. */
     --medallion-face: 36 34% 18%;
@@ -328,6 +337,8 @@
        are different roles and chrome needs both. Measured 4.67:1 on --card. */
     --warning: 38 78% 62%;
     --warning-foreground: 30 45% 8%;
+    --heart-review: 45 86% 54%;
+    --heart-review-foreground: 30 45% 10%;
     --overlay: 213 31% 7%;
     /* Printed-mushaf reader palette — deep warm blue-black paper, emerald green ornament,
        off-white text. */
@@ -423,7 +434,8 @@
       0 64px 128px -44px hsl(211 45% 2% / 0.6);
     --surface-rim: 39 44% 58%;
     --surface-rim-alpha: 0.32;
-    --panel-cast: 0 24px 64px hsl(211 39% 2% / 0.45);
+    --panel-cast: 0 12px 32px -8px hsl(211 39% 2% / 0.36);
+    --card-cast: 0 1px 2px hsl(211 39% 2% / 0.22);
 
     /* 4. Identity medallion. */
     --medallion-face: 210 24% 15%;
@@ -2018,6 +2030,17 @@ body,
      utility is clearer about what it is. */
   .fq-panel-cast {
     box-shadow: var(--panel-cast);
+  }
+
+  /* Canonical card surface for non-reader routes and panels (ADR 0081). */
+  .fq-card {
+    border-radius: 1rem;
+    border: 1px solid hsl(var(--border));
+    background: hsl(var(--card));
+    box-shadow: var(--card-cast);
+  }
+  .fq-card-hero {
+    border-radius: 20px;
   }
 
   /* Grouped sections with hairline rows — ported from the lab's settings sheet,

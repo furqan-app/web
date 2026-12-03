@@ -47,6 +47,10 @@ const config: Config = {
           DEFAULT: "hsl(var(--warning))",
           foreground: "hsl(var(--warning-foreground))",
         },
+        "heart-review": {
+          DEFAULT: "hsl(var(--heart-review))",
+          foreground: "hsl(var(--heart-review-foreground))",
+        },
         overlay: "hsl(var(--overlay) / <alpha-value>)",
       },
       borderRadius: {

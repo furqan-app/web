@@ -39,6 +39,7 @@ import { nativeGoogleSignIn } from "@/app/lib/shell/native-signin";
 import { useOnlineStatus } from "@/app/hooks/use-online-status";
 import { evaluateMarkModalGates } from "@/app/lib/marks/gates";
 import { MarksSignedOutPrompt } from "./MarksSignedOutPrompt";
+import { EmptyStateCard } from "@/app/components/ui/EmptyStateCard";
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -154,13 +155,12 @@ const MarksEmptyState = ({
   title: string;
   hint?: string;
 }) => (
-  <div className="fq-section-group flex flex-col items-center gap-3 px-6 py-14 text-center">
-    <span className="fq-well grid size-12 place-items-center rounded-2xl text-[hsl(var(--control-inert))]">
-      <Bookmark className="size-6" strokeWidth={1.6} />
-    </span>
-    <p className="text-sm font-medium text-foreground">{title}</p>
-    {hint ? <p className="max-w-xs text-xs text-muted-foreground">{hint}</p> : null}
-  </div>
+  <EmptyStateCard
+    variant="group"
+    icon={<Bookmark className="size-5" strokeWidth={1.6} />}
+    title={title}
+    hint={hint}
+  />
 );
 
 export const MyMarksList = () => {
@@ -347,7 +347,7 @@ export const MyMarksList = () => {
           </DropdownMenuTrigger>
           <DropdownMenuContent
             align="start"
-            className="w-[--radix-dropdown-menu-trigger-width] max-h-72 overflow-y-auto"
+            className="w-[--radix-dropdown-menu-trigger-width] max-h-72 overflow-y-auto fq-scroll-nice"
           >
             {FILTERS.map((f) => (
               <DropdownMenuItem
@@ -410,7 +410,7 @@ export const MyMarksList = () => {
                 dir={locale === "ar" ? "rtl" : "ltr"}
                 className="fq-section-heading px-4 py-2"
               >
-                <span className="text-[11px] font-semibold uppercase tracking-[0.14em] text-primary">
+                <span className="text-[11px] font-medium uppercase tracking-[0.14em] text-primary">
                   {locale === "ar"
                     ? group.chapterNameArabic || group.chapterNameSimple
                     : group.chapterNameSimple || group.chapterNameArabic}

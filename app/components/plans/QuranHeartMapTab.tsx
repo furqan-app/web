@@ -17,6 +17,7 @@ import {
   SheetDescription,
   SheetTitle,
 } from "@/components/ui/sheet";
+import { SurfaceCard } from "@/app/components/ui/SurfaceCard";
 import { cn } from "@/lib/utils";
 
 export function QuranHeartMapTab() {
@@ -126,9 +127,9 @@ export function QuranHeartMapTab() {
           </div>
 
           {/* Section 2: Progress Stats Card: "حالة قلبي" / "My Heart's State" */}
-          <div className="p-3.5 sm:p-4 rounded-2xl border border-border bg-card shadow-sm flex flex-col gap-2.5">
-            <div className="flex items-center justify-between pb-1 border-b border-border/40">
-              <h2 className={cn("text-xs sm:text-sm font-bold text-foreground", locale === "ar" && "font-tajawal")}>
+          <SurfaceCard padding="sm" className="flex flex-col gap-2.5">
+            <div className="flex items-center justify-between pb-1.5 border-b border-border/50">
+              <h2 className="text-sm font-semibold text-foreground">
                 {t("heart.progressTitle")}
               </h2>
               <span className="text-[11px] text-muted-foreground font-medium">
@@ -139,7 +140,7 @@ export function QuranHeartMapTab() {
             {/* Donut Chart & Progress Info */}
             <div className="flex items-center gap-3.5 sm:gap-4 py-0.5">
               {/* Compact Donut Chart SVG */}
-              <div className="relative size-20 sm:size-22 flex-none flex items-center justify-center">
+              <div className="relative size-20 sm:size-[88px] flex-none flex items-center justify-center">
                 <svg className="size-full -rotate-90 transform" viewBox="0 0 100 100">
                   {/* Background Track - clearly visible neutral */}
                   <circle
@@ -149,7 +150,7 @@ export function QuranHeartMapTab() {
                     fill="none"
                     stroke="currentColor"
                     strokeWidth="9"
-                    className="text-muted/60 dark:text-muted/40"
+                    className="text-muted/60 dark:text-white/[0.12]"
                   />
                   {/* Mastered Arc */}
                   {masteredLen > 0 && (
@@ -158,21 +159,21 @@ export function QuranHeartMapTab() {
                       cy="50"
                       r={R}
                       fill="none"
-                      stroke="#059669"
+                      stroke="hsl(var(--primary))"
                       strokeWidth="9"
                       strokeDasharray={`${masteredLen} ${C}`}
                       strokeDashoffset={masteredOffset}
                       className="transition-all duration-500 motion-reduce:transition-none"
                     />
                   )}
-                  {/* Needs Review Arc (Gold Yellow) */}
+                  {/* Needs Review Arc */}
                   {needsReviewLen > 0 && (
                     <circle
                       cx="50"
                       cy="50"
                       r={R}
                       fill="none"
-                      stroke="#eab308"
+                      stroke="hsl(var(--heart-review))"
                       strokeWidth="9"
                       strokeDasharray={`${needsReviewLen} ${C}`}
                       strokeDashoffset={needsReviewOffset}
@@ -183,10 +184,10 @@ export function QuranHeartMapTab() {
 
                 {/* Center Completion Metric */}
                 <div className="absolute inset-0 flex flex-col items-center justify-center pointer-events-none text-center">
-                  <span className={cn("text-base sm:text-lg font-extrabold text-foreground leading-none", locale === "ar" && "font-tajawal")}>
+                  <span className="text-sm sm:text-base font-semibold tabular-nums text-foreground leading-none">
                     {toLocaleNumeral(globalStats.completionPercentage, locale)}٪
                   </span>
-                  <span className="text-[8px] sm:text-[9px] text-muted-foreground font-medium mt-0.5">
+                  <span className="text-[11px] text-muted-foreground font-medium mt-0.5 leading-none">
                     {t("plans.heart.stats.completion")}
                   </span>
                 </div>
@@ -196,21 +197,21 @@ export function QuranHeartMapTab() {
               <div className="flex-1 flex flex-col gap-2 min-w-0">
                 {/* Global Mushaf Progress Bar */}
                 <div className="flex flex-col gap-1">
-                  <div className="w-full h-2 rounded-full bg-muted/60 overflow-hidden flex">
+                  <div className="w-full h-2 rounded-full bg-muted/60 dark:bg-white/[0.08] overflow-hidden flex">
                     {globalStats.totalMasteredPages > 0 && (
                       <div
                         style={{ width: `${(globalStats.totalMasteredPages / 604) * 100}%` }}
-                        className="bg-emerald-600 h-full transition-all duration-300 motion-reduce:transition-none"
+                        className="bg-primary h-full transition-all duration-300 motion-reduce:transition-none"
                       />
                     )}
                     {globalStats.totalNeedsReviewPages > 0 && (
                       <div
                         style={{ width: `${(globalStats.totalNeedsReviewPages / 604) * 100}%` }}
-                        className="bg-yellow-500 h-full transition-all duration-300 motion-reduce:transition-none"
+                        className="bg-heart-review h-full transition-all duration-300 motion-reduce:transition-none"
                       />
                     )}
                   </div>
-                  <div className="flex items-center justify-between text-[10px] sm:text-[11px] text-muted-foreground font-medium">
+                  <div className="flex items-center justify-between text-[11px] text-muted-foreground font-medium">
                     <span>
                       {toLocaleNumeral(globalStats.totalPagesMemorized, locale)} / {toLocaleNumeral(604, locale)} {t("plans.heart.stats.pagesMemorized")}
                     </span>
@@ -223,24 +224,24 @@ export function QuranHeartMapTab() {
                 </div>
 
                 {/* Clean 3-State Legend based on physical page coverage */}
-                <div className="pt-1.5 border-t border-border/50 grid grid-cols-2 gap-x-2 gap-y-0.5 text-[10px] sm:text-[11px] text-muted-foreground">
+                <div className="pt-1.5 border-t border-border/50 grid grid-cols-2 gap-x-2 gap-y-0.5 text-[11px] text-muted-foreground">
                   <span className="flex items-center gap-1.5 truncate">
-                    <span className="size-2 rounded-full bg-emerald-600 flex-none" />
-                    <span className={cn("font-semibold text-foreground", locale === "ar" && "font-tajawal")}>
+                    <span className="size-2 rounded-full bg-primary flex-none" />
+                    <span className="font-medium text-foreground">
                       {toLocaleNumeral(masteredPct, locale)}٪
                     </span>
                     <span className="truncate">{t("plans.heart.legend.mastered")}</span>
                   </span>
                   <span className="flex items-center gap-1.5 truncate">
-                    <span className="size-2 rounded-full bg-yellow-500 flex-none" />
-                    <span className={cn("font-semibold text-foreground", locale === "ar" && "font-tajawal")}>
+                    <span className="size-2 rounded-full bg-heart-review flex-none" />
+                    <span className="font-medium text-foreground">
                       {toLocaleNumeral(needsReviewPct, locale)}٪
                     </span>
                     <span className="truncate">{t("plans.heart.legend.needsReview")}</span>
                   </span>
                   <span className="flex items-center gap-1.5 truncate">
                     <span className="size-2 rounded-full bg-muted-foreground/40 flex-none" />
-                    <span className={cn("font-semibold text-foreground", locale === "ar" && "font-tajawal")}>
+                    <span className="font-medium text-foreground">
                       {toLocaleNumeral(unmemorizedPct, locale)}٪
                     </span>
                     <span className="truncate">{t("plans.heart.legend.unmemorized")}</span>
@@ -248,17 +249,17 @@ export function QuranHeartMapTab() {
                 </div>
               </div>
             </div>
-          </div>
+          </SurfaceCard>
 
           {/* Section 3: Dedicated Heart Pulse Wird Card */}
-          <div className="p-3.5 sm:p-4 rounded-2xl border border-border/60 bg-card shadow-sm flex flex-col gap-3">
+          <SurfaceCard padding="sm" className="flex flex-col gap-3">
             <div className="flex items-start gap-3">
               <span className="grid place-items-center size-9 rounded-xl bg-primary/10 text-primary flex-none mt-0.5">
                 <Heart className="size-[18px]" strokeWidth={1.75} />
               </span>
               <div className="flex flex-col min-w-0 flex-1">
                 <div className="flex items-center gap-2">
-                  <h3 className={cn("text-sm font-semibold text-foreground", locale === "ar" && "font-tajawal")}>
+                  <h3 className="text-sm font-semibold text-foreground">
                     {t("plans.heartPulse.cardTitle", { default: "ورد نبض القلب الذكي" })}
                   </h3>
                   {heartPulsePlan && (
@@ -288,7 +289,7 @@ export function QuranHeartMapTab() {
               {heartPulsePlan && (
                 <Link
                   href="/plans"
-                  className="flex-1 min-h-[40px] px-3.5 py-2 rounded-xl bg-primary text-primary-foreground hover:bg-primary/90 font-semibold text-xs sm:text-sm transition-colors flex items-center justify-center gap-1.5 fq-focus-ring active:scale-[0.98] cursor-pointer"
+                  className="flex-1 min-h-[40px] px-3.5 py-2 rounded-xl bg-primary text-primary-foreground hover:bg-primary/90 font-medium text-xs sm:text-[13px] transition-colors flex items-center justify-center gap-1.5 fq-focus-ring active:scale-[0.98] cursor-pointer"
                 >
                   <BookOpen className="size-4" strokeWidth={1.75} />
                   <span>{t("plans.heartPulse.goToWird", { default: "الذهاب إلى ورد اليوم" })}</span>
@@ -299,7 +300,7 @@ export function QuranHeartMapTab() {
                 type="button"
                 onClick={() => setHeartPulseDialogOpen(true)}
                 className={cn(
-                  "min-h-[40px] px-3.5 py-2 rounded-xl font-semibold text-xs sm:text-sm transition-colors flex items-center justify-center gap-1.5 fq-focus-ring active:scale-[0.98] cursor-pointer",
+                  "min-h-[40px] px-3.5 py-2 rounded-xl font-medium text-xs sm:text-[13px] transition-colors flex items-center justify-center gap-1.5 fq-focus-ring active:scale-[0.98] cursor-pointer",
                   heartPulsePlan
                     ? "border border-border bg-background hover:bg-accent hover:text-accent-foreground text-foreground"
                     : "flex-1 bg-primary/10 text-primary hover:bg-primary/15 border border-primary/20"
@@ -317,7 +318,7 @@ export function QuranHeartMapTab() {
                 </span>
               </button>
             </div>
-          </div>
+          </SurfaceCard>
         </div>
       </div>
 
@@ -336,7 +337,7 @@ export function QuranHeartMapTab() {
           <SheetContent
             side="bottom"
             hideDefaultClose
-            className="min-h-[48dvh] sm:min-h-[420px] max-h-[88dvh] overflow-y-auto rounded-t-[32px] px-5 sm:px-6 pt-3 pb-12 sm:pb-16 fq-scroll-nice border-t border-border/60 shadow-2xl"
+            className="min-h-[48dvh] sm:min-h-[420px] max-h-[88dvh] overflow-y-auto rounded-t-[32px] px-5 sm:px-6 pt-3 pb-12 sm:pb-16 fq-scroll-nice border-t border-border/60 fq-panel-cast"
           >
             {/* Grab handle & mobile dismiss header */}
             <div className="flex flex-col gap-2 pb-3 border-b border-border/40 mb-4 sticky top-0 bg-background/95 backdrop-blur-sm z-10 -mx-5 px-5 sm:-mx-6 sm:px-6">
@@ -347,7 +348,7 @@ export function QuranHeartMapTab() {
                 aria-label={t("close")}
               />
               <div className="flex items-center justify-between">
-                <SheetTitle className={cn("text-base font-bold text-foreground", locale === "ar" && "font-tajawal")}>
+                <SheetTitle className="text-sm font-semibold text-foreground">
                   {t("plans.heart.inspector.sheetTitle")}
                 </SheetTitle>
                 <SheetClose className="size-10 rounded-full bg-muted/80 hover:bg-muted text-muted-foreground hover:text-foreground flex items-center justify-center transition-colors fq-focus-ring">

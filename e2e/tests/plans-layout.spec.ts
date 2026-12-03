@@ -150,6 +150,23 @@ test.describe("Plans Page: Segmented Navigation", () => {
     await expect(remindersPanel).toBeVisible();
     await expect(progressPanel).not.toBeVisible();
 
+    // Reminders tab body sits inside a bordered card surface distinct from page background
+    const remindersSurface = await remindersPanel.evaluate((el) => {
+      const card = el.firstElementChild as HTMLElement | null;
+      if (!card) return null;
+      const bodyBg = getComputedStyle(document.body).backgroundColor;
+      const cardStyle = getComputedStyle(card);
+      return {
+        bodyBg,
+        cardBg: cardStyle.backgroundColor,
+        borderTopWidth: parseFloat(cardStyle.borderTopWidth),
+      };
+    });
+    expect(remindersSurface).not.toBeNull();
+    expect(remindersSurface!.cardBg).not.toBe("rgba(0, 0, 0, 0)");
+    expect(remindersSurface!.cardBg).not.toBe(remindersSurface!.bodyBg);
+    expect(remindersSurface!.borderTopWidth).toBeGreaterThan(0);
+
     // Switch back to Today tab
     await todayTab.click();
     await expect(todayTab).toHaveAttribute("aria-selected", "true");

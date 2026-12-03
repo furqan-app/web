@@ -111,3 +111,18 @@ Active decisions for theming & design language — component library, theme arch
 - Do not re-introduce `--gold`, `--gold-muted`, or `text-gold` / `border-gold` utilities.
 - Use semantic tokens (`text-primary`, `border-primary/25`, `bg-primary/10`) for all accents, category overlines, and manuscript ornaments.
 - Maintain WCAG AA contrast for text and metadata against paper backgrounds across all three themes.
+
+---
+
+## UI Type Scale and Shared Surface Primitives
+
+**Status:** active
+
+**Decision (2026-12-02):** All non-reader UI adopts a canonical calm typography scale (max UI weight `600` for headings/KPIs, `500` for interactive controls/labels, `11px` floor, inherited `font-sans`), whisper-light `--card-cast` for resting cards vs `--panel-cast` for floating overlays, theme-calibrated `--heart-review` for Heart Map graphical `needs_review` fills, and shared structural primitives (`PageShell`, `PageHeader`, `.fq-card` / `SurfaceCard`, `SignedOutCard`, `EmptyStateCard`, `SegmentedTabs`) so pages, tabs, cards, sheets, and dialogs stay visually consistent alongside the Mushaf reader. See [ADR 0081](../adr/0081-ui-type-scale-and-surface-primitives.md).
+
+**Constraints:**
+- Never use `font-extrabold` (weight 800) — `IBM_Plex_Sans_Arabic` loads `300..700` only, so 800 triggers synthetic faux-bolding. Cap non-reader UI at `font-semibold` (`600`, headings and KPIs only) and use `font-medium` (`500`) or `font-normal` (`400`) for tabs, buttons, rows, badges, and form labels.
+- Enforce an `11px` minimum UI font-size floor (never `text-[8px]`, `text-[9px]`, or `text-[10px]`).
+- Use `PageShell`, `PageHeader`, `.fq-card` / `SurfaceCard`, `SignedOutCard`, `EmptyStateCard`, and `SegmentedTabs` instead of ad-hoc `<main>`, `<header>`, card, prompt, or tab-strip markup.
+- Size icons for optical balance per icon/context rather than forcing one mechanical pixel size; never use Tailwind v4 no-op classes (`size-4.5`, `size-6.5`, `size-8.5`, `size-9.5`, `size-22`, `min-w-7.5`, `h-7.5`, `shadow-xs`, `shadow-2xs`, `backdrop-blur-xs`) while on Tailwind v3.4.1.
+- Require `fq-scroll-nice` on every custom scrollable container (`overflow-y-auto` / `overflow-x-auto`) and drawn `.fq-rule-mark` instead of `◆` / `✦` text glyphs in UI chrome.

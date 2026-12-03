@@ -55,7 +55,7 @@ export const GenerateCodeCard = () => {
               keeps the accent, because that one does something. */}
           <div className="flex items-center gap-2 rounded-xl border border-border bg-[hsl(var(--well)/var(--well-alpha))] px-4 py-3">
             <span
-              className="flex-1 font-mono text-lg font-bold tracking-[0.2em] text-foreground select-all"
+              className="flex-1 font-mono text-base font-semibold tracking-[0.2em] text-foreground select-all"
               dir="ltr"
             >
               {code}
