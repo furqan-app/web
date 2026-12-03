@@ -1953,6 +1953,74 @@ body,
     transition: background-color 150ms ease-out;
   }
 
+  /* Memorization Mode word masking & Tarteel-parity reveal/hint/error styling
+     (ADR 0021, ADR 0023, ADR 0080 — issue #648). Applied strictly client-side
+     via data-fq-memorization="active" and direct DOM classList toggling so
+     604-page static generation and QuranSafha/QuranWord React trees stay
+     untouched. Hides the inner <span> glyph with opacity: 0 (zero reflow,
+     safe for QCF V1/V2 and COLRv1 Tajweed) while keeping .fq-ayah-end, surah
+     headers, and Bismillah visible as landmarks. !important beats Tailwind
+     utility classes (personal marks, hover filter/transform) across @layer. */
+  [data-fq-memorization="active"]
+    .fq-qword:not(.fq-word-revealed):not(.fq-word-hinted):not(.fq-word-error) {
+    background-color: transparent !important;
+    transition-property: none !important;
+  }
+  [data-fq-memorization="active"]
+    .fq-qword:not(.fq-word-revealed):not(.fq-word-hinted):not(.fq-word-error)
+    > span {
+    opacity: 0;
+  }
+  [data-fq-memorization="active"]
+    .fq-qword:not(.fq-word-revealed):not(.fq-word-hinted):not(.fq-word-error):hover {
+    filter: none !important;
+    transform: none !important;
+  }
+
+  [data-fq-memorization="active"] .fq-qword.fq-word-revealed > span {
+    opacity: 1;
+    transition: opacity 150ms ease-out;
+  }
+
+  [data-fq-memorization="active"] .fq-qword.fq-word-hinted {
+    background-color: hsl(var(--warning) / 0.18) !important;
+    background-image: repeating-linear-gradient(
+      to right,
+      hsl(var(--warning) / 0.8) 0 4px,
+      transparent 4px 7px
+    );
+    background-size: 100% 2px;
+    background-repeat: no-repeat;
+    background-position: bottom;
+    border-radius: 0.2em;
+  }
+  [data-fq-memorization="active"] .fq-qword.fq-word-hinted > span {
+    opacity: 1;
+    transition: opacity 150ms ease-out;
+  }
+
+  /* Ordered after revealed and hinted rules so active errors take visual
+     precedence (Tarteel "Correct Me" reveal-on-error). Clear background-image
+     so an active error overrides any dashed hint underline cleanly. */
+  [data-fq-memorization="active"] .fq-qword.fq-word-error {
+    background-color: hsl(var(--destructive) / 0.18) !important;
+    background-image: none;
+    box-shadow: inset 0 -2px 0 hsl(var(--destructive) / 0.8);
+    border-radius: 0.2em;
+  }
+  [data-fq-memorization="active"] .fq-qword.fq-word-error > span {
+    opacity: 1;
+    transition: opacity 150ms ease-out;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    [data-fq-memorization="active"] .fq-qword.fq-word-revealed > span,
+    [data-fq-memorization="active"] .fq-qword.fq-word-hinted > span,
+    [data-fq-memorization="active"] .fq-qword.fq-word-error > span {
+      transition: none;
+    }
+  }
+
   /* Tajweed color-coded mode (ADR 0023) — the COLRv1 fonts embed 3 baked-in
      color palettes at fixed indices matching Furqan's 3 themes 1:1. The
      @font-palette-values custom idents are injected per page by
