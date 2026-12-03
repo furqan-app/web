@@ -176,6 +176,7 @@ describe("createTilawaTrackerEngine", () => {
     expect(startFreeRecitation).toHaveBeenCalledWith({
       confirm: { after: "next-word" },
       countSelfCorrections: false,
+      minConfidence: 0.42,
     });
     expect(listen).toHaveBeenCalledWith(
       session,
@@ -214,6 +215,7 @@ describe("createTilawaTrackerEngine", () => {
       word: { surah: 2, ayah: 2, word: 3 },
       spanStart: { surah: 2, ayah: 2, word: 1 },
       per: 0,
+      cost: 0.01,
       hold: false,
     });
 
@@ -311,7 +313,11 @@ describe("createTilawaTrackerEngine", () => {
     );
     expect(startMemorization).toHaveBeenCalledWith(
       { surah: 67, fromAyah: 1, toAyah: 5 },
-      { confirm: { after: "next-word" }, countSelfCorrections: false },
+      {
+        confirm: { after: "next-word" },
+        countSelfCorrections: false,
+        minConfidence: 0.42,
+      },
     );
     await h1.stop();
 

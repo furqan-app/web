@@ -196,6 +196,27 @@ const nextConfig = {
       ],
     })
 
+    // Default `onnxruntime-web/all` resolves to `dist/ort.all.bundle.min.mjs`,
+    // which emits `static/media/ort.all.bundle.min.*.mjs` containing `import.meta`
+    // and fails Next.js 14 Terser minification. Alias to `ort.all.min.js` (zero
+    // `import.meta`; loads WASM/MJS from `@tilawa/core/web`'s `wasmPaths`
+    // cached by `app/sw.ts`).
+    config.resolve = config.resolve || {}
+    config.resolve.alias = {
+      ...config.resolve.alias,
+      'onnxruntime-web/all': fileURLToPath(
+        new URL('./node_modules/onnxruntime-web/dist/ort.all.min.js', import.meta.url),
+      ),
+    }
+
+    config.ignoreWarnings = [
+      ...(config.ignoreWarnings || []),
+      {
+        module: /onnxruntime-web[\\/]dist[\\/]ort\.all\.min\.js$/,
+        message: /Critical dependency: require function is used/,
+      },
+    ]
+
     return config
   },
   reactStrictMode: false

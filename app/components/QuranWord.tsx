@@ -5,9 +5,31 @@ import { useSearchParams } from "next/navigation";
 import { highlight, HighlightType } from "../utils/highlight";
 import { WordWithVerse } from "../types/prisma";
 import { MARK_CATEGORIES } from "../constants/marks";
+import {
+  MEMORIZATION_ERROR_CLASS,
+  MEMORIZATION_HIDE_ACTIVE,
+  MEMORIZATION_HIDE_ATTR,
+  MEMORIZATION_HINTED_CLASS,
+  MEMORIZATION_MODE_ACTIVE,
+  MEMORIZATION_MODE_ATTR,
+  MEMORIZATION_REVEALED_CLASS,
+} from "../constants/recitation";
 
 const LONG_PRESS_MS = 400;
 const LONG_PRESS_SLOP = 10; // px — max movement before a press is treated as a swipe
+const MEMORIZATION_MASKED_CONTAINER_SELECTOR = `[${MEMORIZATION_MODE_ATTR}="${MEMORIZATION_MODE_ACTIVE}"][${MEMORIZATION_HIDE_ATTR}="${MEMORIZATION_HIDE_ACTIVE}"]`;
+
+function isMaskedUnrevealedWord(el: HTMLElement | null): boolean {
+  if (!el) return false;
+  if (!el.closest(MEMORIZATION_MASKED_CONTAINER_SELECTOR)) {
+    return false;
+  }
+  return (
+    !el.classList.contains(MEMORIZATION_REVEALED_CLASS) &&
+    !el.classList.contains(MEMORIZATION_HINTED_CLASS) &&
+    !el.classList.contains(MEMORIZATION_ERROR_CLASS)
+  );
+}
 
 export type QuranWordProps = {
   word: WordWithVerse;
@@ -78,12 +100,19 @@ export const QuranWord = memo(function QuranWord({
           }
           return;
         }
+        if (isMaskedUnrevealedWord(e.currentTarget)) {
+          return;
+        }
         onWordClicked(e, word);
       }}
       onTouchStart={
         isOverlayMode
           ? (e) => {
               if (e.touches.length > 1) {
+                clearLongPressTimer();
+                return;
+              }
+              if (isMaskedUnrevealedWord(e.currentTarget)) {
                 clearLongPressTimer();
                 return;
               }

@@ -1,5 +1,8 @@
 import {
+  MEMORIZATION_CURRENT_CLASS,
   MEMORIZATION_ERROR_CLASS,
+  MEMORIZATION_HIDE_ACTIVE,
+  MEMORIZATION_HIDE_ATTR,
   MEMORIZATION_HINTED_CLASS,
   MEMORIZATION_MODE_ACTIVE,
   MEMORIZATION_MODE_ATTR,
@@ -11,8 +14,11 @@ import {
 } from "@/app/lib/recitation-tracker/word-map";
 import type { GateEvent, WordRef } from "@/app/lib/recitation-tracker/types";
 
-const WORD_SELECTOR = ".fq-qword[data-fq-word]";
-const LOCATION_ATTR = "data-fq-word";
+export const MEMORIZATION_WORD_SELECTOR = ".fq-qword[data-fq-word]";
+export const MEMORIZATION_WORD_LOCATION_ATTR = "data-fq-word";
+
+const WORD_SELECTOR = MEMORIZATION_WORD_SELECTOR;
+const LOCATION_ATTR = MEMORIZATION_WORD_LOCATION_ATTR;
 
 export type WordRange = {
   start: WordRef;
@@ -62,9 +68,12 @@ export type MemorizationMutationObserverCtor = new (
 
 export type MemorizationDomState = {
   active: boolean;
+  hideWords: boolean;
   revealedRanges: readonly WordRange[];
   hintedLocations: readonly string[];
+  errorLocations: readonly string[];
   activeErrorLocation: string | null;
+  activeCurrentLocation: string | null;
 };
 
 export type CreateMemorizationDomControllerOptions = {
@@ -76,6 +85,7 @@ export type CreateMemorizationDomControllerOptions = {
 export type MemorizationDomController = {
   activate: () => void;
   deactivate: () => void;
+  setHideWords: (hide: boolean) => void;
   applyEvent: (event: GateEvent) => void;
   syncDom: (scope?: MemorizationDomScope) => void;
   getState: () => MemorizationDomState;
@@ -131,6 +141,75 @@ export function mergeRevealedRange(
   return merged;
 }
 
+/**
+ * Truncates or removes any revealed intervals at or past `cutoff` so a
+ * belatedly confirmed mistake re-masks that word (and anything after it)
+ * while leaving earlier verified words visible.
+ */
+export function trimRevealedRangesBefore(
+  ranges: readonly WordRange[],
+  cutoff: WordRef,
+): WordRange[] {
+  let maxEnd: WordRef | null = null;
+  if (cutoff.word > 1) {
+    maxEnd = { surah: cutoff.surah, ayah: cutoff.ayah, word: cutoff.word - 1 };
+  } else if (cutoff.ayah > 1) {
+    maxEnd = {
+      surah: cutoff.surah,
+      ayah: cutoff.ayah - 1,
+      word: Number.MAX_SAFE_INTEGER,
+    };
+  } else if (cutoff.surah > 1) {
+    maxEnd = {
+      surah: cutoff.surah - 1,
+      ayah: Number.MAX_SAFE_INTEGER,
+      word: Number.MAX_SAFE_INTEGER,
+    };
+  }
+
+  if (!maxEnd) {
+    return [];
+  }
+
+  const trimmed: WordRange[] = [];
+  for (const range of ranges) {
+    if (compareWordRef(range.start, maxEnd) > 0) {
+      continue;
+    }
+    const end =
+      compareWordRef(range.end, maxEnd) <= 0
+        ? cloneRef(range.end)
+        : cloneRef(maxEnd);
+    trimmed.push({
+      start: cloneRef(range.start),
+      end,
+    });
+  }
+  return trimmed;
+}
+
+function isAtRevealedFrontier(
+  mistakeRef: WordRef,
+  ranges: readonly WordRange[],
+): boolean {
+  if (ranges.length === 0) {
+    return true;
+  }
+  const maxRevealed = ranges[ranges.length - 1].end;
+  if (compareWordRef(mistakeRef, maxRevealed) >= 0) {
+    return true;
+  }
+  if (mistakeRef.surah !== maxRevealed.surah) {
+    return false;
+  }
+  if (mistakeRef.ayah === maxRevealed.ayah) {
+    return maxRevealed.word - mistakeRef.word <= 1;
+  }
+  return (
+    mistakeRef.ayah === maxRevealed.ayah - 1 && maxRevealed.word === 1
+  );
+}
+
 function isRefInRanges(ref: WordRef, ranges: readonly WordRange[]): boolean {
   for (const range of ranges) {
     if (compareWordRef(ref, range.start) < 0) {
@@ -161,6 +240,7 @@ function clearElementClasses(el: MemorizationWordElement): void {
   setClassIfChanged(el, MEMORIZATION_REVEALED_CLASS, false);
   setClassIfChanged(el, MEMORIZATION_HINTED_CLASS, false);
   setClassIfChanged(el, MEMORIZATION_ERROR_CLASS, false);
+  setClassIfChanged(el, MEMORIZATION_CURRENT_CLASS, false);
 }
 
 function isDomScope(value: unknown): value is MemorizationDomScope {
@@ -209,9 +289,12 @@ export function createMemorizationDomController(
   options?: CreateMemorizationDomControllerOptions,
 ): MemorizationDomController {
   let active = false;
+  let hideWords = true;
   let revealedRanges: WordRange[] = [];
   const hintedLocations = new Set<string>();
+  const errorLocations = new Set<string>();
   let activeErrorLocation: string | null = null;
+  let activeCurrentLocation: string | null = null;
   let observer: MemorizationMutationObserverLike | null = null;
   const parsedLocationCache = new WeakMap<
     MemorizationWordElement,
@@ -262,11 +345,13 @@ export function createMemorizationDomController(
     const shouldReveal =
       active && ref !== null && isRefInRanges(ref, revealedRanges);
     const shouldHint = active && hintedLocations.has(location);
-    const shouldError = active && activeErrorLocation === location;
+    const shouldError = active && errorLocations.has(location);
+    const shouldCurrent = active && activeCurrentLocation === location;
 
     setClassIfChanged(el, MEMORIZATION_REVEALED_CLASS, shouldReveal);
     setClassIfChanged(el, MEMORIZATION_HINTED_CLASS, shouldHint);
     setClassIfChanged(el, MEMORIZATION_ERROR_CLASS, shouldError);
+    setClassIfChanged(el, MEMORIZATION_CURRENT_CLASS, shouldCurrent);
   }
 
   function syncDom(scope?: MemorizationDomScope): void {
@@ -312,7 +397,17 @@ export function createMemorizationDomController(
   function clearSessionState(): void {
     revealedRanges = [];
     hintedLocations.clear();
+    errorLocations.clear();
     activeErrorLocation = null;
+    activeCurrentLocation = null;
+  }
+
+  function syncHideAttr(root: MemorizationDomRoot): void {
+    if (hideWords) {
+      root.setAttribute(MEMORIZATION_HIDE_ATTR, MEMORIZATION_HIDE_ACTIVE);
+    } else {
+      root.removeAttribute(MEMORIZATION_HIDE_ATTR);
+    }
   }
 
   function attachObserver(root: MemorizationDomRoot): void {
@@ -357,6 +452,7 @@ export function createMemorizationDomController(
     if (active) {
       if (root) {
         root.setAttribute(MEMORIZATION_MODE_ATTR, MEMORIZATION_MODE_ACTIVE);
+        syncHideAttr(root);
         attachObserver(root);
       }
       return;
@@ -364,6 +460,7 @@ export function createMemorizationDomController(
     active = true;
     if (!root) return;
     root.setAttribute(MEMORIZATION_MODE_ATTR, MEMORIZATION_MODE_ACTIVE);
+    syncHideAttr(root);
     attachObserver(root);
     syncDom(root);
   }
@@ -375,7 +472,16 @@ export function createMemorizationDomController(
     const root = resolveRoot();
     if (!root) return;
     root.removeAttribute(MEMORIZATION_MODE_ATTR);
+    root.removeAttribute(MEMORIZATION_HIDE_ATTR);
     stripAllWordClasses(root);
+  }
+
+  function setHideWords(hide: boolean): void {
+    hideWords = hide;
+    if (!active) return;
+    const root = resolveRoot();
+    if (!root) return;
+    syncHideAttr(root);
   }
 
   function applyEvent(event: GateEvent): void {
@@ -392,33 +498,87 @@ export function createMemorizationDomController(
         );
         if (event.hinted === true) {
           hintedLocations.add(event.location);
-        }
-        if (activeErrorLocation === event.location) {
-          activeErrorLocation = null;
+          if (errorLocations.delete(event.location) && activeErrorLocation === event.location) {
+            const remaining = Array.from(errorLocations);
+            activeErrorLocation = remaining[remaining.length - 1] ?? null;
+          }
+          activeCurrentLocation = null;
+        } else {
+          activeCurrentLocation = event.location;
         }
         if (active) syncDom();
+        return;
+      }
+      case "cursor": {
+        const prevCurrent = activeCurrentLocation;
+        activeCurrentLocation = event.location;
+        if (active) {
+          if (prevCurrent && prevCurrent !== event.location) {
+            syncLocation(prevCurrent);
+          }
+          syncLocation(event.location);
+        }
         return;
       }
       case "suspected":
         // Momentary hesitation must never cause a red flash on hidden text.
         return;
       case "error": {
-        const prevErrorLocation = activeErrorLocation;
+        const isSkippedPassage =
+          event.mistake.errorClass === "skipped_passage";
+        if (
+          isSkippedPassage &&
+          isAtRevealedFrontier(event.mistake.ref, revealedRanges)
+        ) {
+          revealedRanges = trimRevealedRangesBefore(
+            revealedRanges,
+            event.mistake.ref,
+          );
+          Array.from(hintedLocations).forEach((loc) => {
+            const ref = parseWordLocation(loc);
+            if (ref && compareWordRef(ref, event.mistake.ref) >= 0) {
+              hintedLocations.delete(loc);
+            }
+          });
+        } else {
+          // Keep non-blocking mistakes (and any contiguous preceding words)
+          // inside revealedRanges so no blank hole appears before a red word
+          // and resolving the error on retry leaves the word cleanly visible.
+          const lastRange = revealedRanges[revealedRanges.length - 1];
+          const bridgeStart =
+            lastRange &&
+            compareWordRef(event.mistake.ref, lastRange.end) > 0 &&
+            (event.mistake.ref.surah === lastRange.end.surah ||
+              (event.mistake.ref.surah === lastRange.end.surah + 1 &&
+                event.mistake.ref.ayah === 1))
+              ? lastRange.end
+              : event.mistake.ref;
+          revealedRanges = mergeRevealedRange(
+            revealedRanges,
+            bridgeStart,
+            event.mistake.ref,
+          );
+        }
+        errorLocations.add(event.mistake.location);
+        hintedLocations.delete(event.mistake.location);
+        if (
+          isSkippedPassage ||
+          activeCurrentLocation === event.mistake.location
+        ) {
+          activeCurrentLocation = null;
+        }
         activeErrorLocation = event.mistake.location;
         if (active) {
-          if (
-            prevErrorLocation &&
-            prevErrorLocation !== event.mistake.location
-          ) {
-            syncLocation(prevErrorLocation);
-          }
-          syncLocation(event.mistake.location);
+          syncDom();
         }
         return;
       }
       case "resolve":
-        if (activeErrorLocation === event.location) {
-          activeErrorLocation = null;
+        if (errorLocations.delete(event.location)) {
+          if (activeErrorLocation === event.location) {
+            const remaining = Array.from(errorLocations);
+            activeErrorLocation = remaining[remaining.length - 1] ?? null;
+          }
           if (active) syncLocation(event.location);
         }
         return;
@@ -436,12 +596,15 @@ export function createMemorizationDomController(
   function getState(): MemorizationDomState {
     return {
       active,
+      hideWords,
       revealedRanges: revealedRanges.map((r) => ({
         start: cloneRef(r.start),
         end: cloneRef(r.end),
       })),
       hintedLocations: Array.from(hintedLocations),
+      errorLocations: Array.from(errorLocations),
       activeErrorLocation,
+      activeCurrentLocation,
     };
   }
 
@@ -452,6 +615,7 @@ export function createMemorizationDomController(
   return {
     activate,
     deactivate,
+    setHideWords,
     applyEvent,
     syncDom,
     getState,

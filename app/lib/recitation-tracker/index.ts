@@ -1,6 +1,9 @@
 export {
   createMemorizationDomController,
+  MEMORIZATION_WORD_LOCATION_ATTR,
+  MEMORIZATION_WORD_SELECTOR,
   mergeRevealedRange,
+  trimRevealedRangesBefore,
 } from "@/app/lib/recitation-tracker/dom-controller";
 export type {
   CreateMemorizationDomControllerOptions,
@@ -16,10 +19,23 @@ export type {
   WordRange,
 } from "@/app/lib/recitation-tracker/dom-controller";
 export {
+  getStrictnessProfile,
   isMemorizationErrorClass,
   RevealGate,
 } from "@/app/lib/recitation-tracker/gate";
-export type { RevealGateSnapshot } from "@/app/lib/recitation-tracker/gate";
+export type {
+  AcousticSpikeThreshold,
+  ActivePageWordBounds,
+  RevealGateOptions,
+  RevealGateSnapshot,
+  StrictnessProfile,
+} from "@/app/lib/recitation-tracker/gate";
+export {
+  playMemorizationCue,
+  primeMemorizationCueAudio,
+  resetMemorizationCueAudioForTest,
+} from "@/app/lib/recitation-tracker/sound-cues";
+export type { MemorizationCueKind } from "@/app/lib/recitation-tracker/sound-cues";
 export {
   clearTilawaModelCache,
   isTilawaModelCached,
@@ -40,6 +56,11 @@ export {
   mapTilawaWordToFurqanRef,
   parseWordLocation,
 } from "@/app/lib/recitation-tracker/word-map";
+export {
+  DEFAULT_MEMORIZATION_STRICTNESS,
+  isMemorizationStrictness,
+  MEMORIZATION_STRICTNESS_ORDER,
+} from "@/app/lib/recitation-tracker/types";
 export type {
   ActiveMistake,
   DownloadProgress,
@@ -48,6 +69,7 @@ export type {
   GateResolveReason,
   MemorizationErrorClass,
   MemorizationPassage,
+  MemorizationStrictness,
   MistakeClass,
   ModelTierPreference,
   PronunciationErrorClass,

@@ -12,6 +12,20 @@ export type MemorizationPassage = {
 
 export type ModelTierPreference = "auto" | "lite" | "full";
 
+export type MemorizationStrictness = "easy" | "medium" | "strict";
+
+export const DEFAULT_MEMORIZATION_STRICTNESS: MemorizationStrictness = "easy";
+
+export const MEMORIZATION_STRICTNESS_ORDER: readonly MemorizationStrictness[] =
+  ["easy", "medium", "strict"];
+
+/** Type guard validating persisted or incoming memorization strictness values. */
+export function isMemorizationStrictness(
+  value: unknown,
+): value is MemorizationStrictness {
+  return value === "easy" || value === "medium" || value === "strict";
+}
+
 export type EngineStatus =
   | "idle"
   | "downloading"
@@ -96,6 +110,11 @@ export type GateEvent =
       hinted?: boolean;
     }
   | {
+      type: "cursor";
+      location: string;
+      ref: WordRef;
+    }
+  | {
       type: "suspected";
       mistake: ActiveMistake;
     }
@@ -118,6 +137,7 @@ export type RawPositionUpdate = {
   word: WordRef | null;
   spanStart: WordRef | null;
   per?: number;
+  cost?: number;
   hold?: boolean;
 };
 

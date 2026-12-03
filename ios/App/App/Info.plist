@@ -66,5 +66,7 @@
 	</array>
 	<key>UIViewControllerBasedStatusBarAppearance</key>
 	<true/>
+	<key>NSMicrophoneUsageDescription</key>
+	<string>Furqan uses your microphone locally on your device for private recitation tracking in Memorization Mode.</string>
 </dict>
 </plist>

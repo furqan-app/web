@@ -15,6 +15,7 @@ import { FontFaceInjector } from "@/app/components/reader/FontFaceInjector";
 import { LaunchSplashCover } from "@/app/components/reader/LaunchSplashCover";
 import { RecitationPageSync } from "@/app/components/reader/RecitationPageSync";
 import { RecitationFollow } from "@/app/components/reader/RecitationFollow";
+import { MemorizationFollow } from "@/app/components/reader/MemorizationFollow";
 import { ReaderPageSync } from "@/app/components/reader/ReaderPageSync";
 import { MushafSwitchSync } from "@/app/components/reader/MushafSwitchSync";
 import { AndroidBackExitGuard } from "@/app/components/reader/AndroidBackExitGuard";
@@ -914,6 +915,7 @@ export function ReaderPager({
       />
       <RecitationPageSync firstVerseKey={firstVerseKey} pageNumber={pageNumber} />
       <RecitationFollow anchor={pageNumber} isDouble={isDouble} onFollow={followTo} />
+      <MemorizationFollow anchor={pageNumber} isDouble={isDouble} onFollow={followTo} />
       <ReaderPageSync anchor={pageNumber} isDouble={isDouble} />
       <MushafSwitchSync
         anchor={pageNumber}

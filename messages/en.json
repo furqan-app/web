@@ -90,6 +90,7 @@
   "keepScreenAwakeLabel": "Keep screen awake",
   "keepScreenAwakeDescription": "Prevent your device screen from sleeping while the app is open",
   "theme": {
+    "appearance": "Appearance",
     "light": "Light",
     "dark": "Dark",
     "gold": "Gold"
@@ -931,6 +932,50 @@
   },
   "nativeSignIn": {
     "error": "Couldn't sign in with Google. Check your connection and that a Google account is on this device, then try again."
+  },
+  "memorization": {
+    "start": "Start memorization",
+    "startShort": "Memorize",
+    "listening": "Listening",
+    "checkWord": "Check word",
+    "preparing": "Preparing...",
+    "downloadingPercent": "Downloading... {percent}%",
+    "hint": "Hint",
+    "showText": "Show",
+    "hideText": "Hide",
+    "showTextAria": "Show mushaf text",
+    "hideTextAria": "Hide mushaf text",
+    "stop": "Stop",
+    "cancel": "Cancel",
+    "retry": "Retry",
+    "dismiss": "Dismiss",
+    "consentTitle": "Download voice memorization model",
+    "consentDescription": "A one-time on-device voice model (~25 MB) will be downloaded so memorization tracking works privately offline without sending audio to any server.",
+    "consentConfirm": "Download",
+    "aiDisclaimer": "Note: Memorization tracking uses AI and may make mistakes. It checks word recall only — it does not detect tajweed or tashkeel (diacritics) errors and does not replace a qualified teacher.",
+    "attribution": "Powered by Tilawa open-source speech model (CC BY 4.0)",
+    "settingsTitle": "Voice memorization model",
+    "settingsCached": "Saved on device for offline use",
+    "settingsNotCached": "Downloads on first use (~25 MB)",
+    "clearModel": "Clear model",
+    "clearing": "Clearing...",
+    "clearFailed": "Could not clear the saved model. Please try again.",
+    "strictnessLabel": "Strictness level",
+    "strictnessAria": "Memorization strictness: {level}, tap to switch",
+    "strictnessEasy": "Easy",
+    "strictnessMedium": "Medium",
+    "strictnessStrict": "Strict",
+    "strictnessDescEasy": "Best for children & beginners — forgiving on pronunciation while catching forgotten words and verses.",
+    "strictnessDescMedium": "Balanced for most reciters — catches word mistakes clearly with moderate pronunciation flexibility.",
+    "strictnessDescStrict": "For fluent reciters — highest sensitivity to word mistakes and pronunciation mismatches.",
+    "errors": {
+      "mic-denied": "Microphone permission denied. Allow access in your browser or device settings.",
+      "mic-unavailable": "No microphone available on this device.",
+      "insecure-context": "Voice memorization requires a secure connection (HTTPS).",
+      "offline-model-missing": "You are offline and the memorization model is not cached yet.",
+      "model-load-failed": "Failed to load the memorization model. Check your connection and try again.",
+      "inference-failed": "Voice tracking encountered an error. Please try again."
+    }
   },
   "close": "Close"
 }

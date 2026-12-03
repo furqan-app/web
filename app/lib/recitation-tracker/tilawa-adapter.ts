@@ -41,6 +41,9 @@ const MIC_CONSTRAINTS: MediaStreamConstraints = {
 const DEFAULT_SESSION_POLICY: SessionPolicy = {
   confirm: { after: "next-word" },
   countSelfCorrections: false,
+  // Floor matches `strict` strictness (0.42) so RevealGate filters events
+  // live across all 3 strictness levels without restarting the mic.
+  minConfidence: 0.42,
 };
 
 function createTrackedError(code: TrackerErrorCode, message: string): TrackerError {
@@ -186,6 +189,7 @@ function toRawPositionUpdate(event: PositionEvent): RawPositionUpdate {
     word: best ? best.word : null,
     spanStart: best ? best.span.start : null,
     per: best?.per,
+    cost: best?.cost,
     hold: event.hold === "start",
   };
 }
