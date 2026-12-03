@@ -38,7 +38,7 @@ const sheetVariants = cva(
   // the sheet has been appearing in place. Each side now declares a real
   // transform. Physical (`-x-`/`-y-`) deliberately, to match the physical
   // `left-0`/`right-0` insets in the side variants below.
-  "fixed z-50 gap-4 overflow-y-auto bg-background p-6 fq-panel-cast transition-transform ease-out duration-[260ms] data-[state=closed]:duration-[220ms] motion-reduce:transition-none",
+  "fixed z-50 gap-4 overflow-y-auto fq-scroll-nice bg-background p-6 fq-panel-cast transition-transform ease-out duration-[260ms] data-[state=closed]:duration-[220ms] motion-reduce:transition-none",
   {
     variants: {
       side: {
@@ -133,7 +133,7 @@ const SheetTitle = React.forwardRef<
 >(({ className, ...props }, ref) => (
   <SheetPrimitive.Title
     ref={ref}
-    className={cn("text-lg font-semibold text-foreground", className)}
+    className={cn("text-[15px] font-semibold text-foreground", className)}
     {...props}
   />
 ))

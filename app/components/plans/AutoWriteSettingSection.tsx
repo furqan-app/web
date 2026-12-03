@@ -39,7 +39,6 @@ export function AutoWriteSettingSection() {
     <div
       id="settings-autowrite"
       data-testid="settings-section-autowrite"
-      className="space-y-3 pt-1"
     >
       <div className="fq-section-row">
         <label htmlFor="autowrite-switch" className="cursor-pointer flex-1 min-w-0">

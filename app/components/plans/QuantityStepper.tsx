@@ -73,7 +73,7 @@ export const QuantityStepper = ({ value, onChange, min = 1, max, step = 1 }: Pro
         onKeyDown={(e) => {
           if (e.key === "Enter") e.currentTarget.blur();
         }}
-        className="fq-focus-ring w-14 border-0 bg-transparent text-center text-2xl font-extrabold tabular-nums text-foreground rounded-md"
+        className="fq-focus-ring w-14 border-0 bg-transparent text-center text-base font-semibold tabular-nums text-foreground rounded-md"
       />
       <button
         type="button"

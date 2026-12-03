@@ -15,11 +15,8 @@ import { getLocalDateString } from "@/app/server/actions/plans";
 import { isAutoWritten } from "@/app/lib/plans/auto-write-log";
 import { PlanAssignmentRow } from "./PlanAssignmentRow";
 import type { StreakResult } from "@/app/lib/plans/streak";
+import { SurfaceCard } from "@/app/components/ui/SurfaceCard";
 import { cn } from "@/lib/utils";
-
-// Token, not a literal: the hardcoded rgba drew a real cast on light and
-// gold and nothing on dark, where --background is (7,15,23) (ADR 0032).
-const CARD_SHADOW = "fq-panel-cast";
 
 // A fixed 7-day streak view — unrelated to how many tracks are due today
 // (that count lives in the "N of M today" line above it). Labeled explicitly
@@ -45,13 +42,13 @@ const WeekStrip = ({ week, label }: { week: StreakResult["week"]; label: string 
             key={i}
             className={cn(
               "h-1.5 flex-1 rounded-full",
-              status === "done" ? "bg-primary" : "bg-muted",
+              status === "done" ? "bg-primary" : "bg-muted dark:bg-white/[0.08]",
               i === todayIndex && "shadow-[0_0_0_3px_hsl(var(--primary)/0.2)]"
             )}
           />
         ))}
       </div>
-      <div className="text-[10px] font-semibold text-muted-foreground">{label}</div>
+      <div className="text-[11px] font-normal text-muted-foreground">{label}</div>
     </div>
   );
 };
@@ -164,14 +161,14 @@ export const PlansTodayHero = ({
 
   if (allDone) {
     return (
-      <div className={cn("rounded-[20px] bg-card p-6 text-center", CARD_SHADOW)}>
-        <span className="mx-auto mb-3 grid size-12 place-items-center rounded-full bg-primary text-primary-foreground">
-          <Check className="size-5" strokeWidth={2.6} />
+      <SurfaceCard variant="hero" padding="lg" className="text-center">
+        <span className="mx-auto mb-3 grid size-11 place-items-center rounded-full bg-primary text-primary-foreground">
+          <Check className="size-5" strokeWidth={2.4} />
         </span>
-        <div className="text-[17px] font-extrabold text-foreground">
-          {t("plans.hero.allDone", "Well done, you've completed today's wird")} ◆
+        <div className="text-sm font-semibold text-foreground">
+          {t("plans.hero.allDone", "Well done, you've completed today's wird")}
         </div>
-        <div className="mt-1 text-sm text-muted-foreground">
+        <div className="mt-1 text-xs sm:text-sm text-muted-foreground">
           {t("plans.hero.keepGoing", "Keep going — you're now on")}{" "}
           {tIntl("plans.hero.streakDaysAcc", {
             count: streakLength,
@@ -208,15 +205,15 @@ export const PlansTodayHero = ({
           </div>
         ) : null}
         <HeroReminderRow onSelectReminders={onSelectReminders} />
-      </div>
+      </SurfaceCard>
     );
   }
 
   return (
-    <div className={cn("flex flex-col gap-3.5 rounded-[20px] bg-card p-6", CARD_SHADOW)}>
-      <div className="flex items-center justify-between">
+    <SurfaceCard variant="hero" padding="lg" className="flex flex-col gap-3.5">
+      <div className="flex items-center justify-between gap-3">
         <div>
-          <div className="text-[17px] font-extrabold text-foreground">
+          <div className="text-sm font-semibold text-foreground">
             {t("plans.hero.title", "Today's wird")}
           </div>
           <div className="mt-0.5 text-xs text-muted-foreground">
@@ -225,7 +222,7 @@ export const PlansTodayHero = ({
           </div>
         </div>
         <div className="text-end">
-          <div className="text-[22px] font-extrabold text-primary">
+          <div className="text-base sm:text-lg font-semibold tabular-nums text-primary">
             {tIntl("plans.hero.streakDays", {
               count: streakLength,
               n: toLocaleNumeral(streakLength, locale),
@@ -267,6 +264,6 @@ export const PlansTodayHero = ({
       </div>
 
       <HeroReminderRow onSelectReminders={onSelectReminders} />
-    </div>
+    </SurfaceCard>
   );
 };

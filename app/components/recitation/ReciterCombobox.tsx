@@ -39,7 +39,7 @@ export const ReciterCombobox = ({
         container={portalContainer}
         onEscapeKeyDown={() => setOpen(false)}
       >
-        <div className="max-h-[300px] overflow-y-auto p-1 divide-y divide-border/20">
+        <div className="max-h-[300px] overflow-y-auto fq-scroll-nice p-1 divide-y divide-border/20">
           {reciters.map((reciter) => (
             <button
               key={reciter.id}

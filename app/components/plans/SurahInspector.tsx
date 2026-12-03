@@ -63,32 +63,22 @@ export function SurahInspector({
         "flex flex-col gap-3",
         variant === "embedded"
           ? "p-0 bg-transparent border-0 shadow-none"
-          : "p-3.5 sm:p-4 rounded-2xl border border-border bg-card shadow-sm"
+          : "fq-card p-3.5 sm:p-4"
       )}
     >
       {/* Surah Header */}
       <div className="flex items-start justify-between gap-2.5 flex-wrap">
         <div className="flex flex-col gap-0.5">
           <div className="flex items-center gap-2">
-            <span
-              className={cn(
-                "min-w-7.5 h-7.5 px-2 rounded-full bg-primary/10 border border-primary/20 text-primary font-bold text-xs flex items-center justify-center select-none flex-none",
-                locale === "ar" && "font-tajawal"
-              )}
-            >
+            <span className="min-w-[30px] h-[30px] px-2 rounded-full bg-primary/10 border border-primary/20 text-primary font-medium text-xs flex items-center justify-center select-none flex-none">
               <span className="leading-none pt-0.5">
                 {toLocaleNumeral(chapterId, locale)}
               </span>
             </span>
-            <h2
-              className={cn(
-                "text-lg sm:text-xl font-bold text-foreground",
-                locale === "ar" && "font-tajawal"
-              )}
-            >
+            <h2 className="text-sm font-semibold text-foreground">
               {t("plans.heart.inspector.surahPrefix")}{" "}{locale === "ar" ? bounds.nameArabic : bounds.nameSimple}
             </h2>
-            <span className="text-[10px] sm:text-[11px] px-2 py-0.5 rounded-full bg-muted text-muted-foreground font-medium">
+            <span className="text-[11px] px-2 py-0.5 rounded-full bg-muted dark:bg-white/[0.08] text-muted-foreground font-medium">
               {bounds.revelationPlace === "makkah"
                 ? t("plans.heart.inspector.makkah")
                 : t("plans.heart.inspector.madinah")}
@@ -108,15 +98,15 @@ export function SurahInspector({
                 <span className="opacity-40">•</span>
                 <span className="inline-flex items-center gap-2 font-medium">
                   {masteredCount > 0 && (
-                    <span className={cn("inline-flex items-center gap-1 text-emerald-600 dark:text-emerald-500", locale === "ar" && "font-tajawal")}>
-                      <span className="size-1.5 rounded-full bg-emerald-600 dark:bg-emerald-500" />
+                    <span className="inline-flex items-center gap-1 text-primary">
+                      <span className="size-1.5 rounded-full bg-primary" />
                       {t("plans.heart.inspector.retentionMastered", { count: toLocaleNumeral(masteredCount, locale) })}
                     </span>
                   )}
                   {masteredCount > 0 && needsReviewCount > 0 && <span className="opacity-40">·</span>}
                   {needsReviewCount > 0 && (
-                    <span className={cn("inline-flex items-center gap-1 text-yellow-600 dark:text-yellow-500", locale === "ar" && "font-tajawal")}>
-                      <span className="size-1.5 rounded-full bg-yellow-500" />
+                    <span className="inline-flex items-center gap-1 text-warning">
+                      <span className="size-1.5 rounded-full bg-heart-review" />
                       {t("plans.heart.inspector.retentionNeedsReview", { count: toLocaleNumeral(needsReviewCount, locale) })}
                     </span>
                   )}
@@ -129,7 +119,7 @@ export function SurahInspector({
         {/* Read in Mushaf Link */}
         <Link
           href={`/pages/${bounds.startPage}`}
-          className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-xl text-xs font-semibold bg-muted hover:bg-muted/80 text-foreground transition-colors fq-focus-ring"
+          className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl text-xs font-medium bg-muted hover:bg-muted/80 dark:bg-white/[0.08] dark:hover:bg-white/[0.12] text-foreground transition-colors fq-focus-ring"
         >
           <BookOpen className="size-3.5" />
           <span>{t("plans.heart.inspector.readInMushaf")}</span>
@@ -145,7 +135,7 @@ export function SurahInspector({
             aria-label={t("plans.heart.inspector.toolsTitle")}
             className="flex items-center gap-1 select-none"
           >
-            <span className="text-[11px] sm:text-xs font-semibold text-muted-foreground me-1">
+            <span className="text-[11px] sm:text-xs font-medium text-muted-foreground me-1">
               {t("plans.heart.inspector.toolsTitle")}:
             </span>
 
@@ -155,15 +145,15 @@ export function SurahInspector({
               role="radio"
               aria-checked={activeTool === "mastered"}
               onClick={() => setActiveTool("mastered")}
-              className="size-9 sm:size-9.5 flex items-center justify-center cursor-pointer fq-focus-ring rounded-full"
+              className="size-9 flex items-center justify-center cursor-pointer fq-focus-ring rounded-full"
               title={t("plans.heart.inspector.toolMastered")}
               aria-label={t("plans.heart.inspector.toolMastered")}
             >
               <span
                 className={cn(
-                  "size-6 sm:size-6.5 rounded-full bg-emerald-600 dark:bg-emerald-500 border border-emerald-700/40 dark:border-emerald-400/50 transition-all duration-150 shadow-xs",
+                  "size-6 rounded-full bg-primary border border-primary/40 transition-all duration-150 shadow-sm",
                   activeTool === "mastered"
-                    ? "ring-2 ring-offset-2 ring-emerald-600 dark:ring-emerald-400 ring-offset-background scale-110 shadow-sm"
+                    ? "ring-2 ring-offset-2 ring-primary ring-offset-background scale-110"
                     : "opacity-80 hover:opacity-100"
                 )}
               />
@@ -175,15 +165,15 @@ export function SurahInspector({
               role="radio"
               aria-checked={activeTool === "needs_review"}
               onClick={() => setActiveTool("needs_review")}
-              className="size-9 sm:size-9.5 flex items-center justify-center cursor-pointer fq-focus-ring rounded-full"
+              className="size-9 flex items-center justify-center cursor-pointer fq-focus-ring rounded-full"
               title={t("plans.heart.inspector.toolNeedsReview")}
               aria-label={t("plans.heart.inspector.toolNeedsReview")}
             >
               <span
                 className={cn(
-                  "size-6 sm:size-6.5 rounded-full bg-amber-400 dark:bg-yellow-400 border border-amber-600/50 dark:border-yellow-200/60 transition-all duration-150 shadow-xs",
+                  "size-6 rounded-full bg-heart-review border border-heart-review/50 transition-all duration-150 shadow-sm",
                   activeTool === "needs_review"
-                    ? "ring-2 ring-offset-2 ring-amber-500 dark:ring-yellow-400 ring-offset-background scale-110 shadow-sm"
+                    ? "ring-2 ring-offset-2 ring-heart-review ring-offset-background scale-110"
                     : "opacity-85 hover:opacity-100"
                 )}
               />
@@ -195,19 +185,19 @@ export function SurahInspector({
               role="radio"
               aria-checked={activeTool === "unmemorized"}
               onClick={() => setActiveTool("unmemorized")}
-              className="size-9 sm:size-9.5 flex items-center justify-center cursor-pointer fq-focus-ring rounded-full"
+              className="size-9 flex items-center justify-center cursor-pointer fq-focus-ring rounded-full"
               title={t("plans.heart.inspector.toolEraser")}
               aria-label={t("plans.heart.inspector.toolEraser")}
             >
               <span
                 className={cn(
-                  "size-6 sm:size-6.5 rounded-full border border-muted-foreground/60 bg-muted/40 flex items-center justify-center text-muted-foreground transition-all duration-150 shadow-xs",
+                  "size-6 rounded-full border border-muted-foreground/60 bg-muted/40 dark:bg-white/[0.08] flex items-center justify-center text-muted-foreground transition-all duration-150 shadow-sm",
                   activeTool === "unmemorized"
-                    ? "ring-2 ring-offset-2 ring-foreground text-foreground border-foreground scale-110 shadow-sm"
+                    ? "ring-2 ring-offset-2 ring-foreground text-foreground border-foreground scale-110"
                     : "opacity-75 hover:opacity-100"
                 )}
               >
-                <Eraser className="size-3.5 sm:size-4" />
+                <Eraser className="size-3.5" />
               </span>
             </button>
           </div>
@@ -217,7 +207,7 @@ export function SurahInspector({
             type="button"
             disabled={isUpdating}
             onClick={handleApplyToAll}
-            className="h-8 px-3 py-1 rounded-xl text-xs font-semibold bg-muted/70 hover:bg-muted text-foreground border border-border shadow-2xs active:scale-[0.98] transition-all flex items-center gap-1.5 cursor-pointer fq-focus-ring"
+            className="h-8 px-3 py-1 rounded-xl text-xs font-medium bg-muted/70 hover:bg-muted dark:bg-white/[0.08] dark:hover:bg-white/[0.12] text-foreground border border-border active:scale-[0.98] transition-all flex items-center gap-1.5 cursor-pointer fq-focus-ring"
             title={t("plans.heart.inspector.applyToAll")}
           >
             <Check className="size-3.5 stroke-[2.2] text-foreground" />
@@ -226,7 +216,7 @@ export function SurahInspector({
         </div>
 
         {/* Instructive Tool Hint */}
-        <p className="text-[10px] sm:text-[11px] text-muted-foreground/75">
+        <p className="text-[11px] text-muted-foreground/80">
           {t("plans.heart.inspector.toolHint")}
         </p>
       </div>

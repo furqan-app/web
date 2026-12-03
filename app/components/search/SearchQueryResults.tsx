@@ -39,7 +39,7 @@ export default function SearchQueryResults({
   return (
     <div
       className={cn(
-        "fq-panel-cast absolute w-full mt-2 bg-popover rounded-lg border border-border max-h-96 overflow-auto z-50",
+        "fq-panel-cast absolute w-full mt-2 bg-popover rounded-lg border border-border max-h-96 overflow-auto fq-scroll-nice z-50",
         className,
       )}
     >

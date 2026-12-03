@@ -124,6 +124,7 @@ Generated from each plan's YAML frontmatter by `.claude/skills/scripts/gen-plans
 | surah-layout | [Fix: Surah Banner Placement and Standalone Line Sizing](fix-surah-banner-placement.md) | implemented | bug |
 | tafsir | [Tafsir: Offline Download & Cache Management for PWA](tafsir-offline-download.md) | implemented | feature |
 | theming | [Design Migration — reader-lab language, app-wide](design-migration/INDEX.md) | in-progress | feature |
+| theming | [App-wide UI consistency: calm typography scale, shared surfaces & visual polish](app-wide-ui-consistency.md) | implemented | feature |
 | theming | [Dark Theme Visual Refinement — Unify Mushaf & App Shell Palette](dark-theme-mushaf-unification.md) | implemented | feature |
 | theming | [Home Page Design Fixes](home-page-design-fixes.md) | implemented | feature |
 | theming | [Native brand icons and splash from the Furqan mark](app-brand-icons.md) | implemented | feature |

@@ -51,12 +51,18 @@ Stack: Tailwind + shadcn + Radix, CSS transitions only — no JS animation libra
 
 **Accessibility.** Honour `prefers-reduced-motion` (the `motion-reduce:` variant, or an `@media` block that keeps opacity/colour and drops transform/position movement). Gate hover-only affordances behind `@media (hover: hover) and (pointer: fine)` — Tailwind's `hover:` is not gated, so on touch a tap can leave a stuck hover state.
 
-**Legacy note.** `tailwindcss-animate` (`animate-in`, `fade-in-0`, `zoom-in-95`, `slide-in-from-*`) is **not installed** — those classes are inert no-ops despite appearing in some shadcn scaffolds. Use Radix `data-[state=open]`/`data-[state=closed]` with `transition-*` (see `components/ui/dialog.tsx`). Tailwind `animate-accordion-down`/`-up` are defined for accordions; don't add custom keyframes unless there is no Tailwind equivalent.
+**Legacy note.** `tailwindcss-animate` (`animate-in`, `fade-in-0`, `zoom-in-95`, `slide-in-from-*`) is **not installed** — those classes are inert no-ops despite appearing in some shadcn scaffolds. Similarly, Tailwind v4 utilities (`shadow-xs`, `shadow-2xs`, `backdrop-blur-xs`, `size-4.5`, `size-6.5`, `size-8.5`, `size-9.5`, `size-22`, `min-w-7.5`, `h-7.5`) compile to nothing under Tailwind v3.4.1 and must never be used. Use Radix `data-[state=open]`/`data-[state=closed]` with `transition-*` (see `components/ui/dialog.tsx`). Tailwind `animate-accordion-down`/`-up` are defined for accordions; don't add custom keyframes unless there is no Tailwind equivalent.
 
 ## Fonts
 
-- UI text: system font stack (no custom UI font loaded).
-- Quran and surah name fonts: see [quran-rendering.md](quran-rendering.md).
+- **UI text:** `IBM Plex Sans Arabic` (loaded in `app/layout.tsx` via `next/font/google`, weights `300`–`700`, mapped to `font-sans` via `--tajawal`). Never use `font-extrabold` (weight 800 is not loaded and causes faux-bolding), cap non-reader UI at `font-semibold` (`600`, headings/KPIs only; interactive controls/labels use `font-medium`), never use sub-`11px` UI text, and follow the canonical UI Type Scale in [ADR 0081](../architecture/adr/0081-ui-type-scale-and-surface-primitives.md).
+- **Quran and surah name fonts:** see [quran-rendering.md](quran-rendering.md).
+
+## Shared Surface & Layout Primitives
+
+- Non-reader pages use `PageShell` + `PageHeader` (`app/components/ui/PageShell.tsx`, `PageHeader.tsx`).
+- Standalone cards use `.fq-card` (`--card-cast` elevation) / `SurfaceCard` (`app/components/ui/SurfaceCard.tsx`), while floating overlays use `.fq-panel-cast` (`--panel-cast`); stacked settings/list rows use `.fq-section-group` + `.fq-section-row`; signed-out prompts, empty states, and segmented tabs use `SignedOutCard`, `EmptyStateCard`, and `SegmentedTabs`.
+- All custom scrollable containers (`overflow-y-auto` / `overflow-x-auto`) must include `fq-scroll-nice`.
 
 ## Themes
 
@@ -80,6 +86,7 @@ Every theme class must define all of these CSS custom properties:
 --border, --input, --ring, --radius
 --overlay
 --warning, --warning-foreground
+--heart-review, --heart-review-foreground
 ```
 
 `--warning` was added in subtask 4.4. The accent may not carry "something is wrong", and `--destructive` is too strong for a recoverable notice, so warning is its own pair. It replaced the last raw `amber-*` utilities in the app, which came with a `dark:` variant — a per-theme fork of one rule. Measured 5.35 / 5.50 / 8.43 against a `bg-warning/10` surface on light / gold / dark.
@@ -93,7 +100,7 @@ atmosphere   --lamp, --lamp-core, --lamp-mid, --lamp-extent, --lamp-origin
              --vignette, --vignette-alpha
 control      --chrome, --chrome-base, --well, --well-alpha
              --control-inert, --control-live
-elevation    --surface-cast, --surface-rim, --surface-rim-alpha, --panel-cast
+elevation    --surface-cast, --surface-rim, --surface-rim-alpha, --panel-cast, --card-cast
 identity     --medallion-face, --medallion-edge, --medallion-rim, --medallion-ink
 ```
 

@@ -52,8 +52,8 @@ export const OfflineTafsirSheet = () => {
       <SheetTrigger asChild>
         <button type="button" className="fq-section-row fq-focus-ring w-full text-start">
           <div className="flex-1 min-w-0">
-            <span className="text-sm font-medium text-foreground">{t("title")}</span>
-            <p className="text-xs text-muted-foreground mt-0.5">{t("description")}</p>
+            <span className="text-[13px] font-medium text-foreground leading-tight">{t("title")}</span>
+            <p className="text-[11px] text-muted-foreground mt-0.5 leading-tight">{t("description")}</p>
           </div>
           <ChevronRight
             className={
@@ -70,7 +70,7 @@ export const OfflineTafsirSheet = () => {
         closeLabel={tCommon("common.close", "Close")}
         className="w-full sm:max-w-[408px] gap-0 p-0 flex flex-col"
       >
-        <SheetHeader className="shrink-0 px-5 pb-3.5 pt-5 border-b border-border/70 text-start">
+        <SheetHeader className="shrink-0 px-5 pb-3.5 pt-[max(1.25rem,calc(0.75rem+env(safe-area-inset-top,0px)))] border-b border-border/70 text-start">
           <SheetTitle className="text-[15px] font-semibold leading-none text-foreground">
             {t("title")}
           </SheetTitle>
@@ -134,7 +134,7 @@ const OfflineTafsirSheetBody = () => {
   };
 
   return (
-    <div className="min-h-0 flex-1 space-y-5 overflow-y-auto px-5 py-4">
+    <div className="min-h-0 flex-1 space-y-5 overflow-y-auto fq-scroll-nice px-5 py-4 pb-[calc(1rem+env(safe-area-inset-bottom,0px))]">
       {!isOnline && (
         <p className="text-xs text-muted-foreground">{t("offlineNotice")}</p>
       )}

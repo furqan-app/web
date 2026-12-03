@@ -298,7 +298,7 @@ const Sidebar = ({ surahs, rubs }: Props) => {
                     : tSidebar("filterPlaceholderRubs")
                 }
                 dir={getLanguageDirection(locale)}
-                className="fq-focus-ring w-full h-10 rounded-xl border border-border bg-card ps-9 pe-10 text-xs text-foreground placeholder:text-muted-foreground font-tajawal transition-colors duration-150 hover:border-primary/40 focus:border-primary/60 outline-none"
+                className="fq-focus-ring w-full h-10 rounded-xl border border-border bg-card ps-9 pe-10 text-xs text-foreground placeholder:text-muted-foreground transition-colors duration-150 hover:border-primary/40 focus:border-primary/60 outline-none"
               />
               {isFiltering && (
                 <button
@@ -324,7 +324,7 @@ const Sidebar = ({ surahs, rubs }: Props) => {
           <TabsContent
             value="surahs"
             ref={surahsScrollRef}
-            className="flex-1 overflow-y-auto p-4 pb-[calc(1rem+env(safe-area-inset-bottom,0px))] mt-0 scroll-smooth [&::-webkit-scrollbar]:w-1.5 [&::-webkit-scrollbar-track]:bg-transparent [&::-webkit-scrollbar-thumb]:bg-border [&::-webkit-scrollbar-thumb]:rounded-full"
+            className="flex-1 overflow-y-auto fq-scroll-nice p-4 pb-[calc(1rem+env(safe-area-inset-bottom,0px))] mt-0 scroll-smooth"
           >
             {parsedSurah.text && filteredSurahs.length === 0 ? (
               <FilterEmptyState
@@ -338,7 +338,7 @@ const Sidebar = ({ surahs, rubs }: Props) => {
           <TabsContent
             value="rubs"
             ref={rubsScrollRef}
-            className="flex-1 overflow-y-auto pb-[calc(1rem+env(safe-area-inset-bottom,0px))] mt-0 scroll-smooth [&::-webkit-scrollbar]:w-1.5 [&::-webkit-scrollbar-track]:bg-transparent [&::-webkit-scrollbar-thumb]:bg-border [&::-webkit-scrollbar-thumb]:rounded-full"
+            className="flex-1 overflow-y-auto fq-scroll-nice pb-[calc(1rem+env(safe-area-inset-bottom,0px))] mt-0 scroll-smooth"
           >
             {parsedRub.text && filteredRubs.length === 0 ? (
               <FilterEmptyState
@@ -351,7 +351,7 @@ const Sidebar = ({ surahs, rubs }: Props) => {
           </TabsContent>
           <TabsContent
             value="ayahs"
-            className="flex-1 overflow-y-auto pb-[calc(1rem+env(safe-area-inset-bottom,0px))] mt-0 scroll-smooth [&::-webkit-scrollbar]:w-1.5 [&::-webkit-scrollbar-track]:bg-transparent [&::-webkit-scrollbar-thumb]:bg-border [&::-webkit-scrollbar-thumb]:rounded-full"
+            className="flex-1 overflow-y-auto fq-scroll-nice pb-[calc(1rem+env(safe-area-inset-bottom,0px))] mt-0 scroll-smooth"
           >
             {activeSurah ? (
               <AyahPicker surah={activeSurah} surahs={surahs} currentPage={pageNumber} />

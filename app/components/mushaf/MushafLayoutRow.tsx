@@ -87,13 +87,13 @@ export const MushafLayoutRow = ({ mushafId, onSelect }: Props) => {
           <p
             className={cn(
               "text-[12px] font-medium leading-tight",
-              isActive ? "font-semibold text-foreground" : "text-muted-foreground"
+              isActive ? "font-medium text-foreground" : "text-muted-foreground"
             )}
           >
             {name}
           </p>
           {showActiveNeedsDownload && (
-            <p className="text-[10.5px] font-medium text-foreground mt-0.5 leading-tight">
+            <p className="text-[11px] font-medium text-foreground mt-0.5 leading-tight">
               {t(
                 "mushafLayout.activeNeedsDownload",
                 "Your current layout — download it to read offline",
@@ -101,7 +101,7 @@ export const MushafLayoutRow = ({ mushafId, onSelect }: Props) => {
             </p>
           )}
           {statusText && (
-            <p className="text-[10.5px] text-muted-foreground mt-0.5 leading-tight">{statusText}</p>
+            <p className="text-[11px] text-muted-foreground mt-0.5 leading-tight">{statusText}</p>
           )}
         </button>
         <div className="flex items-center gap-2 shrink-0">

@@ -868,7 +868,7 @@ export function MarkModal({
               type="button"
               onClick={saveMark}
               disabled={!selectedCategory || inputsDisabled || isSaving || isRemoving}
-              className="flex min-h-12 w-full items-center rounded-lg bg-primary text-sm font-semibold text-primary-foreground shadow-xs transition-[background-color,transform] duration-150 hover:bg-primary/95 active:scale-[0.99] disabled:pointer-events-none disabled:opacity-50 motion-reduce:transition-none motion-reduce:active:scale-100"
+              className="flex min-h-12 w-full items-center rounded-lg bg-primary text-sm font-medium text-primary-foreground shadow-sm transition-[background-color,transform] duration-150 hover:bg-primary/95 active:scale-[0.99] disabled:pointer-events-none disabled:opacity-50 motion-reduce:transition-none motion-reduce:active:scale-100"
             >
               <span className="flex size-12 shrink-0 items-center justify-center border-e border-primary-foreground/20">
                 {isSaving ? <Loader2 className="size-4 animate-spin" /> : <Bookmark className="size-4" strokeWidth={1.8} />}

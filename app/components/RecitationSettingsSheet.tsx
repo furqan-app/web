@@ -352,7 +352,7 @@ const CustomRangePicker = ({
                 );
               }}
               className={cn(
-                "flex items-center gap-2 rounded-xl border px-3 py-2 text-[12.5px] transition-colors disabled:cursor-not-allowed disabled:opacity-50",
+                "flex items-center gap-2 rounded-xl border px-3 py-2 text-xs transition-colors disabled:cursor-not-allowed disabled:opacity-50",
                 isSelected
                   ? "border-primary bg-primary/10 text-primary font-medium"
                   : "border-border bg-card text-foreground hover:bg-[hsl(var(--well)/var(--well-alpha))]"
@@ -781,7 +781,7 @@ export const RecitationSettingsSheet = () => {
           </SheetDescription>
         </SheetHeader>
 
-        <div className="min-h-0 flex-1 space-y-5 overflow-y-auto px-5 pt-4 pb-[calc(1rem+env(safe-area-inset-bottom,0px))]">
+        <div className="min-h-0 flex-1 space-y-5 overflow-y-auto fq-scroll-nice px-5 pt-4 pb-[calc(1rem+env(safe-area-inset-bottom,0px))]">
           {activeOverride ? (
             <div className="flex items-center gap-2 rounded-xl bg-primary/10 px-3 py-2.5 text-xs text-primary">
               <Headphones className="size-4 shrink-0" strokeWidth={1.8} />
@@ -838,7 +838,7 @@ export const RecitationSettingsSheet = () => {
                     key={value}
                     htmlFor={`start-${value}`}
                     className={cn(
-                      "flex cursor-pointer items-center gap-2.5 rounded-xl border px-3.5 py-2.5 text-[12.5px] transition-all",
+                      "flex cursor-pointer items-center gap-2.5 rounded-xl border px-3.5 py-2.5 text-xs transition-all",
                       isSelected
                         ? "border-primary bg-primary/10 text-primary font-medium shadow-sm"
                         : "border-border bg-card text-foreground hover:bg-[hsl(var(--well)/var(--well-alpha))]"
@@ -868,7 +868,7 @@ export const RecitationSettingsSheet = () => {
                           )
                         }
                         className={cn(
-                          "flex items-center gap-2 rounded-xl border px-3 py-2 text-[12.5px] transition-colors",
+                          "flex items-center gap-2 rounded-xl border px-3 py-2 text-xs transition-colors",
                           isSelected
                             ? "border-primary bg-primary/10 text-primary font-medium"
                             : "border-border bg-card text-foreground hover:bg-[hsl(var(--well)/var(--well-alpha))]"
@@ -955,7 +955,7 @@ export const RecitationSettingsSheet = () => {
                     key={value}
                     htmlFor={`stop-${value}`}
                     className={cn(
-                      "flex items-center gap-2.5 rounded-xl border px-3.5 py-2.5 text-[12.5px] transition-all",
+                      "flex items-center gap-2.5 rounded-xl border px-3.5 py-2.5 text-xs transition-all",
                       isDisabled
                         ? "cursor-not-allowed opacity-50 border-border bg-card"
                         : "cursor-pointer",
