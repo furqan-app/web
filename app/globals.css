@@ -1511,6 +1511,11 @@ body,
       padding-top: max(1rem, env(safe-area-inset-top, 0px)) !important;
     }
   }
+  @media (display-mode: fullscreen) and (max-width: 1023px) {
+    .fq-recitation-bar {
+      padding-bottom: max(1.25rem, env(safe-area-inset-bottom, 0px)) !important;
+    }
+  }
 
   /* Suppress the word `:hover` cue while a swipe drag is in progress (ADR 0023
      Addendum 8, docs/plans/fix-tajweed-swipe-flicker.md). `ReaderPager` toggles
