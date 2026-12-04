@@ -220,8 +220,8 @@ export const RecitationPlayerBar = () => {
             className={cn(
               "mx-auto flex max-w-3xl px-3 md:max-w-5xl md:flex-row md:items-center md:justify-between md:gap-2",
               isIdle
-                ? "flex-row items-center justify-between gap-2 py-1.5"
-                : "flex-col py-1",
+                ? "flex-row items-center justify-between gap-2 py-2.5 md:py-1.5"
+                : "flex-col py-2 md:py-1",
             )}
           >
             {/* Row 1 (active mobile) / contents (idle & tablet+): Reciter info + utilities */}

@@ -101,7 +101,7 @@ export const Nav = () => {
       )}
       style={{ paddingTop: "env(safe-area-inset-top, 0px)" }}
     >
-      <div className="relative h-14 flex items-center gap-2">
+      <div className="relative h-11 md:h-14 flex items-center gap-2">
         <FurqanLogo className="order-1 shrink-0" />
         <span className="hidden md:block h-4 w-px bg-border shrink-0 order-2 mx-1" aria-hidden="true" />
         {isOnPagesRoute && (
