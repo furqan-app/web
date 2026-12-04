@@ -269,11 +269,13 @@ pair is ready — see [ADR 0065](../adr/0065-launch-splash-continuity-cover.md).
 - The session and jwt callbacks expose only `id`, `name`, `email`, never the whole `User` row (it has a `password` column).
 - In `@capgo/capacitor-social-login` on Android, passing an explicit `scopes` array requires `MainActivity` to implement `ModifiedMainActivityForSocialLoginPlugin`. `SocialLogin.login({ provider: "google" })` omits explicit `scopes` (default scopes already request `email`, `profile`, `openid`), and `MainActivity` implements `ModifiedMainActivityForSocialLoginPlugin` as a belt-and-suspenders guard.
 
-## Fullscreen PWA Top-Clearance Floor
+## Fullscreen PWA Top & Bottom Clearance Floors
 
-**Status:** active (2026-11-16, #800)
+**Status:** active (2026-11-16, #800; amended 2026-12-04)
 
-**Decision:** Because `app/manifest.ts` uses `display: "fullscreen"` and Chrome on Android reports `env(safe-area-inset-top) = 0px` while hiding the OS status bar, top-anchored surfaces that lack built-in vertical header padding (currently `.fq-safha-header` and `.fq-search-sheet-header`) receive a minimum `padding-top` floor (`0.75rem` / `1rem`) inside `@media (display-mode: fullscreen)` in `app/globals.css`, paired with `env(safe-area-inset-top, 0px)` outside it.
+**Decision:** Because `app/manifest.ts` uses `display: "fullscreen"` and Chrome on Android reports `env(safe-area-inset-top) = 0px` / `env(safe-area-inset-bottom) = 0px` while hiding the OS status bar or over gesture edges:
+- Top-anchored surfaces that lack built-in vertical header padding (`.fq-safha-header` and `.fq-search-sheet-header`) receive a minimum `padding-top` floor (`0.75rem` / `1rem`) inside `@media (display-mode: fullscreen)` in `app/globals.css`, paired with `env(safe-area-inset-top, 0px)` outside it.
+- The mobile/tablet bottom recitation bar (`.fq-recitation-bar`) receives a minimum `padding-bottom` floor (`max(1.25rem, env(safe-area-inset-bottom, 0px))`) inside `@media (display-mode: fullscreen) and (max-width: 1023px)` so its buttons clear bottom gesture-navigation edges without affecting the desktop vertical rail.
 
 **Constraints:**
 - Never apply that extra top clearance unconditionally outside `@media (display-mode: fullscreen)` — the Capacitor Android shell pads `contentView` natively and expects `0px` web top clearance when `env(safe-area-inset-top)` is `0px`.
