@@ -5,218 +5,72 @@ import type {
   MemorizationPassage,
   Microphone,
   PositionEvent,
-  SessionPolicy,
   Tilawa,
   TilawaOptions,
   TilawaSession,
 } from "@tilawa/core";
 import type { PreparedMicrophone } from "@tilawa/core/web";
-import { isTilawaModelCached } from "@/app/lib/recitation-tracker/model-cache";
+import {
+  acquirePreparedMicrophoneSync,
+  startBatchedMicCapture,
+  type BatchedMicCapture,
+} from "@/app/lib/recitation-tracker/mic-capture";
+import {
+  isTilawaModelCached,
+  resolveConcreteModelTier,
+} from "@/app/lib/recitation-tracker/model-cache";
+import {
+  createTilawaWithFallback,
+  createTrackedError,
+  DEFAULT_SESSION_POLICY,
+  isAbortError,
+  isSessionEndedError,
+  mapUnknownError,
+  toRawCheckerUpdate,
+  toRawPositionUpdate,
+} from "@/app/lib/recitation-tracker/tilawa-mappers";
+import type {
+  TilawaWorkerRequest,
+  TilawaWorkerResponse,
+} from "@/app/lib/recitation-tracker/tilawa-worker-protocol";
 import type {
   ModelTierPreference,
-  RawCheckerUpdate,
-  RawPositionUpdate,
   RecitationTrackerEngine,
+  ResolvedModelTier,
   TrackerEngineCallbacks,
-  TrackerError,
-  TrackerErrorCode,
   TrackerSessionHandle,
   TrackerSessionOptions,
 } from "@/app/lib/recitation-tracker/types";
+
+export { isAbortError };
 
 export type TilawaWebModule = {
   createTilawa: (options?: TilawaOptions) => Promise<Tilawa>;
   prepareMicrophone: () => PreparedMicrophone;
 };
 
-const MIC_CONSTRAINTS: MediaStreamConstraints = {
-  audio: {
-    channelCount: 1,
-    echoCancellation: false,
-    noiseSuppression: false,
-    autoGainControl: false,
-  },
-};
-
-const DEFAULT_SESSION_POLICY: SessionPolicy = {
-  confirm: { after: "next-word" },
-  countSelfCorrections: false,
-  // Floor matches `strict` strictness (0.42) so RevealGate filters events
-  // live across all 3 strictness levels without restarting the mic.
-  minConfidence: 0.42,
-};
-
-function createTrackedError(code: TrackerErrorCode, message: string): TrackerError {
-  return { code, message };
-}
-
-function getErrorClassName(error: unknown): string {
-  if (!(error instanceof Error)) return "";
-  return error.constructor?.name ?? "";
-}
-
-/** Checks whether an error represents a user-triggered or signal-triggered abort. */
-export function isAbortError(error: unknown): boolean {
-  if (!(error instanceof Error)) return false;
-  return error.name === "AbortError";
-}
-
-function isSessionEndedError(error: unknown): boolean {
-  if (!(error instanceof Error)) return false;
-  return (
-    error.name === "SessionEndedError" ||
-    getErrorClassName(error) === "SessionEndedError"
-  );
-}
-
-function mapUnknownError(error: unknown): TrackerError {
-  if (
-    typeof error === "object" &&
-    error !== null &&
-    "code" in error &&
-    "message" in error &&
-    typeof (error as TrackerError).code === "string" &&
-    typeof (error as TrackerError).message === "string"
-  ) {
-    return error as TrackerError;
-  }
-
-  const errObj = error instanceof Error ? error : null;
-  const name = errObj?.name ?? "";
-  const ctorName = getErrorClassName(error);
-  const message = errObj?.message ?? String(error);
-
-  if (
-    (name === "MicrophoneError" || ctorName === "MicrophoneError") &&
-    "reason" in (errObj as object)
-  ) {
-    const reason = (errObj as { reason?: unknown }).reason;
-    if (reason === "denied") return createTrackedError("mic-denied", message);
-    if (reason === "insecure-context") {
-      return createTrackedError("insecure-context", message);
-    }
-    return createTrackedError("mic-unavailable", message);
-  }
-
-  if (name === "NotAllowedError" || name === "PermissionDeniedError") {
-    return createTrackedError("mic-denied", message);
-  }
-
-  if (name === "SecurityError") {
-    const code: TrackerErrorCode =
-      globalThis.isSecureContext === false ? "insecure-context" : "mic-denied";
-    return createTrackedError(code, message);
-  }
-
-  if (
-    name === "TilawaLoadError" ||
-    ctorName === "TilawaLoadError" ||
-    name === "ModelBudgetError" ||
-    ctorName === "ModelBudgetError" ||
-    name === "ModelIntegrityError" ||
-    ctorName === "ModelIntegrityError"
-  ) {
-    const isOffline =
-      typeof navigator !== "undefined" && navigator.onLine === false;
-    return createTrackedError(
-      isOffline ? "offline-model-missing" : "model-load-failed",
-      message,
-    );
-  }
-
-  return createTrackedError("inference-failed", message);
-}
-
-/**
- * Acquires AudioContext + getUserMedia synchronously inside the caller's tap
- * handler before any `await` (including dynamic `import("@tilawa/core/web")`),
- * preserving iOS Safari user-gesture activation on the very first download.
- */
-function acquirePreparedMicrophoneSync(
-  loadedModule: TilawaWebModule | null,
-): PreparedMicrophone {
-  if (loadedModule) {
-    return loadedModule.prepareMicrophone();
-  }
-
-  const nav = globalThis.navigator;
-  if (!nav?.mediaDevices?.getUserMedia) {
-    if (globalThis.isSecureContext === false) {
-      throw createTrackedError(
-        "insecure-context",
-        "Microphone capture requires a secure context (HTTPS or localhost).",
-      );
-    }
-    throw createTrackedError(
-      "mic-unavailable",
-      "Microphone capture API is unavailable in this environment.",
-    );
-  }
-
-  const AudioCtx = globalThis.AudioContext;
-  if (!AudioCtx) {
-    throw createTrackedError(
-      "mic-unavailable",
-      "AudioContext is unavailable in this environment.",
-    );
-  }
-
-  const context = new AudioCtx();
-  void context.resume().catch(() => {});
-  const stream = nav.mediaDevices.getUserMedia(MIC_CONSTRAINTS);
-  stream.catch(() => {});
-
-  let released = false;
-  return {
-    context,
-    stream,
-    release() {
-      if (released) return;
-      released = true;
-      void stream.then(
-        (s) => s.getTracks().forEach((t) => t.stop()),
-        () => {},
-      );
-      void context.close().catch(() => {});
-    },
-  };
-}
-
-function toRawPositionUpdate(event: PositionEvent): RawPositionUpdate {
-  const best = event.observed[0];
-  return {
-    state: event.state,
-    word: best ? best.word : null,
-    spanStart: best ? best.span.start : null,
-    per: best?.per,
-    cost: best?.cost,
-    hold: event.hold === "start",
-  };
-}
-
-function toRawCheckerUpdate(event: CheckerEvent): RawCheckerUpdate {
-  return {
-    id: event.id,
-    state: event.state,
-    errorClass: event.errorClass,
-    location: event.location,
-    expected: event.expected,
-    observed: event.observed,
-    confidence: event.confidence,
-  };
-}
-
 export type CreateTilawaAdapterOptions = {
   loadModule?: () => Promise<TilawaWebModule>;
   checkModelCached?: (tier?: ModelTierPreference) => Promise<boolean>;
+  useWorker?: boolean;
+  createWorker?: () => Worker;
+  assetBase?: string;
 };
 
 const defaultLoadModule = (): Promise<TilawaWebModule> =>
   import("@tilawa/core/web") as Promise<TilawaWebModule>;
 
+function defaultCreateWorker(): Worker {
+  return new Worker(new URL("./tilawa.worker.ts", import.meta.url), {
+    type: "module",
+  });
+}
+
 /**
  * Creates a lazy-loaded, provider-agnostic `RecitationTrackerEngine` backed by
- * `@tilawa/core/web`. No WASM or model bytes are imported or fetched until `start()`.
+ * `@tilawa/core/web`. Prefers a dedicated Web Worker so WASM inference and
+ * 8.2 MB reference indexing never block the main UI thread, falling back
+ * transparently to the main thread when Workers are unavailable or overridden.
  */
 export function createTilawaTrackerEngine(
   adapterOptions: CreateTilawaAdapterOptions = {},
@@ -224,12 +78,208 @@ export function createTilawaTrackerEngine(
   const loadModule = adapterOptions.loadModule ?? defaultLoadModule;
   const checkModelCached =
     adapterOptions.checkModelCached ?? isTilawaModelCached;
+  const canTryWorker =
+    adapterOptions.loadModule === undefined &&
+    adapterOptions.useWorker !== false &&
+    (adapterOptions.createWorker !== undefined ||
+      typeof Worker !== "undefined");
 
   let loadedModule: TilawaWebModule | null = null;
   let tilawaInstance: Tilawa | null = null;
-  let tilawaTier: ModelTierPreference | null = null;
+  let tilawaTier: ResolvedModelTier | null = null;
+  let mainThreadLoadPromise: Promise<Tilawa> | null = null;
+  let mainThreadLoadTier: ResolvedModelTier | null = null;
+  let mainProgressHandler: ((progress: TilawaLoadProgress) => void) | null =
+    null;
 
-  const dispose = async () => {
+  let workerInstance: Worker | null = null;
+  let workerBootFailed = false;
+  let nextReqId = 1;
+  let nextSessionId = 1;
+  let workerPrewarmPromise: Promise<void> | null = null;
+  let workerPrewarmTier: ResolvedModelTier | null = null;
+
+  const pendingWorkerReqs = new Map<
+    number,
+    { resolve: () => void; reject: (err: unknown) => void }
+  >();
+  let activeWorkerSession: {
+    sessionId: number;
+    callbacks: TrackerEngineCallbacks;
+    hasStartedListening: boolean;
+    onEndedCleanup?: () => void;
+  } | null = null;
+
+  const rejectAllPendingReqs = (err: unknown) => {
+    pendingWorkerReqs.forEach(({ reject }) => reject(err));
+    pendingWorkerReqs.clear();
+  };
+
+  const terminateWorker = () => {
+    if (workerInstance) {
+      workerInstance.onmessage = null;
+      workerInstance.onerror = null;
+      workerInstance.terminate();
+      workerInstance = null;
+    }
+    workerPrewarmPromise = null;
+    workerPrewarmTier = null;
+    activeWorkerSession = null;
+    rejectAllPendingReqs(
+      createTrackedError("inference-failed", "Recitation worker terminated."),
+    );
+  };
+
+  const getOrCreateWorker = (): Worker | null => {
+    if (!canTryWorker || workerBootFailed) return null;
+    if (workerInstance) return workerInstance;
+
+    try {
+      const factory = adapterOptions.createWorker ?? defaultCreateWorker;
+      const worker = factory();
+      worker.onmessage = (event: MessageEvent<TilawaWorkerResponse>) => {
+        const msg = event.data;
+        switch (msg.type) {
+          case "ok": {
+            const pending = pendingWorkerReqs.get(msg.reqId);
+            if (pending) {
+              pendingWorkerReqs.delete(msg.reqId);
+              pending.resolve();
+            }
+            return;
+          }
+          case "error": {
+            if (msg.reqId !== undefined) {
+              const pending = pendingWorkerReqs.get(msg.reqId);
+              if (pending) {
+                pendingWorkerReqs.delete(msg.reqId);
+                pending.reject(msg.error);
+                return;
+              }
+            }
+            if (
+              activeWorkerSession &&
+              (msg.sessionId === undefined ||
+                msg.sessionId === activeWorkerSession.sessionId)
+            ) {
+              activeWorkerSession.callbacks.onStatus?.("error");
+              activeWorkerSession.callbacks.onError(msg.error);
+            }
+            return;
+          }
+          case "progress": {
+            if (activeWorkerSession) {
+              activeWorkerSession.callbacks.onProgress?.(msg.progress);
+            }
+            return;
+          }
+          case "status": {
+            if (
+              activeWorkerSession &&
+              activeWorkerSession.sessionId === msg.sessionId
+            ) {
+              activeWorkerSession.callbacks.onStatus?.(msg.status);
+            }
+            return;
+          }
+          case "model-ready": {
+            if (activeWorkerSession) {
+              activeWorkerSession.callbacks.onModelReady?.(msg.info);
+            }
+            return;
+          }
+          case "position": {
+            if (
+              activeWorkerSession &&
+              activeWorkerSession.sessionId === msg.sessionId
+            ) {
+              activeWorkerSession.callbacks.onPosition(msg.update);
+            }
+            return;
+          }
+          case "checker": {
+            if (
+              activeWorkerSession &&
+              activeWorkerSession.sessionId === msg.sessionId
+            ) {
+              activeWorkerSession.callbacks.onChecker(msg.update);
+            }
+            return;
+          }
+          case "session-ended": {
+            if (
+              activeWorkerSession &&
+              activeWorkerSession.sessionId === msg.sessionId
+            ) {
+              const ended = activeWorkerSession;
+              activeWorkerSession = null;
+              ended.onEndedCleanup?.();
+              ended.callbacks.onSessionEnded?.();
+            }
+            return;
+          }
+        }
+      };
+      worker.onerror = (ev) => {
+        const message =
+          ev instanceof ErrorEvent && ev.message
+            ? ev.message
+            : "Recitation worker failed.";
+        const err = createTrackedError("inference-failed", message);
+        const session = activeWorkerSession;
+        const failedBeforeListening = !session?.hasStartedListening;
+        if (failedBeforeListening) {
+          workerBootFailed = true;
+        }
+        if (session && !failedBeforeListening) {
+          session.callbacks.onStatus?.("error");
+          session.callbacks.onError(err);
+        }
+        terminateWorker();
+      };
+      workerInstance = worker;
+      return worker;
+    } catch {
+      workerBootFailed = true;
+      return null;
+    }
+  };
+
+  const sendWorkerRequest = (
+    worker: Worker,
+    makeMessage: (reqId: number) => TilawaWorkerRequest,
+    signal?: AbortSignal,
+  ): Promise<void> => {
+    const reqId = nextReqId++;
+    return new Promise((resolve, reject) => {
+      if (signal?.aborted) {
+        reject(new DOMException("Aborted", "AbortError"));
+        return;
+      }
+
+      const onAbort = () => {
+        pendingWorkerReqs.delete(reqId);
+        reject(new DOMException("Aborted", "AbortError"));
+      };
+
+      signal?.addEventListener("abort", onAbort, { once: true });
+
+      pendingWorkerReqs.set(reqId, {
+        resolve: () => {
+          signal?.removeEventListener("abort", onAbort);
+          resolve();
+        },
+        reject: (err) => {
+          signal?.removeEventListener("abort", onAbort);
+          reject(err);
+        },
+      });
+
+      worker.postMessage(makeMessage(reqId));
+    });
+  };
+
+  const disposeMainThreadTilawa = async () => {
     const instance = tilawaInstance;
     tilawaInstance = null;
     tilawaTier = null;
@@ -238,74 +288,102 @@ export function createTilawaTrackerEngine(
     }
   };
 
-  const loadTilawaForSession = async (
-    tier: ModelTierPreference,
-    cached: boolean,
-    options: TrackerSessionOptions,
-    callbacks: TrackerEngineCallbacks,
+  const ensureMainThreadTilawa = async (
+    tier: ResolvedModelTier,
+    options?: {
+      signal?: AbortSignal;
+      onProgress?: (progress: TilawaLoadProgress) => void;
+    },
   ): Promise<Tilawa> => {
-    callbacks.onStatus?.(
-      cached || tilawaInstance ? "warming-up" : "downloading",
-    );
+    if (tilawaInstance && tilawaTier === tier) {
+      return tilawaInstance;
+    }
+
+    if (mainThreadLoadPromise && mainThreadLoadTier === tier) {
+      if (options?.onProgress) {
+        mainProgressHandler = options.onProgress;
+      }
+      return mainThreadLoadPromise;
+    }
+
+    if (mainThreadLoadPromise) {
+      await mainThreadLoadPromise.catch(() => {});
+    }
+
+    if (tilawaInstance && tilawaTier !== tier) {
+      await disposeMainThreadTilawa();
+    }
 
     if (!loadedModule) {
       loadedModule = await loadModule();
     }
 
-    if (tilawaInstance && tilawaTier !== tier) {
-      await dispose();
-    }
-
-    if (!tilawaInstance) {
-      tilawaInstance = await loadedModule.createTilawa({
+    mainProgressHandler = options?.onProgress ?? null;
+    mainThreadLoadTier = tier;
+    mainThreadLoadPromise = createTilawaWithFallback(
+      (opts) => loadedModule!.createTilawa(opts),
+      {
         tier,
-        signal: options.signal,
+        signal: options?.signal,
         onProgress: (progress: TilawaLoadProgress) => {
-          if (progress.stage === "warmup") {
-            callbacks.onStatus?.("warming-up");
-          }
-          callbacks.onProgress?.({
-            stage: progress.stage,
-            loaded: progress.loaded,
-            total: progress.total,
-            fraction: progress.fraction,
-            fromCache: progress.fromCache,
-          });
+          mainProgressHandler?.(progress);
         },
+      },
+      adapterOptions.assetBase,
+    )
+      .then((instance) => {
+        tilawaInstance = instance;
+        tilawaTier = tier;
+        return instance;
+      })
+      .finally(() => {
+        mainThreadLoadPromise = null;
+        mainThreadLoadTier = null;
+        mainProgressHandler = null;
       });
-      tilawaTier = tier;
-    }
 
-    return tilawaInstance;
+    return mainThreadLoadPromise;
   };
 
-  const start = async (
+  const loadTilawaForSession = async (
+    tier: ResolvedModelTier,
+    cached: boolean,
+    options: TrackerSessionOptions,
+    callbacks: TrackerEngineCallbacks,
+  ): Promise<Tilawa> => {
+    callbacks.onStatus?.(
+      cached || (tilawaInstance && tilawaTier === tier)
+        ? "warming-up"
+        : "downloading",
+    );
+
+    return ensureMainThreadTilawa(tier, {
+      signal: options.signal,
+      onProgress: (progress: TilawaLoadProgress) => {
+        if (progress.stage === "warmup") {
+          callbacks.onStatus?.("warming-up");
+        }
+        callbacks.onProgress?.({
+          stage: progress.stage,
+          loaded: progress.loaded,
+          total: progress.total,
+          fraction: progress.fraction,
+          fromCache: progress.fromCache,
+        });
+      },
+    });
+  };
+
+  const startMainThreadWithPrepared = async (
+    tier: ResolvedModelTier,
+    cached: boolean,
+    initialPrepared: PreparedMicrophone,
     options: TrackerSessionOptions,
     callbacks: TrackerEngineCallbacks,
   ): Promise<TrackerSessionHandle> => {
-    if (options.signal?.aborted) {
-      throw new DOMException("Aborted", "AbortError");
-    }
-
-    const tier: ModelTierPreference = options.tier ?? "auto";
-    let prepared: PreparedMicrophone | null = null;
+    let prepared: PreparedMicrophone | null = initialPrepared;
 
     try {
-      prepared = acquirePreparedMicrophoneSync(loadedModule);
-
-      const cached = await checkModelCached(tier);
-      if (
-        !cached &&
-        !tilawaInstance &&
-        typeof navigator !== "undefined" &&
-        navigator.onLine === false
-      ) {
-        throw createTrackedError(
-          "offline-model-missing",
-          "Cannot download the speech model while offline.",
-        );
-      }
-
       if (options.signal?.aborted) {
         throw new DOMException("Aborted", "AbortError");
       }
@@ -426,5 +504,254 @@ export function createTilawaTrackerEngine(
     }
   };
 
-  return { start, dispose };
+  const prewarm = async (tierPref: ModelTierPreference = "auto") => {
+    const tier = resolveConcreteModelTier(tierPref);
+    const worker = getOrCreateWorker();
+    if (worker) {
+      if (workerPrewarmPromise && workerPrewarmTier === tier) {
+        return workerPrewarmPromise;
+      }
+      workerPrewarmTier = tier;
+      workerPrewarmPromise = sendWorkerRequest(worker, (reqId) => ({
+        type: "prewarm",
+        reqId,
+        tier,
+      }))
+        .catch(async (err) => {
+          // If the worker failed to initialize, fall back cleanly to main-thread prewarm.
+          if (workerBootFailed) {
+            await ensureMainThreadTilawa(tier);
+            return;
+          }
+          throw err;
+        })
+        .finally(() => {
+          workerPrewarmPromise = null;
+          workerPrewarmTier = null;
+        });
+      return workerPrewarmPromise;
+    }
+
+    await ensureMainThreadTilawa(tier);
+  };
+
+  const start = async (
+    options: TrackerSessionOptions,
+    callbacks: TrackerEngineCallbacks,
+  ): Promise<TrackerSessionHandle> => {
+    if (options.signal?.aborted) {
+      throw new DOMException("Aborted", "AbortError");
+    }
+
+    const tier = resolveConcreteModelTier(options.tier ?? "auto");
+    let prepared: PreparedMicrophone | null = null;
+
+    try {
+      prepared = acquirePreparedMicrophoneSync(
+        loadedModule ? () => loadedModule!.prepareMicrophone() : undefined,
+      );
+
+      const cached = await checkModelCached(tier);
+      if (
+        !cached &&
+        !tilawaInstance &&
+        typeof navigator !== "undefined" &&
+        navigator.onLine === false
+      ) {
+        throw createTrackedError(
+          "offline-model-missing",
+          "Cannot download the speech model while offline.",
+        );
+      }
+
+      if (options.signal?.aborted) {
+        throw new DOMException("Aborted", "AbortError");
+      }
+
+      const worker = getOrCreateWorker();
+      if (!worker) {
+        const handoff = prepared;
+        prepared = null;
+        return startMainThreadWithPrepared(
+          tier,
+          cached,
+          handoff,
+          options,
+          callbacks,
+        );
+      }
+
+      const sessionId = nextSessionId++;
+      activeWorkerSession = {
+        sessionId,
+        callbacks,
+        hasStartedListening: false,
+      };
+      callbacks.onStatus?.(cached ? "warming-up" : "downloading");
+
+      try {
+        await sendWorkerRequest(
+          worker,
+          (reqId) => ({
+            type: "start",
+            reqId,
+            sessionId,
+            tier,
+            mode: options.mode ?? "free",
+            passage: options.passage,
+          }),
+          options.signal,
+        );
+      } catch (workerErr) {
+        if (isAbortError(workerErr)) {
+          if (workerInstance) {
+            workerInstance.postMessage({ type: "abort-load" });
+            void sendWorkerRequest(workerInstance, (reqId) => ({
+              type: "stop",
+              reqId,
+              sessionId,
+            })).catch(() => {});
+          }
+          if (activeWorkerSession?.sessionId === sessionId) {
+            activeWorkerSession = null;
+          }
+          throw workerErr;
+        }
+        if (workerBootFailed) {
+          const handoff = prepared;
+          prepared = null;
+          return startMainThreadWithPrepared(
+            tier,
+            cached,
+            handoff,
+            options,
+            callbacks,
+          );
+        }
+        if (activeWorkerSession?.sessionId === sessionId) {
+          activeWorkerSession = null;
+        }
+        throw workerErr;
+      }
+
+      if (options.signal?.aborted) {
+        if (workerInstance) {
+          void sendWorkerRequest(workerInstance, (reqId) => ({
+            type: "stop",
+            reqId,
+            sessionId,
+          })).catch(() => {});
+        }
+        if (activeWorkerSession?.sessionId === sessionId) {
+          activeWorkerSession = null;
+        }
+        throw new DOMException("Aborted", "AbortError");
+      }
+
+      let stopped = false;
+      const handoffMic = prepared;
+      prepared = null;
+
+      let capture: BatchedMicCapture;
+      try {
+        capture = await startBatchedMicCapture({
+          prepared: handoffMic,
+          onLevel: options.onLevel,
+          onChunk: (samples, sampleRate) => {
+            if (stopped || !workerInstance) return;
+            workerInstance.postMessage(
+              { type: "audio", sessionId, samples, sampleRate },
+              [samples.buffer],
+            );
+          },
+        });
+      } catch (captureErr) {
+        if (workerInstance) {
+          void sendWorkerRequest(workerInstance, (reqId) => ({
+            type: "stop",
+            reqId,
+            sessionId,
+          })).catch(() => {});
+        }
+        if (activeWorkerSession?.sessionId === sessionId) {
+          activeWorkerSession = null;
+        }
+        throw captureErr;
+      }
+
+      if (activeWorkerSession?.sessionId === sessionId) {
+        activeWorkerSession.hasStartedListening = true;
+        activeWorkerSession.onEndedCleanup = () => {
+          stopped = true;
+          void capture.stop().catch(() => {});
+        };
+      }
+
+      callbacks.onStatus?.("listening");
+
+      const stop = async () => {
+        if (stopped) return;
+        stopped = true;
+        try {
+          await capture.stop();
+        } finally {
+          if (activeWorkerSession?.sessionId === sessionId) {
+            activeWorkerSession = null;
+          }
+          if (workerInstance) {
+            await sendWorkerRequest(workerInstance, (reqId) => ({
+              type: "stop",
+              reqId,
+              sessionId,
+            })).catch(() => {});
+          }
+        }
+      };
+
+      const disposeHandle = () => {
+        if (stopped) return;
+        stopped = true;
+        if (activeWorkerSession?.sessionId === sessionId) {
+          activeWorkerSession = null;
+        }
+        void capture
+          .stop()
+          .catch(() => {})
+          .finally(() => {
+            if (workerInstance) {
+              void sendWorkerRequest(workerInstance, (reqId) => ({
+                type: "stop",
+                reqId,
+                sessionId,
+              })).catch(() => {});
+            }
+          });
+      };
+
+      return { stop, dispose: disposeHandle };
+    } catch (err) {
+      prepared?.release();
+      if (isAbortError(err)) {
+        throw err;
+      }
+      const mapped = mapUnknownError(err);
+      callbacks.onStatus?.("error");
+      callbacks.onError(mapped);
+      throw mapped;
+    }
+  };
+
+  const dispose = async () => {
+    if (workerInstance) {
+      const w = workerInstance;
+      await sendWorkerRequest(w, (reqId) => ({
+        type: "dispose",
+        reqId,
+      })).catch(() => {});
+      terminateWorker();
+    }
+    await disposeMainThreadTilawa();
+  };
+
+  return { start, prewarm, dispose };
 }

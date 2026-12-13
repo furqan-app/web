@@ -740,4 +740,56 @@ describe("createMemorizationDomController", () => {
     expect(w12_1.classes.contains(MEMORIZATION_HINTED_CLASS)).toBe(true);
     controller.dispose();
   });
+
+  it("uses targeted location queries for small same-ayah reveals instead of full-document scans", () => {
+    const w1 = createFakeElement("2:2:1");
+    const w2 = createFakeElement("2:2:2");
+    const unrelated = createFakeElement("2:5:1");
+    const elements = [w1, w2, unrelated];
+    const queryCalls: string[] = [];
+    const attrs = new Map<string, string>();
+    const root: MemorizationDomRoot = {
+      setAttribute: (name, value) => attrs.set(name, value),
+      removeAttribute: (name) => attrs.delete(name),
+      getAttribute: (name) => attrs.get(name) ?? null,
+      querySelectorAll: (selector) => {
+        queryCalls.push(selector);
+        return queryElements(elements, selector);
+      },
+    };
+    const controller = createMemorizationDomController({
+      root,
+      observeTarget: null,
+    });
+    controller.activate();
+    queryCalls.length = 0;
+
+    controller.applyEvent({
+      type: "reveal",
+      location: "2:2:1",
+      ref: { surah: 2, ayah: 2, word: 1 },
+      spanStart: "2:2:1",
+      verseKey: "2:2",
+    });
+    expect(queryCalls).toEqual(['.fq-qword[data-fq-word="2:2:1"]']);
+
+    queryCalls.length = 0;
+    controller.applyEvent({
+      type: "reveal",
+      location: "2:2:2",
+      ref: { surah: 2, ayah: 2, word: 2 },
+      spanStart: "2:2:1",
+      verseKey: "2:2",
+    });
+    expect(queryCalls).toEqual([
+      '.fq-qword[data-fq-word="2:2:1"]',
+      '.fq-qword[data-fq-word="2:2:2"]',
+    ]);
+    expect(w1.classes.contains(MEMORIZATION_REVEALED_CLASS)).toBe(true);
+    expect(w1.classes.contains(MEMORIZATION_CURRENT_CLASS)).toBe(false);
+    expect(w2.classes.contains(MEMORIZATION_REVEALED_CLASS)).toBe(true);
+    expect(w2.classes.contains(MEMORIZATION_CURRENT_CLASS)).toBe(true);
+    expect(unrelated.classes.contains(MEMORIZATION_REVEALED_CLASS)).toBe(false);
+    controller.dispose();
+  });
 });

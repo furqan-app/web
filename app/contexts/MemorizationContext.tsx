@@ -23,24 +23,39 @@ import {
 import {
   compareWordRef,
   createMemorizationDomController,
+  DEFAULT_MEMORIZATION_SCOPE,
   DEFAULT_MEMORIZATION_STRICTNESS,
+  DEFAULT_MODEL_TIER,
   formatWordLocation,
+  isAppleMobileDevice,
+  isMemorizationScope,
   isMemorizationStrictness,
+  isModelTierPreference,
+  isTilawaModelCached,
+  isTilawaOrtRuntimeCached,
   MEMORIZATION_STRICTNESS_ORDER,
   MEMORIZATION_WORD_LOCATION_ATTR,
   MEMORIZATION_WORD_SELECTOR,
   parseWordLocation,
   playMemorizationCue,
   primeMemorizationCueAudio,
+  resolveConcreteModelTier,
   type ActivePageWordBounds,
   type EngineStatus,
   type MemorizationDomController,
+  type MemorizationScope,
   type MemorizationStrictness,
+  type ModelTierPreference,
+  type ResolvedModelTier,
   type WordRef,
 } from "@/app/lib/recitation-tracker";
 
 export const MEMORIZATION_STRICTNESS_STORAGE_KEY =
   "furqan:memorization-strictness";
+export const MEMORIZATION_SCOPE_STORAGE_KEY = "furqan:memorization-scope";
+export const MEMORIZATION_MODEL_TIER_STORAGE_KEY =
+  "furqan:memorization-model-tier";
+const BACKGROUND_PREWARM_DELAY_MS = 2500;
 
 type DomElementLike = {
   getAttribute(name: string): string | null;
@@ -220,6 +235,7 @@ export type MemorizationContextValue = Pick<
   | "trackerState"
   | "downloadProgress"
   | "trackedPage"
+  | "prefetchPage"
   | "blockedError"
   | "error"
   | "isModelCached"
@@ -234,6 +250,11 @@ export type MemorizationContextValue = Pick<
   strictness: MemorizationStrictness;
   setStrictness: (level: MemorizationStrictness) => void;
   cycleStrictness: () => void;
+  scope: MemorizationScope;
+  setScope: (scope: MemorizationScope) => void;
+  modelTier: ModelTierPreference;
+  resolvedModelTier: ResolvedModelTier;
+  setModelTier: (tier: ModelTierPreference) => void;
   requestStart: () => void;
   confirmDownloadAndStart: () => void;
   dismissError: () => void;
@@ -256,6 +277,12 @@ export function MemorizationProvider({ children }: { children: ReactNode }) {
   const [strictness, setStrictnessState] = useState<MemorizationStrictness>(
     DEFAULT_MEMORIZATION_STRICTNESS,
   );
+  const [scope, setScopeState] = useState<MemorizationScope>(
+    DEFAULT_MEMORIZATION_SCOPE,
+  );
+  const [modelTier, setModelTierState] = useState<ModelTierPreference>(
+    DEFAULT_MODEL_TIER,
+  );
 
   useEffect(() => {
     try {
@@ -264,6 +291,18 @@ export function MemorizationProvider({ children }: { children: ReactNode }) {
       );
       if (isMemorizationStrictness(saved)) {
         setStrictnessState(saved);
+      }
+      const savedScope = window.localStorage.getItem(
+        MEMORIZATION_SCOPE_STORAGE_KEY,
+      );
+      if (isMemorizationScope(savedScope)) {
+        setScopeState(savedScope);
+      }
+      const savedTier = window.localStorage.getItem(
+        MEMORIZATION_MODEL_TIER_STORAGE_KEY,
+      );
+      if (isModelTierPreference(savedTier)) {
+        setModelTierState(savedTier);
       }
     } catch {
       // Ignore storage access errors in restricted browsing contexts.
@@ -278,6 +317,29 @@ export function MemorizationProvider({ children }: { children: ReactNode }) {
       // Ignore storage write errors in restricted browsing contexts.
     }
   }, []);
+
+  const setScope = useCallback((nextScope: MemorizationScope) => {
+    setScopeState(nextScope);
+    try {
+      window.localStorage.setItem(MEMORIZATION_SCOPE_STORAGE_KEY, nextScope);
+    } catch {
+      // Ignore storage write errors in restricted browsing contexts.
+    }
+  }, []);
+
+  const setModelTier = useCallback((tier: ModelTierPreference) => {
+    setModelTierState(tier);
+    try {
+      window.localStorage.setItem(MEMORIZATION_MODEL_TIER_STORAGE_KEY, tier);
+    } catch {
+      // Ignore storage write errors in restricted browsing contexts.
+    }
+  }, []);
+
+  const resolvedModelTier = useMemo(
+    () => resolveConcreteModelTier(modelTier),
+    [modelTier],
+  );
 
   const cycleStrictness = useCallback(() => {
     setStrictnessState((prev) => {
@@ -300,19 +362,23 @@ export function MemorizationProvider({ children }: { children: ReactNode }) {
     trackerState,
     downloadProgress,
     trackedPage,
+    prefetchPage,
     blockedError,
     error,
     isModelCached,
     start,
+    prewarm,
     stop,
     cancelDownload,
     revealHint: triggerTrackerHint,
     clearCache,
     subscribe,
   } = useRecitationTracker({
+    defaultTier: modelTier,
     hasWord,
     getActiveWordBounds,
-    confirmWordBeforeReveal: true,
+    revealStrategy: "quality-gated",
+    pendingRevealFlushMs: 450,
     strictness,
   });
   const isOnReaderRoute = useIsReaderRoute();
@@ -387,12 +453,85 @@ export function MemorizationProvider({ children }: { children: ReactNode }) {
     }
   }, [isOnReaderRoute, status, stop]);
 
+  // Idle background pre-warming strictly on reader routes and strictly when
+  // both model + ORT runtime are already cached (ADR 0049 / ADR 0080).
+  useEffect(() => {
+    if (!isOnReaderRoute || !isModelCached || status !== "idle") {
+      return;
+    }
+    const concreteTier = resolveConcreteModelTier(modelTier);
+    if (concreteTier === "full" && isAppleMobileDevice()) {
+      return;
+    }
+
+    let cancelled = false;
+    let idleHandle: number | null = null;
+
+    const runPrewarm = async () => {
+      if (cancelled) return;
+      const modelReady = await isTilawaModelCached(concreteTier);
+      if (!modelReady || cancelled) return;
+      if (
+        typeof navigator !== "undefined" &&
+        navigator.serviceWorker?.controller
+      ) {
+        const ortReady = await isTilawaOrtRuntimeCached();
+        if (!ortReady || cancelled) return;
+      }
+      await prewarm(modelTier);
+    };
+
+    const timer = setTimeout(() => {
+      if (cancelled) return;
+      if (typeof window !== "undefined" && "requestIdleCallback" in window) {
+        idleHandle = window.requestIdleCallback(() => {
+          void runPrewarm();
+        });
+      } else {
+        void runPrewarm();
+      }
+    }, BACKGROUND_PREWARM_DELAY_MS);
+
+    return () => {
+      cancelled = true;
+      clearTimeout(timer);
+      if (
+        idleHandle !== null &&
+        typeof window !== "undefined" &&
+        "cancelIdleCallback" in window
+      ) {
+        window.cancelIdleCallback(idleHandle);
+      }
+    };
+  }, [isModelCached, isOnReaderRoute, modelTier, prewarm, status]);
+
   useEffect(() => {
     return () => {
       domControllerRef.current?.dispose();
       domControllerRef.current = null;
     };
   }, []);
+
+  const buildStartOptions = useCallback(() => {
+    if (scope === "page") {
+      const bounds = getActivePanelWordBounds();
+      if (bounds && bounds.first.surah === bounds.last.surah) {
+        return {
+          tier: modelTier,
+          mode: "passage" as const,
+          passage: {
+            surah: bounds.first.surah,
+            fromAyah: bounds.first.ayah,
+            toAyah: bounds.last.ayah,
+          },
+        };
+      }
+    }
+    return {
+      tier: modelTier,
+      mode: "free" as const,
+    };
+  }, [modelTier, scope]);
 
   const requestStart = useCallback(() => {
     if (status === "downloading" || status === "warming-up") {
@@ -402,18 +541,18 @@ export function MemorizationProvider({ children }: { children: ReactNode }) {
       // Called synchronously inside the click handler so iOS Safari
       // prepareMicrophone() + Web Audio resume stay inside the user tap gesture.
       primeMemorizationCueAudio();
-      void start();
+      void start(buildStartOptions());
       return;
     }
     setConsentOpen(true);
-  }, [isModelCached, start, status]);
+  }, [buildStartOptions, isModelCached, start, status]);
 
   const confirmDownloadAndStart = useCallback(() => {
     setConsentOpen(false);
     // Called synchronously inside the confirm tap gesture (ADR 0080).
     primeMemorizationCueAudio();
-    void start();
-  }, [start]);
+    void start(buildStartOptions());
+  }, [buildStartOptions, start]);
 
   const dismissError = useCallback(() => {
     void stop();
@@ -441,6 +580,7 @@ export function MemorizationProvider({ children }: { children: ReactNode }) {
       trackerState,
       downloadProgress,
       trackedPage,
+      prefetchPage,
       blockedError,
       error,
       isModelCached,
@@ -454,6 +594,11 @@ export function MemorizationProvider({ children }: { children: ReactNode }) {
       strictness,
       setStrictness,
       cycleStrictness,
+      scope,
+      setScope,
+      modelTier,
+      resolvedModelTier,
+      setModelTier,
       requestStart,
       confirmDownloadAndStart,
       dismissError,
@@ -464,6 +609,7 @@ export function MemorizationProvider({ children }: { children: ReactNode }) {
       trackerState,
       downloadProgress,
       trackedPage,
+      prefetchPage,
       blockedError,
       error,
       isModelCached,
@@ -476,6 +622,11 @@ export function MemorizationProvider({ children }: { children: ReactNode }) {
       strictness,
       setStrictness,
       cycleStrictness,
+      scope,
+      setScope,
+      modelTier,
+      resolvedModelTier,
+      setModelTier,
       requestStart,
       confirmDownloadAndStart,
       dismissError,

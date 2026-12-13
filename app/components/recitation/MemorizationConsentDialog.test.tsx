@@ -11,11 +11,25 @@ declare global {
 
 const mockSetConsentOpen = vi.fn();
 const mockConfirmDownloadAndStart = vi.fn();
+const mockSetModelTier = vi.fn();
 
 let mockMemorizationState: MemorizationContextValue;
 
 vi.mock("@/app/contexts/MemorizationContext", () => ({
   useMemorization: () => mockMemorizationState,
+}));
+
+vi.mock("next-intl", () => ({
+  useLocale: () => "en",
+  useTranslations: () => (key: string, values?: Record<string, unknown>) => {
+    if (key === "consentDescriptionSize") {
+      return `A one-time on-device voice model (~${values?.size} MB) will be downloaded.`;
+    }
+    if (key === "consentTierSizeMb") {
+      return `~${values?.size} MB`;
+    }
+    return key;
+  },
 }));
 
 vi.mock("@/app/hooks/use-close-on-back-gesture", () => ({
@@ -54,6 +68,7 @@ function setState(overrides: Partial<MemorizationContextValue> = {}) {
     trackerState: null,
     downloadProgress: null,
     trackedPage: null,
+    prefetchPage: null,
     blockedError: null,
     error: null,
     isModelCached: false,
@@ -64,6 +79,11 @@ function setState(overrides: Partial<MemorizationContextValue> = {}) {
     strictness: "easy",
     setStrictness: vi.fn(),
     cycleStrictness: vi.fn(),
+    scope: "free",
+    setScope: vi.fn(),
+    modelTier: "auto",
+    resolvedModelTier: "lite",
+    setModelTier: mockSetModelTier,
     requestStart: vi.fn(),
     confirmDownloadAndStart: mockConfirmDownloadAndStart,
     dismissError: vi.fn(),
@@ -121,15 +141,47 @@ describe("MemorizationConsentDialog", () => {
     act(() => {
       renderer.update(<MemorizationConsentDialog />);
     });
-    const buttons = renderer.root.findAllByType("button");
-    const cancelBtn = buttons.find(
-      (b) => b.props["data-testid"] !== "memorization-consent-confirm",
-    );
+    const cancelBtn = renderer.root.findByProps({
+      "data-testid": "memorization-consent-cancel",
+    });
     expect(cancelBtn).toBeDefined();
     act(() => {
       cancelBtn!.props.onClick();
     });
     expect(mockSetConsentOpen).toHaveBeenCalledWith(false);
+
+    act(() => {
+      renderer.unmount();
+    });
+  });
+
+  it("shows 68 MB in consent description when resolvedModelTier is full and lets user switch tiers at download time", () => {
+    setState({ resolvedModelTier: "full", modelTier: "full" });
+    let renderer!: ReactTestRenderer;
+    act(() => {
+      renderer = create(<MemorizationConsentDialog />);
+    });
+    expect(JSON.stringify(renderer.toJSON())).toContain("~68 MB");
+    expect(JSON.stringify(renderer.toJSON())).toContain("~25 MB");
+
+    const liteBtn = renderer.root.findByProps({
+      "data-testid": "memorization-consent-tier-lite",
+    });
+    const fullBtn = renderer.root.findByProps({
+      "data-testid": "memorization-consent-tier-full",
+    });
+    expect(liteBtn.props["aria-pressed"]).toBe(false);
+    expect(fullBtn.props["aria-pressed"]).toBe(true);
+
+    act(() => {
+      liteBtn.props.onClick();
+    });
+    expect(mockSetModelTier).toHaveBeenCalledWith("lite");
+
+    act(() => {
+      fullBtn.props.onClick();
+    });
+    expect(mockSetModelTier).toHaveBeenCalledWith("full");
 
     act(() => {
       renderer.unmount();

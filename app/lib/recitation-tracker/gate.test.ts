@@ -1700,4 +1700,284 @@ describe("RevealGate", () => {
     ]);
     expect(gate.getSnapshot().blockedError).toBeNull();
   });
+
+  it("under quality-gated strategy, reveals clean words immediately while holding high-PER, high-cost, and rising-cost words", () => {
+    const gate = new RevealGate({
+      revealStrategy: "quality-gated",
+      strictness: "medium",
+    });
+
+    // Clean word -> reveals immediately with zero staging.
+    const e1 = gate.handlePosition({
+      state: "locked",
+      word: { surah: 2, ayah: 2, word: 1 },
+      spanStart: { surah: 2, ayah: 2, word: 1 },
+      per: 0,
+      cost: 0.1,
+    });
+    expect(e1).toHaveLength(1);
+    expect(e1[0]).toMatchObject({ type: "reveal", location: "2:2:1" });
+    expect(gate.hasPendingReveal()).toBe(false);
+
+    // High cost (> 0.26 for medium) -> held in pendingReveal instead of immediate reveal.
+    const e2 = gate.handlePosition({
+      state: "locked",
+      word: { surah: 2, ayah: 2, word: 2 },
+      spanStart: { surah: 2, ayah: 2, word: 1 },
+      per: 0,
+      cost: 0.3,
+    });
+    expect(e2).toEqual([]);
+    expect(gate.hasPendingReveal()).toBe(true);
+
+    // Next clean word -> flushes staged word 2 AND reveals word 3 immediately.
+    const e3 = gate.handlePosition({
+      state: "locked",
+      word: { surah: 2, ayah: 2, word: 3 },
+      spanStart: { surah: 2, ayah: 2, word: 1 },
+      per: 0,
+      cost: 0.12,
+    });
+    expect(e3.map((e) => (e.type === "reveal" ? e.location : e.type))).toEqual([
+      "2:2:2",
+      "2:2:3",
+    ]);
+    expect(gate.hasPendingReveal()).toBe(false);
+
+    // Rising-edge cost delta (>= 0.05) -> held until flushPendingReveal().
+    const e4 = gate.handlePosition({
+      state: "locked",
+      word: { surah: 2, ayah: 2, word: 4 },
+      spanStart: { surah: 2, ayah: 2, word: 1 },
+      per: 0,
+      cost: 0.19,
+    });
+    expect(e4).toEqual([]);
+    expect(gate.hasPendingReveal()).toBe(true);
+
+    const flushed = gate.flushPendingReveal();
+    expect(flushed).toHaveLength(1);
+    expect(flushed[0]).toMatchObject({ type: "reveal", location: "2:2:4" });
+
+    // High PER (> 0.25) -> held even when cost is low.
+    const e5 = gate.handlePosition({
+      state: "locked",
+      word: { surah: 2, ayah: 2, word: 5 },
+      spanStart: { surah: 2, ayah: 2, word: 1 },
+      per: 0.31,
+      cost: 0.1,
+    });
+    expect(e5).toEqual([]);
+    expect(gate.hasPendingReveal()).toBe(true);
+  });
+
+  it("keeps a red word mistake marked when continuing forward without rewinding or during repeated-clause jumps (4:79), and resolves only after a genuine local rewind", () => {
+    const gate = new RevealGate({
+      strictness: "medium",
+      revealStrategy: "quality-gated",
+    });
+
+    // Recite 4:79:1..5 ("ما أصابك من حسنة فمن")
+    gate.handlePosition({
+      state: "locked",
+      word: { surah: 4, ayah: 79, word: 5 },
+      spanStart: { surah: 4, ayah: 79, word: 1 },
+      per: 0,
+      cost: 0.1,
+    });
+
+    // Checker confirms wrong_word on 4:79:6 ("الله") while cursor is still at 4:79:5.
+    const errEvents = gate.handleChecker({
+      id: "chk-4-79-6",
+      state: "confirmed",
+      errorClass: "wrong_word",
+      location: { surah: 4, ayah: 79, word: 6 },
+      confidence: 0.85,
+    });
+    expect(errEvents).toMatchObject([
+      { type: "error", mistake: { location: "4:79:6" } },
+    ]);
+
+    // Continuing straight to 4:79:7 ("وما") without rewinding must NOT clear 4:79:6.
+    const forwardEvents = gate.handlePosition({
+      state: "locked",
+      word: { surah: 4, ayah: 79, word: 7 },
+      spanStart: { surah: 4, ayah: 79, word: 1 },
+      per: 0,
+      cost: 0.12,
+    });
+    expect(forwardEvents.some((e) => e.type === "resolve")).toBe(false);
+    expect(forwardEvents).toMatchObject([
+      { type: "reveal", location: "4:79:7" },
+    ]);
+
+    // A repeated-clause flicker back to 4:79:2 ("أصابك") then jumping to 4:79:8 ("أصابك")
+    // is NOT a local pass over 4:79:6 and must NOT clear 4:79:6.
+    gate.handlePosition({
+      state: "locked",
+      word: { surah: 4, ayah: 79, word: 2 },
+      spanStart: { surah: 4, ayah: 79, word: 1 },
+      per: 0,
+      cost: 0.11,
+    });
+    const jumpEvents = gate.handlePosition({
+      state: "locked",
+      word: { surah: 4, ayah: 79, word: 8 },
+      spanStart: { surah: 4, ayah: 79, word: 1 },
+      per: 0,
+      cost: 0.11,
+    });
+    expect(jumpEvents.some((e) => e.type === "resolve")).toBe(false);
+
+    // Advancing 6 words ahead to 4:79:12 and briefly matching 4:79:6 from a
+    // swapped repeated phrase ("فمن الله" in clause 2) must NOT clear 4:79:6.
+    gate.handlePosition({
+      state: "locked",
+      word: { surah: 4, ayah: 79, word: 12 },
+      spanStart: { surah: 4, ayah: 79, word: 1 },
+      per: 0.04,
+      cost: 0,
+    });
+    const swappedJumpEvents = gate.handlePosition({
+      state: "locked",
+      word: { surah: 4, ayah: 79, word: 6 },
+      spanStart: { surah: 4, ayah: 79, word: 5 },
+      per: 0,
+      cost: 0.125,
+    });
+    expect(swappedJumpEvents.some((e) => e.type === "resolve")).toBe(false);
+
+    // Genuinely rewinding to 4:79:5 ("فمن") and then cleanly reciting 4:79:6 ("الله") resolves it.
+    gate.handlePosition({
+      state: "locked",
+      word: { surah: 4, ayah: 79, word: 5 },
+      spanStart: { surah: 4, ayah: 79, word: 5 },
+      per: 0,
+      cost: 0.1,
+    });
+    const retryEvents = gate.handlePosition({
+      state: "locked",
+      word: { surah: 4, ayah: 79, word: 6 },
+      spanStart: { surah: 4, ayah: 79, word: 5 },
+      per: 0,
+      cost: 0.1,
+    });
+    expect(retryEvents).toMatchObject([
+      { type: "resolve", id: "chk-4-79-6", location: "4:79:6", reason: "retry" },
+      { type: "cursor", location: "4:79:6" },
+    ]);
+  });
+
+  it("flags sharp acoustic jumps from a clean baseline on strict (4:78:11->12 cost 0 -> 0.219) on the preceding word without flagging decaying tails", () => {
+    const gate = new RevealGate({
+      strictness: "strict",
+      revealStrategy: "quality-gated",
+    });
+
+    gate.handlePosition({
+      state: "locked",
+      word: { surah: 4, ayah: 78, word: 11 },
+      spanStart: { surah: 4, ayah: 78, word: 1 },
+      per: 0.032,
+      cost: 0,
+    });
+
+    // Sharp jump (0 -> 0.219, delta >= 0.16, cost >= 0.20) when landing on
+    // 4:78:12 ("حسنة") attributes the mistake to 4:78:11 ("تصبهم").
+    const spikeEvents = gate.handlePosition({
+      state: "locked",
+      word: { surah: 4, ayah: 78, word: 12 },
+      spanStart: { surah: 4, ayah: 78, word: 1 },
+      per: 0.07,
+      cost: 0.219,
+    });
+    expect(spikeEvents).toMatchObject([
+      { type: "reveal", location: "4:78:12" },
+      { type: "error", mistake: { location: "4:78:11", errorClass: "wrong_word" } },
+    ]);
+
+    // Decaying tail on 4:78:13 (0.188 < 0.219) must NOT trigger a second error.
+    const tailEvents = gate.handlePosition({
+      state: "locked",
+      word: { surah: 4, ayah: 78, word: 13 },
+      spanStart: { surah: 4, ayah: 78, word: 1 },
+      per: 0.063,
+      cost: 0.188,
+    });
+    expect(tailEvents.some((e) => e.type === "error")).toBe(false);
+
+    // Across an ayah boundary (4:79:18 "شهيدا" -> 4:80:1 "من"), a sharp spike
+    // on 4:80:1 attributes to 4:79:18 (or skips if 4:79:18 is already marked),
+    // never falsely marking 4:80:1 red.
+    gate.handlePosition({
+      state: "locked",
+      word: { surah: 4, ayah: 79, word: 18 },
+      spanStart: { surah: 4, ayah: 78, word: 1 },
+      per: 0.05,
+      cost: 0,
+    });
+    const boundarySpike = gate.handlePosition({
+      state: "locked",
+      word: { surah: 4, ayah: 80, word: 1 },
+      spanStart: { surah: 4, ayah: 78, word: 1 },
+      per: 0.08,
+      cost: 0.22,
+    });
+    expect(boundarySpike).toMatchObject([
+      { type: "reveal", location: "4:80:1" },
+      { type: "error", mistake: { location: "4:79:18", errorClass: "wrong_word" } },
+    ]);
+  });
+
+  it("allows forward recovery onto an omitted_word and ignores duplicate-frame flickers when tracking rewinds", () => {
+    const gate = new RevealGate({ strictness: "medium" });
+
+    gate.handlePosition({
+      state: "locked",
+      word: { surah: 4, ayah: 79, word: 5 },
+      spanStart: { surah: 4, ayah: 79, word: 1 },
+      cost: 0.1,
+    });
+    gate.handleChecker({
+      id: "omit-4-79-6",
+      state: "confirmed",
+      errorClass: "omitted_word",
+      location: { surah: 4, ayah: 79, word: 6 },
+      confidence: 0.85,
+    });
+
+    // Forward arrival onto the omitted word cleanly clears it.
+    const omittedFix = gate.handlePosition({
+      state: "locked",
+      word: { surah: 4, ayah: 79, word: 6 },
+      spanStart: { surah: 4, ayah: 79, word: 5 },
+      cost: 0.1,
+    });
+    expect(omittedFix).toMatchObject([
+      { type: "resolve", id: "omit-4-79-6", location: "4:79:6", reason: "retry" },
+      { type: "cursor", location: "4:79:6" },
+    ]);
+
+    // Duplicate frame at 4:79:6 while 4:79:7 is marked wrong_word must NOT count as a rewind.
+    gate.handleChecker({
+      id: "wrong-4-79-7",
+      state: "confirmed",
+      errorClass: "wrong_word",
+      location: { surah: 4, ayah: 79, word: 7 },
+      confidence: 0.85,
+    });
+    gate.handlePosition({
+      state: "locked",
+      word: { surah: 4, ayah: 79, word: 6 },
+      spanStart: { surah: 4, ayah: 79, word: 1 },
+      cost: 0.1,
+    });
+    const forwardPastWrong = gate.handlePosition({
+      state: "locked",
+      word: { surah: 4, ayah: 79, word: 8 },
+      spanStart: { surah: 4, ayah: 79, word: 1 },
+      cost: 0.1,
+    });
+    expect(forwardPastWrong.some((e) => e.type === "resolve")).toBe(false);
+  });
 });
