@@ -271,10 +271,99 @@ export { QURAN_LAST_CHAPTER_ID as TAFSIR_TOTAL_CHAPTERS } from "@/app/constants/
 // On-device Recitation Tracker (ADR 0080) — `@tilawa/core` caches its own
 // ONNX model and phoneme reference inside `TILAWA_MODEL_CACHE_NAME` via the
 // Cache API, while onnxruntime-web WASM/JS runtime files are served from
-// `TILAWA_ASSET_HOST` and cached by `app/sw.ts` in `TILAWA_ORT_CACHE_NAME`.
+// `TILAWA_ASSET_HOST` (or an optional `NEXT_PUBLIC_TILAWA_ASSET_BASE` mirror)
+// and cached by `app/sw.ts` in `TILAWA_ORT_CACHE_NAME`.
 // ---------------------------------------------------------------------------
 export const TILAWA_ASSET_HOST = "tilawa.dev";
+export const TILAWA_DEFAULT_ASSET_BASE = "https://tilawa.dev/v2/";
 export const TILAWA_MODEL_CACHE_NAME = "tilawa-models";
 export const TILAWA_ORT_CACHE_VERSION = 1;
 export const TILAWA_ORT_CACHE_PREFIX = "tilawa-ort-v";
 export const TILAWA_ORT_CACHE_NAME = `${TILAWA_ORT_CACHE_PREFIX}${TILAWA_ORT_CACHE_VERSION}`;
+
+/**
+ * Normalizes an optional Tilawa `assetBase` URL (e.g. a Hugging Face Hub
+ * `/resolve/main/v2/` or R2 base) so it ends with a trailing `/` and allows
+ * only `https:` origins (or `http://localhost` / `127.0.0.1` for local dev).
+ */
+export function normalizeTilawaAssetBase(
+  raw?: string | null,
+): string | undefined {
+  const trimmed = raw?.trim();
+  if (!trimmed) return undefined;
+  try {
+    const parsed = new URL(trimmed);
+    const isLocalHttp =
+      parsed.protocol === "http:" &&
+      (parsed.hostname === "localhost" || parsed.hostname === "127.0.0.1");
+    if (parsed.protocol !== "https:" && !isLocalHttp) {
+      return undefined;
+    }
+    if (!parsed.pathname.endsWith("/")) {
+      parsed.pathname = `${parsed.pathname}/`;
+    }
+    return parsed.toString();
+  } catch {
+    return undefined;
+  }
+}
+
+export const TILAWA_MIRROR_ASSET_BASE = normalizeTilawaAssetBase(
+  process.env.NEXT_PUBLIC_TILAWA_ASSET_BASE,
+);
+
+function matchesAssetBasePrefix(
+  url: URL,
+  baseStr: string,
+  subpaths: readonly string[],
+): boolean {
+  try {
+    const base = new URL(baseStr);
+    if (url.origin !== base.origin) return false;
+    return subpaths.some((sub) =>
+      url.pathname.startsWith(`${base.pathname}${sub}`),
+    );
+  } catch {
+    return false;
+  }
+}
+
+/** Matches Tilawa model + phoneme reference URLs (default, configured mirror, and HF CDN redirects). */
+export function isTilawaModelOrReferenceUrl(
+  url: URL,
+  mirrorAssetBase: string | undefined = TILAWA_MIRROR_ASSET_BASE,
+): boolean {
+  if (
+    matchesAssetBasePrefix(url, TILAWA_DEFAULT_ASSET_BASE, [
+      "models/",
+      "reference/",
+    ])
+  ) {
+    return true;
+  }
+  if (
+    mirrorAssetBase &&
+    matchesAssetBasePrefix(url, mirrorAssetBase, ["models/", "reference/"])
+  ) {
+    return true;
+  }
+  // Hugging Face model weights redirect through *.hf.co Xet/CAS CDN hosts.
+  return url.hostname.endsWith(".hf.co");
+}
+
+/** Matches version-pinned ONNX Runtime Web WASM/MJS URLs for CacheFirst SW caching. */
+export function isTilawaOrtRuntimeUrl(
+  url: URL,
+  mirrorAssetBase: string | undefined = TILAWA_MIRROR_ASSET_BASE,
+): boolean {
+  if (matchesAssetBasePrefix(url, TILAWA_DEFAULT_ASSET_BASE, ["runtime/ort/"])) {
+    return true;
+  }
+  if (
+    mirrorAssetBase &&
+    matchesAssetBasePrefix(url, mirrorAssetBase, ["runtime/ort/"])
+  ) {
+    return true;
+  }
+  return false;
+}

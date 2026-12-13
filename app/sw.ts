@@ -15,10 +15,11 @@ import {
   RECITATION_DOWNLOAD_CACHE_NAME,
   TAFSIR_DOWNLOAD_CACHE_NAME,
   TAFSIR_DOWNLOAD_CACHE_PREFIX,
-  TILAWA_ASSET_HOST,
   TILAWA_ORT_CACHE_NAME,
   TILAWA_ORT_CACHE_PREFIX,
   fallbackDocumentUrl,
+  isTilawaModelOrReferenceUrl,
+  isTilawaOrtRuntimeUrl,
   offlineFallbackUrl,
   pageFontUrl,
   pageJsonUrl,
@@ -486,16 +487,11 @@ const serwist = new Serwist({
     // - ORT runtime WASM/JS chunks are small, version-pinned (`1.30.0`), and
     //   immutable, so CacheFirst keeps offline sessions working after first load.
     {
-      matcher: ({ url }) =>
-        url.hostname === TILAWA_ASSET_HOST &&
-        (url.pathname.startsWith("/v2/models/") ||
-          url.pathname.startsWith("/v2/reference/")),
+      matcher: ({ url }) => isTilawaModelOrReferenceUrl(url),
       handler: new NetworkOnly(),
     },
     {
-      matcher: ({ url }) =>
-        url.hostname === TILAWA_ASSET_HOST &&
-        url.pathname.startsWith("/v2/runtime/ort/"),
+      matcher: ({ url }) => isTilawaOrtRuntimeUrl(url),
       handler: new CacheFirst({ cacheName: TILAWA_ORT_CACHE_NAME }),
     },
     // ADR 0049 — actually aborts the launch-time session fetch at 3s instead

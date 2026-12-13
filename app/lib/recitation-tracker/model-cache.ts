@@ -1,5 +1,73 @@
-import { TILAWA_MODEL_CACHE_NAME } from "@constants/offline";
-import type { ModelTierPreference } from "@/app/lib/recitation-tracker/types";
+import {
+  TILAWA_MODEL_CACHE_NAME,
+  TILAWA_ORT_CACHE_NAME,
+} from "@constants/offline";
+import type {
+  ModelTierPreference,
+  ResolvedModelTier,
+} from "@/app/lib/recitation-tracker/types";
+
+type NavigatorTierInfo = {
+  userAgent?: string;
+  maxTouchPoints?: number;
+  deviceMemory?: number;
+  userAgentData?: { mobile?: boolean };
+};
+
+/**
+ * Matches `@tilawa/core`'s Apple mobile detection, including iPadOS which
+ * reports a desktop Macintosh user agent with `maxTouchPoints > 1`.
+ */
+export function isAppleMobileDevice(
+  nav: NavigatorTierInfo | undefined = typeof navigator !== "undefined"
+    ? (navigator as NavigatorTierInfo)
+    : undefined,
+): boolean {
+  if (!nav) return false;
+  const ua = nav.userAgent ?? "";
+  return (
+    /iPhone|iPad|iPod/.test(ua) ||
+    (/Macintosh/.test(ua) && (nav.maxTouchPoints ?? 0) > 1)
+  );
+}
+
+/**
+ * Resolves `"auto"` tier selection identically to `@tilawa/core/web` so the
+ * main thread can resolve iPadOS (`maxTouchPoints > 1`) before calling a Worker.
+ */
+export function resolveAutoModelTier(
+  nav: NavigatorTierInfo | undefined = typeof navigator !== "undefined"
+    ? (navigator as NavigatorTierInfo)
+    : undefined,
+): ResolvedModelTier {
+  if (!nav) return "full";
+  if (typeof nav.deviceMemory === "number" && nav.deviceMemory < 4) {
+    return "lite";
+  }
+  if (isAppleMobileDevice(nav)) {
+    return "lite";
+  }
+  const mobile =
+    nav.userAgentData?.mobile ??
+    /Android|Mobile/i.test(nav.userAgent ?? "");
+  return mobile ? "lite" : "full";
+}
+
+/** Resolves any `ModelTierPreference` to a concrete `"lite"` or `"full"` tier. */
+export function resolveConcreteModelTier(
+  preference: ModelTierPreference = "auto",
+  nav?: NavigatorTierInfo,
+): ResolvedModelTier {
+  if (preference === "lite" || preference === "full") {
+    return preference;
+  }
+  return resolveAutoModelTier(nav);
+}
+
+/** Returns the approximate download size in MB for a concrete model tier. */
+export function getModelTierApproxSizeMb(tier: ResolvedModelTier): number {
+  return tier === "full" ? 68 : 25;
+}
 
 function matchesTierModelKey(
   path: string,
@@ -34,6 +102,21 @@ export async function isTilawaModelCached(
       }
     }
     return hasModel && hasReference;
+  } catch {
+    return false;
+  }
+}
+
+/**
+ * Checks whether the pinned ONNX Runtime Web WASM binary is already stored in
+ * `tilawa-ort-v1`, ensuring background pre-warming triggers zero network requests.
+ */
+export async function isTilawaOrtRuntimeCached(): Promise<boolean> {
+  if (typeof caches === "undefined") return false;
+  try {
+    const cache = await caches.open(TILAWA_ORT_CACHE_NAME);
+    const keys = await cache.keys();
+    return keys.some((req) => new URL(req.url).pathname.endsWith(".wasm"));
   } catch {
     return false;
   }

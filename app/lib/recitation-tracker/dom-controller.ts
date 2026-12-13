@@ -10,6 +10,7 @@ import {
 } from "@/app/constants/recitation";
 import {
   compareWordRef,
+  formatWordLocation,
   parseWordLocation,
 } from "@/app/lib/recitation-tracker/word-map";
 import type { GateEvent, WordRef } from "@/app/lib/recitation-tracker/types";
@@ -496,6 +497,7 @@ export function createMemorizationDomController(
           spanStartRef,
           event.ref,
         );
+        const prevCurrent = activeCurrentLocation;
         if (event.hinted === true) {
           hintedLocations.add(event.location);
           if (errorLocations.delete(event.location) && activeErrorLocation === event.location) {
@@ -506,7 +508,37 @@ export function createMemorizationDomController(
         } else {
           activeCurrentLocation = event.location;
         }
-        if (active) syncDom();
+        if (active) {
+          if (
+            spanStartRef.surah === event.ref.surah &&
+            spanStartRef.ayah === event.ref.ayah &&
+            event.ref.word >= spanStartRef.word &&
+            event.ref.word - spanStartRef.word <= 4
+          ) {
+            const spanLocations: string[] = [];
+            for (let w = spanStartRef.word; w <= event.ref.word; w++) {
+              spanLocations.push(
+                formatWordLocation({
+                  surah: event.ref.surah,
+                  ayah: event.ref.ayah,
+                  word: w,
+                }),
+              );
+            }
+            if (
+              prevCurrent &&
+              prevCurrent !== activeCurrentLocation &&
+              !spanLocations.includes(prevCurrent)
+            ) {
+              syncLocation(prevCurrent);
+            }
+            for (const loc of spanLocations) {
+              syncLocation(loc);
+            }
+          } else {
+            syncDom();
+          }
+        }
         return;
       }
       case "cursor": {

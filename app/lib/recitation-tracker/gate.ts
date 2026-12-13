@@ -7,6 +7,7 @@ import {
   type MistakeClass,
   type RawCheckerUpdate,
   type RawPositionUpdate,
+  type RevealStrategy,
   type WordRef,
 } from "@/app/lib/recitation-tracker/types";
 import {
@@ -34,13 +35,23 @@ const CLEAN_RETRY_MAX_COST = 0.35;
  */
 const CLEAN_RETRY_IN_PLACE_MAX_COST = 0.24;
 
+/** Maximum PER allowed for immediate reveal under `quality-gated` strategy. */
+const QUALITY_GATE_MAX_PER = 0.25;
+
+/** Rising-edge cost jump that stages a word for confirmation instead of immediate reveal. */
+const QUALITY_GATE_RISING_DELTA = 0.05;
+
 export type AcousticSpikeThreshold = {
   minCost: number;
   minDelta: number;
+  /** Optional sharper jump from a clean baseline (e.g. 0 -> 0.22 on a single wrong word). */
+  sharpMinCost?: number;
+  sharpMinDelta?: number;
 };
 
 export type StrictnessProfile = {
   minConfidence: number;
+  maxImmediateRevealCost: number;
   acousticSpike: AcousticSpikeThreshold | null;
   markOnHoldAtWord: boolean;
   promoteSuspectedOnAdvance: boolean;
@@ -49,19 +60,27 @@ export type StrictnessProfile = {
 const STRICTNESS_PROFILES: Record<MemorizationStrictness, StrictnessProfile> = {
   easy: {
     minConfidence: 0.6,
+    maxImmediateRevealCost: 0.32,
     acousticSpike: null,
     markOnHoldAtWord: false,
     promoteSuspectedOnAdvance: false,
   },
   medium: {
     minConfidence: 0.5,
+    maxImmediateRevealCost: 0.26,
     acousticSpike: { minCost: 0.36, minDelta: 0.08 },
     markOnHoldAtWord: false,
     promoteSuspectedOnAdvance: false,
   },
   strict: {
     minConfidence: 0.42,
-    acousticSpike: { minCost: 0.29, minDelta: 0.06 },
+    maxImmediateRevealCost: 0.22,
+    acousticSpike: {
+      minCost: 0.29,
+      minDelta: 0.06,
+      sharpMinCost: 0.2,
+      sharpMinDelta: 0.16,
+    },
     markOnHoldAtWord: true,
     promoteSuspectedOnAdvance: true,
   },
@@ -119,11 +138,17 @@ export type RevealGateOptions = {
   hasWord?: (ref: WordRef) => boolean;
   getActiveWordBounds?: () => ActivePageWordBounds | null;
   /**
-   * When true, holds back revealing the leading locked word until either the
-   * next clean word begins or `flushPendingReveal()` fires after a pause,
-   * preventing wrong trailing words from flashing visible before confirmation.
+   * When true (and `revealStrategy` is omitted), holds back revealing the
+   * leading locked word until either the next clean word begins or
+   * `flushPendingReveal()` fires after a pause.
    */
   confirmWordBeforeReveal?: boolean;
+  /**
+   * Controls when a locked word is revealed: `"immediate"` reveals all clean
+   * locked words, `"confirm-all"` stages every leading word, and
+   * `"quality-gated"` reveals immediately unless acoustic/PER metrics look dubious.
+   */
+  revealStrategy?: RevealStrategy;
   strictness?: MemorizationStrictness;
 };
 
@@ -146,7 +171,7 @@ export type RevealGateSnapshot = {
 export class RevealGate {
   private readonly hasWord?: (ref: WordRef) => boolean;
   private readonly getActiveWordBounds?: () => ActivePageWordBounds | null;
-  private readonly confirmWordBeforeReveal: boolean;
+  private readonly revealStrategy: RevealStrategy;
   private strictness: MemorizationStrictness;
   private revealedUpTo: WordRef | null = null;
   private blockedError: ActiveMistake | null = null;
@@ -165,12 +190,15 @@ export class RevealGate {
   private prevWordCost: number | null = null;
   private hintedLocations = new Set<string>();
   private markedErrors = new Map<string, ActiveMistake>();
+  private markedErrorRewound = new Set<string>();
   private hasAnchoredToVisiblePage = false;
 
   constructor(options: RevealGateOptions = {}) {
     this.hasWord = options.hasWord;
     this.getActiveWordBounds = options.getActiveWordBounds;
-    this.confirmWordBeforeReveal = options.confirmWordBeforeReveal ?? false;
+    this.revealStrategy =
+      options.revealStrategy ??
+      (options.confirmWordBeforeReveal ? "confirm-all" : "immediate");
     this.strictness = options.strictness ?? DEFAULT_MEMORIZATION_STRICTNESS;
   }
 
@@ -239,7 +267,7 @@ export class RevealGate {
         this.revealedUpTo === null ||
         compareWordRef(deferred.ref, this.revealedUpTo) > 0
       ) {
-        if (this.confirmWordBeforeReveal) {
+        if (this.revealStrategy === "confirm-all") {
           this.pendingReveal = deferred;
         } else {
           events.push(...this.commitReveal(deferred.ref, deferred.spanStart));
@@ -315,6 +343,7 @@ export class RevealGate {
       if (cmpBest < 0) {
         this.sawRewindWhileBlocked = true;
         this.lastLockedSpanStart = spanStart;
+        this.markErrorsRewoundIfBefore(best, prevPos);
         const rewindEvents: GateEvent[] = [];
         if (perOk) {
           rewindEvents.push(
@@ -423,7 +452,7 @@ export class RevealGate {
     const preExistingMarkedLocations = new Set(this.markedErrors.keys());
 
     if (
-      this.confirmWordBeforeReveal &&
+      this.revealStrategy !== "immediate" &&
       this.pendingReveal !== null &&
       compareWordRef(best, this.pendingReveal.ref) > 0 &&
       !this.hasSuspectedAtOrBefore(this.pendingReveal.ref)
@@ -484,14 +513,48 @@ export class RevealGate {
       compareWordRef(best, this.revealedUpTo) > 0 ||
       (this.pendingReveal !== null &&
         compareWordRef(best, this.pendingReveal.ref) >= 0);
-    const isAcousticSpike =
+    const costDelta =
+      update.cost !== undefined && prevCost !== null
+        ? update.cost - prevCost
+        : null;
+    const isClassicAcousticSpike =
       spikeCfg !== null &&
       update.cost !== undefined &&
-      prevCost !== null &&
+      costDelta !== null &&
       update.cost >= spikeCfg.minCost &&
-      update.cost - prevCost >= spikeCfg.minDelta &&
+      costDelta >= spikeCfg.minDelta;
+    const isSharpAcousticSpike =
+      !isClassicAcousticSpike &&
+      spikeCfg !== null &&
+      spikeCfg.sharpMinCost !== undefined &&
+      spikeCfg.sharpMinDelta !== undefined &&
+      update.cost !== undefined &&
+      costDelta !== null &&
+      update.cost >= spikeCfg.sharpMinCost &&
+      costDelta >= spikeCfg.sharpMinDelta;
+    // In @tilawa/core, a single substituted word often keeps rolling cost at 0
+    // until the next matching word anchors the alignment, so a sharp jump from
+    // a clean baseline (e.g. 0 -> 0.219) belongs to the immediately preceding word.
+    const isPrevImmediateWord =
+      prevPos !== null &&
+      ((prevPos.surah === best.surah &&
+        prevPos.ayah === best.ayah &&
+        prevPos.word === best.word - 1) ||
+        (best.word === 1 &&
+          prevPos.surah === best.surah &&
+          prevPos.ayah === best.ayah - 1) ||
+        (best.ayah === 1 &&
+          best.word === 1 &&
+          prevPos.surah === best.surah - 1));
+    const spikeTargetRef =
+      isSharpAcousticSpike && isPrevImmediateWord ? prevPos : best;
+    const spikeTargetLocation = formatWordLocation(spikeTargetRef);
+    const isAcousticSpike =
+      (isClassicAcousticSpike || isSharpAcousticSpike) &&
       isFrontierForwardWord &&
-      !this.markedErrors.has(bestLocation);
+      !this.markedErrors.has(spikeTargetLocation);
+
+    this.markErrorsRewoundIfBefore(best, prevPos);
 
     events.push(
       ...this.resolveMarkedErrorsInPass(
@@ -519,28 +582,14 @@ export class RevealGate {
 
     if (isAcousticSpike) {
       const mistake: ActiveMistake = {
-        id: `acoustic:${bestLocation}#${++this.acousticSeq}`,
+        id: `acoustic:${spikeTargetLocation}#${++this.acousticSeq}`,
         errorClass: "wrong_word",
-        location: bestLocation,
-        ref: best,
+        location: spikeTargetLocation,
+        ref: spikeTargetRef,
         confidence: Math.max(0.5, Math.min(0.95, 1 - (update.cost ?? 0.35))),
       };
       events.push(...this.commitReveal(best, spanStart));
       events.push(...this.recordWordMistake(mistake));
-      this.recordPositionSample(best, update.cost);
-      return events;
-    }
-
-    if (!this.confirmWordBeforeReveal) {
-      if (
-        this.revealedUpTo !== null &&
-        compareWordRef(best, this.revealedUpTo) <= 0
-      ) {
-        events.push(...this.emitCursor(best));
-        this.recordPositionSample(best, update.cost);
-        return events;
-      }
-      events.push(...this.commitReveal(best, spanStart));
       this.recordPositionSample(best, update.cost);
       return events;
     }
@@ -550,6 +599,24 @@ export class RevealGate {
       compareWordRef(best, this.revealedUpTo) <= 0
     ) {
       events.push(...this.emitCursor(best));
+      this.recordPositionSample(best, update.cost);
+      return events;
+    }
+
+    const perSuspicious =
+      update.per !== undefined && update.per > QUALITY_GATE_MAX_PER;
+    const costSuspicious =
+      update.cost !== undefined &&
+      (update.cost > profile.maxImmediateRevealCost ||
+        (prevCost !== null &&
+          update.cost - prevCost >= QUALITY_GATE_RISING_DELTA));
+    const shouldStage =
+      this.revealStrategy === "confirm-all" ||
+      (this.revealStrategy === "quality-gated" &&
+        (perSuspicious || costSuspicious));
+
+    if (!shouldStage) {
+      events.push(...this.commitReveal(best, spanStart));
       this.recordPositionSample(best, update.cost);
       return events;
     }
@@ -677,7 +744,7 @@ export class RevealGate {
           const deferred = this.deferredWhileSuspected;
           this.deferredWhileSuspected = null;
           if (compareWordRef(deferred.ref, ref) > 0) {
-            if (this.confirmWordBeforeReveal) {
+            if (this.revealStrategy === "confirm-all") {
               this.pendingReveal = deferred;
             } else {
               events.push(...this.commitReveal(deferred.ref, deferred.spanStart));
@@ -707,11 +774,13 @@ export class RevealGate {
         if (this.markedErrors.has(location)) {
           resolvedMarkedLocation = location;
           this.markedErrors.delete(location);
+          this.markedErrorRewound.delete(location);
         } else {
           this.markedErrors.forEach((err, key) => {
             if (!resolvedMarkedLocation && err.id === update.id) {
               resolvedMarkedLocation = key;
               this.markedErrors.delete(key);
+              this.markedErrorRewound.delete(key);
             }
           });
         }
@@ -757,6 +826,7 @@ export class RevealGate {
           if (!uncertainMarkedLocation && err.id === update.id) {
             uncertainMarkedLocation = key;
             this.markedErrors.delete(key);
+            this.markedErrorRewound.delete(key);
           }
         });
         if (uncertainMarkedLocation !== null) {
@@ -777,7 +847,7 @@ export class RevealGate {
         ) {
           const deferred = this.deferredWhileSuspected;
           this.deferredWhileSuspected = null;
-          if (this.confirmWordBeforeReveal) {
+          if (this.revealStrategy === "confirm-all") {
             this.pendingReveal = deferred;
             return [];
           }
@@ -864,6 +934,7 @@ export class RevealGate {
     this.prevWordCost = null;
     this.hintedLocations.clear();
     this.markedErrors.clear();
+    this.markedErrorRewound.clear();
     this.hasAnchoredToVisiblePage = false;
     return [{ type: "reset" }];
   }
@@ -924,6 +995,7 @@ export class RevealGate {
 
   private recordWordMistake(mistake: ActiveMistake): GateEvent[] {
     this.markedErrors.set(mistake.location, mistake);
+    this.markedErrorRewound.delete(mistake.location);
     this.advanceRevealedUpTo(mistake.ref);
     if (
       this.pendingReveal !== null &&
@@ -1011,6 +1083,54 @@ export class RevealGate {
     });
   }
 
+  private markErrorsRewoundIfBefore(
+    best: WordRef,
+    prevPos: WordRef | null,
+  ): void {
+    if (this.markedErrors.size === 0) return;
+    // Require genuine backward movement (not a duplicate frame at the same word).
+    if (prevPos !== null && compareWordRef(best, prevPos) >= 0) return;
+    this.markedErrors.forEach((err, loc) => {
+      if (compareWordRef(best, err.ref) < 0) {
+        this.markedErrorRewound.add(loc);
+      }
+    });
+  }
+
+  private isLocalPassAcross(
+    prevPos: WordRef,
+    errRef: WordRef,
+    best: WordRef,
+  ): boolean {
+    const prevNear =
+      (prevPos.surah === errRef.surah &&
+        prevPos.ayah === errRef.ayah &&
+        errRef.word - prevPos.word <= 2) ||
+      (prevPos.surah === errRef.surah &&
+        prevPos.ayah === errRef.ayah - 1 &&
+        errRef.word <= 2);
+    const bestNear =
+      (best.surah === errRef.surah &&
+        best.ayah === errRef.ayah &&
+        best.word - errRef.word <= 2) ||
+      (best.surah === errRef.surah &&
+        best.ayah === errRef.ayah + 1 &&
+        best.word <= 2);
+    return prevNear && bestNear;
+  }
+
+  private isImmediateBackstepFrom(prevPos: WordRef, errRef: WordRef): boolean {
+    if (compareWordRef(prevPos, errRef) <= 0) return false;
+    if (prevPos.surah === errRef.surah && prevPos.ayah === errRef.ayah) {
+      return prevPos.word - errRef.word <= 2;
+    }
+    return (
+      prevPos.surah === errRef.surah &&
+      prevPos.ayah === errRef.ayah + 1 &&
+      prevPos.word <= 2
+    );
+  }
+
   private resolveMarkedErrorsInPass(
     prevPos: WordRef | null,
     prevCost: number | null,
@@ -1044,8 +1164,12 @@ export class RevealGate {
     for (const [loc, err] of entries) {
       const cmpBest = compareWordRef(best, err.ref);
       if (cmpBest === 0) {
-        const movedOntoWord =
-          prevPos !== null && compareWordRef(best, prevPos) !== 0;
+        const rewoundOntoWord =
+          prevPos !== null &&
+          (this.isImmediateBackstepFrom(prevPos, err.ref) ||
+            (compareWordRef(prevPos, err.ref) < 0 &&
+              (this.markedErrorRewound.has(loc) ||
+                err.errorClass === "omitted_word")));
         const recoveredInPlace =
           prevPos !== null &&
           compareWordRef(best, prevPos) === 0 &&
@@ -1054,11 +1178,12 @@ export class RevealGate {
           prevCost !== null &&
           prevCost > CLEAN_RETRY_IN_PLACE_MAX_COST;
         if (
-          (movedOntoWord && costClean) ||
+          (rewoundOntoWord && costClean) ||
           recoveredInPlace ||
           forceIncludeRangeStart !== undefined
         ) {
           this.markedErrors.delete(loc);
+          this.markedErrorRewound.delete(loc);
           resolved.push({
             type: "resolve",
             id: err.id,
@@ -1071,14 +1196,17 @@ export class RevealGate {
 
       if (cmpBest > 0 && costClean) {
         const traversedFromPrev =
+          this.markedErrorRewound.has(loc) &&
           prevPos !== null &&
           compareWordRef(prevPos, err.ref) < 0 &&
-          compareWordRef(spanStart, err.ref) <= 0;
+          compareWordRef(spanStart, err.ref) <= 0 &&
+          this.isLocalPassAcross(prevPos, err.ref, best);
         const coveredByUnblock =
           forceIncludeRangeStart !== undefined &&
           compareWordRef(forceIncludeRangeStart, err.ref) <= 0;
         if (traversedFromPrev || coveredByUnblock) {
           this.markedErrors.delete(loc);
+          this.markedErrorRewound.delete(loc);
           resolved.push({
             type: "resolve",
             id: err.id,

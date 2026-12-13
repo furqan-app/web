@@ -1,6 +1,7 @@
 "use client";
 
 import { Download, ExternalLink, Info, Mic } from "lucide-react";
+import { useLocale, useTranslations as useNextIntlTranslations } from "next-intl";
 import {
   Dialog,
   DialogContent,
@@ -14,17 +15,35 @@ import { TILAWA_ATTRIBUTION_URL } from "@/app/constants/recitation";
 import { useMemorization } from "@/app/contexts/MemorizationContext";
 import { useCloseOnBackGesture } from "@/app/hooks/use-close-on-back-gesture";
 import useTranslations from "@/app/hooks/use-translations";
+import {
+  getModelTierApproxSizeMb,
+  type ResolvedModelTier,
+} from "@/app/lib/recitation-tracker";
+import { toLocaleNumeral } from "@/app/utils/i18n";
+import { cn } from "@/lib/utils";
+
+const CONSENT_TIER_CHOICES: readonly ResolvedModelTier[] = ["lite", "full"];
 
 /**
- * First-use confirmation gate before downloading the ~25 MB on-device
- * `@tilawa/core` speech model and opening the microphone (ADR 0080).
+ * First-use confirmation gate before downloading the on-device `@tilawa/core`
+ * speech model (~25 MB lite or ~68 MB full) and opening the microphone (ADR 0080).
  */
 export function MemorizationConsentDialog() {
+  const locale = useLocale();
   const t = useTranslations();
-  const { consentOpen, setConsentOpen, confirmDownloadAndStart } =
-    useMemorization();
+  const tMem = useNextIntlTranslations("memorization");
+  const {
+    consentOpen,
+    setConsentOpen,
+    confirmDownloadAndStart,
+    resolvedModelTier,
+    setModelTier,
+  } = useMemorization();
 
   useCloseOnBackGesture(consentOpen, () => setConsentOpen(false));
+
+  const activeTier: ResolvedModelTier = resolvedModelTier ?? "lite";
+  const sizeMb = getModelTierApproxSizeMb(activeTier);
 
   return (
     <Dialog open={consentOpen} onOpenChange={setConsentOpen}>
@@ -40,12 +59,70 @@ export function MemorizationConsentDialog() {
             </span>
           </DialogTitle>
           <DialogDescription className="pt-1 text-xs leading-relaxed text-muted-foreground">
-            {t(
-              "memorization.consentDescription",
-              "A one-time on-device voice model (~25 MB) will be downloaded so memorization tracking works privately offline without sending audio to any server.",
-            )}
+            {tMem("consentDescriptionSize", {
+              size: toLocaleNumeral(sizeMb, locale),
+            })}
           </DialogDescription>
         </DialogHeader>
+
+        <div className="space-y-1.5">
+          <span className="block text-xs font-medium text-foreground">
+            {t("memorization.consentTierLabel", "Choose model quality")}
+          </span>
+          <div
+            role="group"
+            aria-label={t("memorization.consentTierLabel", "Choose model quality")}
+            className="grid grid-cols-2 gap-2"
+          >
+            {CONSENT_TIER_CHOICES.map((tier) => {
+              const selected = activeTier === tier;
+              const tierSize = getModelTierApproxSizeMb(tier);
+              const title =
+                tier === "lite"
+                  ? t("memorization.consentTierLiteTitle", "Lite")
+                  : t("memorization.consentTierFullTitle", "Full");
+              const hint =
+                tier === "lite"
+                  ? t("memorization.consentTierLiteHint", "Faster & lighter")
+                  : t("memorization.consentTierFullHint", "Higher accuracy");
+
+              return (
+                <button
+                  key={tier}
+                  type="button"
+                  data-testid={`memorization-consent-tier-${tier}`}
+                  aria-pressed={selected}
+                  onClick={() => setModelTier(tier)}
+                  className={cn(
+                    "fq-focus-ring flex flex-col items-start gap-0.5 rounded-lg border px-3 py-2 text-start transition-colors active:scale-[0.98]",
+                    selected
+                      ? "border-primary/55 bg-primary/10 text-foreground"
+                      : "border-border/60 bg-muted/30 text-muted-foreground hover:border-border hover:text-foreground",
+                  )}
+                >
+                  <div className="flex w-full items-center justify-between gap-1.5">
+                    <span
+                      className={cn(
+                        "text-xs font-semibold",
+                        selected ? "text-primary" : "text-foreground",
+                      )}
+                    >
+                      {title}
+                    </span>
+                    <span className="text-[11px] font-medium tabular-nums text-muted-foreground">
+                      {tMem("consentTierSizeMb", {
+                        size: toLocaleNumeral(tierSize, locale),
+                      })}
+                    </span>
+                  </div>
+                  <span className="text-[11px] leading-snug text-muted-foreground">
+                    {hint}
+                  </span>
+                </button>
+              );
+            })}
+          </div>
+        </div>
 
         <div className="flex items-start gap-2 rounded-lg border border-warning/40 bg-warning/10 px-3 py-2 text-[11px] leading-relaxed text-foreground">
           <Info className="mt-0.5 size-3.5 shrink-0 text-warning" strokeWidth={1.8} aria-hidden="true" />
@@ -79,6 +156,7 @@ export function MemorizationConsentDialog() {
             type="button"
             variant="outline"
             size="sm"
+            data-testid="memorization-consent-cancel"
             onClick={() => setConsentOpen(false)}
             className="h-9 rounded-xl px-4 text-xs font-medium text-muted-foreground hover:text-foreground"
           >

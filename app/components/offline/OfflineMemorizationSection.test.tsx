@@ -10,9 +10,14 @@ declare global {
 
 const mockClearCache = vi.fn();
 const mockSetStrictness = vi.fn();
+const mockSetScope = vi.fn();
+const mockSetModelTier = vi.fn();
 let mockIsModelCached = true;
 let mockStatus: "idle" | "listening" = "idle";
 let mockStrictness: "easy" | "medium" | "strict" = "easy";
+let mockScope: "free" | "page" = "free";
+let mockModelTier: "auto" | "lite" | "full" = "auto";
+let mockResolvedModelTier: "lite" | "full" = "lite";
 
 vi.mock("@/app/contexts/MemorizationContext", () => ({
   useMemorization: () => ({
@@ -20,8 +25,28 @@ vi.mock("@/app/contexts/MemorizationContext", () => ({
     status: mockStatus,
     strictness: mockStrictness,
     setStrictness: mockSetStrictness,
+    scope: mockScope,
+    setScope: mockSetScope,
+    modelTier: mockModelTier,
+    resolvedModelTier: mockResolvedModelTier,
+    setModelTier: mockSetModelTier,
     clearCache: mockClearCache,
   }),
+}));
+
+vi.mock("next-intl", () => ({
+  useLocale: () => "en",
+  useTranslations: () => (key: string, values?: Record<string, unknown>) => {
+    if (key === "modelTierLite") return `Lite (${values?.size} MB)`;
+    if (key === "modelTierFull") return `Full (${values?.size} MB)`;
+    if (key === "modelTierDescAuto") {
+      return `Picks automatically (currently ~${values?.size} MB).`;
+    }
+    if (key === "settingsNotCachedSize") {
+      return `Downloads on first use (~${values?.size} MB)`;
+    }
+    return key;
+  },
 }));
 
 vi.mock("@/app/hooks/use-translations", () => ({
@@ -47,8 +72,13 @@ describe("OfflineMemorizationSection", () => {
     mockIsModelCached = true;
     mockStatus = "idle";
     mockStrictness = "easy";
+    mockScope = "free";
+    mockModelTier = "auto";
+    mockResolvedModelTier = "lite";
     mockClearCache.mockReset().mockResolvedValue(undefined);
     mockSetStrictness.mockReset();
+    mockSetScope.mockReset();
+    mockSetModelTier.mockReset();
   });
 
   it("renders a localized alert and re-enables Clear when clearCache() rejects", async () => {
@@ -109,6 +139,61 @@ describe("OfflineMemorizationSection", () => {
 
     mediumBtn.props.onClick();
     expect(mockSetStrictness).toHaveBeenCalledWith("medium");
+
+    act(() => {
+      renderer.unmount();
+    });
+  });
+
+  it("displays scope and model tier options, handles selection, and disables them while active", () => {
+    mockScope = "page";
+    mockModelTier = "full";
+    mockResolvedModelTier = "full";
+    mockIsModelCached = false;
+
+    let renderer!: ReactTestRenderer;
+    act(() => {
+      renderer = create(<OfflineMemorizationSection />);
+    });
+
+    const pageBtn = renderer.root.findByProps({
+      "data-testid": "settings-memorization-scope-page",
+    });
+    const freeBtn = renderer.root.findByProps({
+      "data-testid": "settings-memorization-scope-free",
+    });
+    const fullBtn = renderer.root.findByProps({
+      "data-testid": "settings-memorization-tier-full",
+    });
+    const liteBtn = renderer.root.findByProps({
+      "data-testid": "settings-memorization-tier-lite",
+    });
+
+    expect(pageBtn.props["aria-pressed"]).toBe(true);
+    expect(freeBtn.props["aria-pressed"]).toBe(false);
+    expect(fullBtn.props["aria-pressed"]).toBe(true);
+    expect(liteBtn.props["aria-pressed"]).toBe(false);
+    expect(JSON.stringify(renderer.toJSON())).toContain("68 MB");
+
+    freeBtn.props.onClick();
+    expect(mockSetScope).toHaveBeenCalledWith("free");
+    liteBtn.props.onClick();
+    expect(mockSetModelTier).toHaveBeenCalledWith("lite");
+
+    mockStatus = "listening";
+    act(() => {
+      renderer.update(<OfflineMemorizationSection />);
+    });
+    expect(
+      renderer.root.findByProps({
+        "data-testid": "settings-memorization-scope-page",
+      }).props.disabled,
+    ).toBe(true);
+    expect(
+      renderer.root.findByProps({
+        "data-testid": "settings-memorization-tier-full",
+      }).props.disabled,
+    ).toBe(true);
 
     act(() => {
       renderer.unmount();
