@@ -70,6 +70,10 @@ export const RecitationPlayerBar = () => {
 
   const isIdle = status === "idle";
   const isMemorizing = memorizationStatus !== "idle";
+  const isMemorizationBarPinned =
+    memorizationStatus === "downloading" ||
+    memorizationStatus === "warming-up" ||
+    memorizationStatus === "error";
 
   if (!isOnReaderRoute) return null;
   if (isIdle && !isMemorizing && !pageFirstVerseKey) return null;
@@ -201,7 +205,10 @@ export const RecitationPlayerBar = () => {
           "fq-recitation-bar fq-chrome-bar fq-chrome-bar-bottom fixed inset-x-0 bottom-0 z-40 border-t border-border/50",
           "fq-recitation-bar-rail",
           isOverlayMode && "transition-transform duration-300",
-          isOverlayMode && !overlayVisible && !isMemorizing && "translate-y-full",
+          isOverlayMode &&
+            !overlayVisible &&
+            !isMemorizationBarPinned &&
+            "translate-y-full",
         )}
         style={{
           paddingBottom: "env(safe-area-inset-bottom, 0px)",
