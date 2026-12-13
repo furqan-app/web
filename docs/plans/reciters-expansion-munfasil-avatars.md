@@ -111,7 +111,7 @@ See [ADR 0082](../architecture/adr/0082-multi-provider-recitation-and-munfasil-c
 - Do NOT add per-ayah (EveryAyah) playback mode in this task.
 - Do NOT add a search input or filter tabs to `ReciterCombobox`.
 - Do NOT include QDC ID `8` (Minshawi Mujawwad — broken 404 audio on QDC CDN), Mustafa Al-Lahoni (low audio quality), Khalid Al-Jalil, Hady Toure, or duplicate Al-Afasy Streaming (`173`).
-- Do NOT point Saad Al-Ghamdi (`1002`) to `audio-cdn.tarteel.ai` — its audio is ~8s shorter than the QUL segment timings; `download.quranicaudio.com/quran/sa3d_al-ghaamidi/complete/{SSS}.mp3` matches the timings.
+- Do NOT point Saad Al-Ghamdi (`1002`) to `download.quranicaudio.com/quran/sa3d_al-ghaamidi/complete/` — its audio includes an unaligned ~5.5–8.5s opening Basmalah/Isti'adhah that puts words 4–5 words ahead of the audio; QUL's `audio-cdn.tarteel.ai/quran/surah/ghamadi/murattal/mp3/{SSS}.mp3` matches `segments.json` starting at `0ms`.
 - Do NOT include Al-Husary Qasr al-Munfasil in this task (no public word-level timing dataset yet).
 - Do NOT use external hotlinked URLs for reciter portraits.
 

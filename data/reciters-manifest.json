@@ -133,7 +133,7 @@
     "provider": "static-timings",
     "source": "qul",
     "qulSlug": "saad-al-ghamdi-recitation",
-    "audioUrlTemplate": "https://download.quranicaudio.com/quran/sa3d_al-ghaamidi/complete/{SSS}.mp3"
+    "audioUrlTemplate": "https://audio-cdn.tarteel.ai/quran/surah/ghamadi/murattal/mp3/{SSS}.mp3"
   },
   {
     "id": 1003,

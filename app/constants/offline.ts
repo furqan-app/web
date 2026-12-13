@@ -200,6 +200,7 @@ export const RECITATION_DOWNLOAD_CACHE_NAME = `recitation-download-v${RECITATION
 export const RECITATION_AUDIO_HOSTS = [
   "download.quranicaudio.com",
   "cdn.mp3quran.net",
+  "audio-cdn.tarteel.ai",
 ] as const;
 
 export function isRecitationAudioHost(hostname: string): boolean {

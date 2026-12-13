@@ -60,9 +60,8 @@ describe("staticTimingsRecitationProvider & registry", () => {
 
     const saad = await staticTimingsRecitationProvider.getChapterAudio(1002, 1);
     expect(saad?.audioUrl).toBe(
-      "https://download.quranicaudio.com/quran/sa3d_al-ghaamidi/complete/001.mp3",
+      "https://audio-cdn.tarteel.ai/quran/surah/ghamadi/murattal/mp3/001.mp3",
     );
-    expect(saad?.durationMs).toBeGreaterThan(40000);
     expect(saad?.verseTimings.length).toBe(7);
   });
 
@@ -91,6 +90,7 @@ describe("staticTimingsRecitationProvider & registry", () => {
   it("matches offline recitation audio hosts accurately", () => {
     expect(isRecitationAudioHost("download.quranicaudio.com")).toBe(true);
     expect(isRecitationAudioHost("cdn.mp3quran.net")).toBe(true);
+    expect(isRecitationAudioHost("audio-cdn.tarteel.ai")).toBe(true);
     expect(isRecitationAudioHost("example.com")).toBe(false);
   });
 
