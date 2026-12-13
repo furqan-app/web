@@ -87,6 +87,7 @@ vi.mock("lucide-react", () => ({
   Play: (props: any) => <span {...props} />,
   Repeat: (props: any) => <span {...props} />,
   Settings: (props: any) => <span {...props} />,
+  Speech: (props: any) => <span {...props} />,
   SkipBack: (props: any) => <span {...props} />,
   SkipForward: (props: any) => <span {...props} />,
   Square: (props: any) => <span {...props} />,
