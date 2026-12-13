@@ -720,4 +720,261 @@ describe("useRecitationTracker", () => {
 
     mounted.unmount();
   });
+
+  it("publishes speculative prefetchPage during acquiring and jumps trackedPage on initial far-page lock even when reveal is staged", async () => {
+    let capturedCallbacks!: TrackerEngineCallbacks;
+    const prewarmMock = vi.fn().mockResolvedValue(undefined);
+    const engine: RecitationTrackerEngine = {
+      start: vi.fn(async (_opts, cbs) => {
+        capturedCallbacks = cbs;
+        cbs.onStatus?.("listening");
+        return { stop: vi.fn().mockResolvedValue(undefined), dispose: vi.fn() };
+      }),
+      prewarm: prewarmMock,
+      dispose: vi.fn().mockResolvedValue(undefined),
+    };
+
+    mockVersePagesData = { "2:2": 2, "18:60": 300 };
+    const mounted = mountHook(engine, {
+      revealStrategy: "quality-gated",
+      getActiveWordBounds: () => ({
+        first: { surah: 2, ayah: 1, word: 1 },
+        last: { surah: 2, ayah: 5, word: 10 },
+      }),
+    });
+
+    await act(async () => {
+      await mounted.latest.prewarm("full");
+    });
+    expect(prewarmMock).toHaveBeenCalledWith("full");
+
+    await act(async () => {
+      await mounted.latest.start();
+    });
+
+    // Acquiring candidate on page 300 triggers prefetchPage immediately, before lock.
+    act(() => {
+      capturedCallbacks.onPosition({
+        state: "acquiring",
+        word: { surah: 18, ayah: 60, word: 1 },
+        spanStart: { surah: 18, ayah: 60, word: 1 },
+      });
+    });
+    expect(mounted.latest.prefetchPage).toBe(300);
+    expect(mounted.latest.trackedPage).toBeNull();
+
+    // First locked position on far page 300 jumps trackedPage immediately even if quality-gated staged the word.
+    act(() => {
+      capturedCallbacks.onPosition({
+        state: "locked",
+        word: { surah: 18, ayah: 60, word: 1 },
+        spanStart: { surah: 18, ayah: 60, word: 1 },
+        cost: 0.35,
+      });
+    });
+    expect(mounted.latest.trackedPage).toBe(300);
+
+    mounted.unmount();
+  });
+
+  it("aggregates interleaved model + reference downloads monotonically without backward percentage jumps", async () => {
+    let capturedCallbacks!: TrackerEngineCallbacks;
+    let resolveStart!: (handle: TrackerSessionHandle) => void;
+    const engine: RecitationTrackerEngine = {
+      start: vi.fn((_opts, cbs) => {
+        capturedCallbacks = cbs;
+        cbs.onStatus?.("downloading");
+        return new Promise<TrackerSessionHandle>((resolve) => {
+          resolveStart = resolve;
+        });
+      }),
+      dispose: vi.fn().mockResolvedValue(undefined),
+    };
+
+    const mounted = mountHook(engine);
+
+    let startPromise!: Promise<void>;
+    act(() => {
+      startPromise = mounted.latest.start({ tier: "full" });
+    });
+
+    // Interleaved reference (~8.5 MB) and model (~67.8 MB) chunks must stay monotonic.
+    const seenPercents: number[] = [];
+    const emitProgress = (p: {
+      stage: "model" | "reference" | "warmup";
+      loaded: number;
+      total: number;
+      fraction: number;
+      fromCache: boolean;
+    }) => {
+      act(() => {
+        capturedCallbacks.onProgress?.(p);
+      });
+      if (mounted.latest.downloadProgress) {
+        seenPercents.push(
+          Math.floor(mounted.latest.downloadProgress.fraction * 100),
+        );
+      }
+    };
+
+    emitProgress({
+      stage: "reference",
+      loaded: 2_000_000,
+      total: 8_517_218,
+      fraction: 2_000_000 / 8_517_218,
+      fromCache: false,
+    });
+    // Reference alone is 23%, but combined with seeded 67.8 MB model it is ~2%!
+    expect(seenPercents.at(-1)).toBe(2);
+
+    emitProgress({
+      stage: "model",
+      loaded: 1_000_000,
+      total: 67_805_289,
+      fraction: 1_000_000 / 67_805_289,
+      fromCache: false,
+    });
+    // Combined is 3_000_000 / 76_322_507 (~3%) — must NOT jump back down to 1%.
+    expect(seenPercents.at(-1)).toBe(3);
+
+    emitProgress({
+      stage: "reference",
+      loaded: 8_517_218,
+      total: 8_517_218,
+      fraction: 1,
+      fromCache: false,
+    });
+    expect(seenPercents.at(-1)).toBe(12);
+
+    emitProgress({
+      stage: "model",
+      loaded: 5_000_000,
+      total: 67_805_289,
+      fraction: 5_000_000 / 67_805_289,
+      fromCache: false,
+    });
+    expect(seenPercents.at(-1)).toBe(17);
+
+    // Warmup stage (0/1) must not reset downloadProgress back to 0%.
+    emitProgress({
+      stage: "warmup",
+      loaded: 0,
+      total: 1,
+      fraction: 0,
+      fromCache: false,
+    });
+    expect(seenPercents.at(-1)).toBe(17);
+
+    for (let i = 1; i < seenPercents.length; i++) {
+      expect(seenPercents[i]).toBeGreaterThanOrEqual(seenPercents[i - 1]);
+    }
+
+    await act(async () => {
+      resolveStart({ stop: vi.fn().mockResolvedValue(undefined), dispose: vi.fn() });
+      capturedCallbacks.onStatus?.("listening");
+      await startPromise;
+    });
+    mounted.unmount();
+  });
+
+  it("excludes already-cached reference from active download denominator when model is downloading", async () => {
+    let capturedCallbacks!: TrackerEngineCallbacks;
+    const engine: RecitationTrackerEngine = {
+      start: vi.fn((_opts, cbs) => {
+        capturedCallbacks = cbs;
+        cbs.onStatus?.("downloading");
+        return new Promise<TrackerSessionHandle>(() => {});
+      }),
+      dispose: vi.fn().mockResolvedValue(undefined),
+    };
+
+    const mounted = mountHook(engine);
+    act(() => {
+      void mounted.latest.start({ tier: "lite" });
+    });
+
+    act(() => {
+      capturedCallbacks.onProgress?.({
+        stage: "reference",
+        loaded: 8_517_218,
+        total: 8_517_218,
+        fraction: 1,
+        fromCache: true,
+      });
+    });
+    expect(Math.floor((mounted.latest.downloadProgress?.fraction ?? 0) * 100)).toBe(0);
+
+    act(() => {
+      capturedCallbacks.onProgress?.({
+        stage: "model",
+        loaded: 12_500_000,
+        total: 24_684_101,
+        fraction: 12_500_000 / 24_684_101,
+        fromCache: false,
+      });
+    });
+    expect(Math.floor((mounted.latest.downloadProgress?.fraction ?? 0) * 100)).toBe(50);
+
+    mounted.unmount();
+  });
+
+  it("flushes staged reveals on pause under revealStrategy='confirm-all' and keeps acquiring candidates out of trackedPage", async () => {
+    vi.useFakeTimers();
+    try {
+      let capturedCallbacks!: TrackerEngineCallbacks;
+      const engine: RecitationTrackerEngine = {
+        start: vi.fn(async (_opts, cbs) => {
+          capturedCallbacks = cbs;
+          cbs.onStatus?.("listening");
+          return { stop: vi.fn().mockResolvedValue(undefined), dispose: vi.fn() };
+        }),
+        dispose: vi.fn().mockResolvedValue(undefined),
+      };
+
+      const mounted = mountHook(engine, {
+        revealStrategy: "confirm-all",
+        pendingRevealFlushMs: 450,
+      });
+      const events: GateEvent[] = [];
+      mounted.latest.subscribe((ev) => events.push(ev));
+
+      await act(async () => {
+        await mounted.latest.start();
+      });
+
+      // Speculative acquiring candidate updates prefetchPage only, never trackedPage.
+      act(() => {
+        capturedCallbacks.onPosition({
+          state: "acquiring",
+          word: { surah: 2, ayah: 1, word: 1 },
+          spanStart: { surah: 2, ayah: 1, word: 1 },
+        });
+      });
+      expect(mounted.latest.prefetchPage).toBe(2);
+      expect(mounted.latest.trackedPage).toBeNull();
+
+      // Locked word under confirm-all stages until 450ms pause flush.
+      act(() => {
+        capturedCallbacks.onPosition({
+          state: "locked",
+          word: { surah: 2, ayah: 1, word: 1 },
+          spanStart: { surah: 2, ayah: 1, word: 1 },
+          per: 0,
+          cost: 0.05,
+        });
+      });
+      expect(events.some((e) => e.type === "reveal")).toBe(false);
+
+      act(() => {
+        vi.advanceTimersByTime(450);
+      });
+      expect(events.filter((e) => e.type === "reveal")).toMatchObject([
+        { type: "reveal", location: "2:1:1" },
+      ]);
+
+      mounted.unmount();
+    } finally {
+      vi.useRealTimers();
+    }
+  });
 });

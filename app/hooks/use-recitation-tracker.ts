@@ -8,8 +8,11 @@ import {
   compareWordRef,
   createTilawaTrackerEngine,
   DEFAULT_MEMORIZATION_STRICTNESS,
+  formatVerseKey,
   isAbortError,
   isTilawaModelCached,
+  mapTilawaWordToFurqanRef,
+  resolveConcreteModelTier,
   RevealGate,
 } from "@/app/lib/recitation-tracker";
 import type {
@@ -21,6 +24,8 @@ import type {
   MemorizationStrictness,
   ModelTierPreference,
   RecitationTrackerEngine,
+  ResolvedModelTier,
+  RevealStrategy,
   TrackerError,
   TrackerLockState,
   TrackerModelInfo,
@@ -35,6 +40,12 @@ const INITIAL_NOISE_FLOOR_DB = -60;
 const SPEECH_MARGIN_DB = 12;
 const MIN_SPEECH_DB = -48;
 const SILENCE_POLL_MS = 1000;
+const EXPECTED_MODEL_BYTES: Record<ResolvedModelTier, number> = {
+  lite: 24_684_101,
+  full: 67_805_289,
+};
+const EXPECTED_REFERENCE_BYTES = 8_517_218;
+const MULTI_MB_PROGRESS_THRESHOLD = 1_000_000;
 
 export type UseRecitationTrackerOptions = {
   engine?: RecitationTrackerEngine;
@@ -42,6 +53,7 @@ export type UseRecitationTrackerOptions = {
   hasWord?: (ref: WordRef) => boolean;
   getActiveWordBounds?: () => ActivePageWordBounds | null;
   confirmWordBeforeReveal?: boolean;
+  revealStrategy?: RevealStrategy;
   strictness?: MemorizationStrictness;
   pendingRevealFlushMs?: number;
   silenceTimeoutMs?: number;
@@ -52,12 +64,14 @@ export type UseRecitationTrackerResult = {
   trackerState: TrackerLockState | null;
   downloadProgress: DownloadProgress | null;
   trackedPage: number | null;
+  prefetchPage: number | null;
   blockedError: ActiveMistake | null;
   error: TrackerError | null;
   modelInfo: TrackerModelInfo | null;
   isModelCached: boolean;
   activeTier: ModelTierPreference;
   start: (options?: Omit<TrackerSessionOptions, "signal">) => Promise<void>;
+  prewarm: (tier?: ModelTierPreference) => Promise<void>;
   stop: () => Promise<void>;
   cancelDownload: () => void;
   revealHint: (fallbackNextRef?: WordRef) => void;
@@ -112,6 +126,7 @@ export function useRecitationTracker(
   const [downloadProgress, setDownloadProgress] =
     useState<DownloadProgress | null>(null);
   const [trackedPage, setTrackedPage] = useState<number | null>(null);
+  const [prefetchPage, setPrefetchPage] = useState<number | null>(null);
   const [blockedError, setBlockedError] = useState<ActiveMistake | null>(null);
   const [error, setError] = useState<TrackerError | null>(null);
   const [modelInfo, setModelInfo] = useState<TrackerModelInfo | null>(null);
@@ -140,6 +155,11 @@ export function useRecitationTracker(
   const getActiveWordBoundsRef = useRef(options.getActiveWordBounds);
   getActiveWordBoundsRef.current = options.getActiveWordBounds;
   const confirmWordBeforeReveal = options.confirmWordBeforeReveal ?? false;
+  const revealStrategy = options.revealStrategy;
+  const usesStagedReveal =
+    confirmWordBeforeReveal ||
+    revealStrategy === "quality-gated" ||
+    revealStrategy === "confirm-all";
   const strictness = options.strictness ?? DEFAULT_MEMORIZATION_STRICTNESS;
   const strictnessRef = useRef(strictness);
   strictnessRef.current = strictness;
@@ -154,11 +174,12 @@ export function useRecitationTracker(
         hasWord: (ref) => hasWordRef.current?.(ref) ?? false,
         getActiveWordBounds: () => getActiveWordBoundsRef.current?.() ?? null,
         confirmWordBeforeReveal,
+        revealStrategy,
         strictness: strictnessRef.current,
       });
     }
     return gateRef.current;
-  }, [confirmWordBeforeReveal]);
+  }, [confirmWordBeforeReveal, revealStrategy]);
 
   useEffect(() => {
     gateRef.current?.setStrictness(strictness);
@@ -174,6 +195,11 @@ export function useRecitationTracker(
   const isStartingRef = useRef(false);
   const cacheStateCommittedRef = useRef(false);
   const lastProgressKeyRef = useRef("");
+  const stageProgressRef = useRef<{
+    model?: DownloadProgress;
+    reference?: DownloadProgress;
+  }>({});
+  const maxDownloadFractionRef = useRef(0);
   const mountedRef = useRef(true);
 
   const noiseFloorDbRef = useRef(INITIAL_NOISE_FLOOR_DB);
@@ -181,23 +207,59 @@ export function useRecitationTracker(
   const statusRef = useRef<EngineStatus>("idle");
   const trackerStateRef = useRef<TrackerLockState | null>(null);
   const trackedPageRef = useRef<number | null>(null);
+  const prefetchPageRef = useRef<number | null>(null);
   const blockedErrorRef = useRef<ActiveMistake | null>(null);
-  const latestVerseKeyRef = useRef<string | null>(null);
+  const latestTrackedVerseKeyRef = useRef<string | null>(null);
+  const latestPrefetchVerseKeyRef = useRef<string | null>(null);
   const versePagesRef = useRef(versePages);
   versePagesRef.current = versePages;
+  const lastCheckedTierRef = useRef<ModelTierPreference>(initialTier);
 
   useEffect(() => {
-    if (!versePages || !latestVerseKeyRef.current) return;
-    const resolved = versePages[latestVerseKeyRef.current];
-    if (resolved !== undefined && resolved !== trackedPageRef.current) {
-      trackedPageRef.current = resolved;
-      setTrackedPage(resolved);
+    if (
+      options.defaultTier !== undefined &&
+      options.defaultTier !== activeTier
+    ) {
+      setActiveTier(options.defaultTier);
+    }
+  }, [activeTier, options.defaultTier]);
+
+  useEffect(() => {
+    if (!versePages) return;
+    if (latestTrackedVerseKeyRef.current) {
+      const resolvedTracked = versePages[latestTrackedVerseKeyRef.current];
+      if (
+        resolvedTracked !== undefined &&
+        resolvedTracked !== trackedPageRef.current
+      ) {
+        trackedPageRef.current = resolvedTracked;
+        setTrackedPage(resolvedTracked);
+      }
+    }
+    if (latestPrefetchVerseKeyRef.current) {
+      const resolvedPrefetch = versePages[latestPrefetchVerseKeyRef.current];
+      if (
+        resolvedPrefetch !== undefined &&
+        resolvedPrefetch !== prefetchPageRef.current
+      ) {
+        prefetchPageRef.current = resolvedPrefetch;
+        setPrefetchPage(resolvedPrefetch);
+      }
     }
   }, [versePages]);
 
   useEffect(() => {
+    const tierChanged = lastCheckedTierRef.current !== activeTier;
+    lastCheckedTierRef.current = activeTier;
+    if (statusRef.current !== "idle") {
+      return;
+    }
     let active = true;
-    void isTilawaModelCached(initialTier).then((cached) => {
+    if (tierChanged) {
+      cacheStateCommittedRef.current = false;
+    }
+    const concreteTier = resolveConcreteModelTier(activeTier);
+    void isTilawaModelCached(concreteTier).then((cached) => {
       if (active && !cacheStateCommittedRef.current) {
         setIsModelCached(cached);
       }
@@ -205,7 +267,7 @@ export function useRecitationTracker(
     return () => {
       active = false;
     };
-  }, [initialTier]);
+  }, [activeTier]);
 
   const emitGateEvents = useCallback(
     (events: GateEvent[]) => {
@@ -215,7 +277,8 @@ export function useRecitationTracker(
         listenersRef.current.forEach((listener) => listener(event));
 
         if (event.type === "reveal") {
-          latestVerseKeyRef.current = event.verseKey;
+          latestTrackedVerseKeyRef.current = event.verseKey;
+          latestPrefetchVerseKeyRef.current = event.verseKey;
           const rawPage = versePagesRef.current?.[event.verseKey];
           if (rawPage !== undefined) {
             const bounds = getActiveWordBoundsRef.current?.() ?? null;
@@ -255,7 +318,7 @@ export function useRecitationTracker(
       clearPendingFlushTimer();
       const gate = getGate();
       if (
-        !confirmWordBeforeReveal ||
+        !usesStagedReveal ||
         pendingRevealFlushMs <= 0 ||
         (!gate.hasPendingReveal() && !gate.hasSuspectedErrors())
       ) {
@@ -282,10 +345,10 @@ export function useRecitationTracker(
     },
     [
       clearPendingFlushTimer,
-      confirmWordBeforeReveal,
       emitGateEvents,
       getGate,
       pendingRevealFlushMs,
+      usesStagedReveal,
     ],
   );
 
@@ -335,13 +398,18 @@ export function useRecitationTracker(
         setError(null);
         setDownloadProgress(null);
         lastProgressKeyRef.current = "";
+        stageProgressRef.current = {};
+        maxDownloadFractionRef.current = 0;
         noiseFloorDbRef.current = INITIAL_NOISE_FLOOR_DB;
         lastActivityAtRef.current = Date.now();
         trackerStateRef.current = null;
         setTrackerState(null);
         trackedPageRef.current = null;
-        latestVerseKeyRef.current = null;
+        prefetchPageRef.current = null;
+        latestTrackedVerseKeyRef.current = null;
+        latestPrefetchVerseKeyRef.current = null;
         setTrackedPage(null);
+        setPrefetchPage(null);
         blockedErrorRef.current = null;
         setBlockedError(null);
         emitGateEvents(getGate().reset());
@@ -398,10 +466,69 @@ export function useRecitationTracker(
                   return;
                 }
                 callerOnProgress?.(progress);
-                const key = `${progress.stage}:${progress.fromCache}:${Math.floor(progress.fraction * 100)}`;
+                if (progress.stage === "warmup") {
+                  return;
+                }
+
+                stageProgressRef.current[progress.stage] = progress;
+                let modelStage = stageProgressRef.current.model;
+                let refStage = stageProgressRef.current.reference;
+
+                if (progress.total >= MULTI_MB_PROGRESS_THRESHOLD) {
+                  const concreteTier = resolveConcreteModelTier(tier);
+                  if (modelStage && !refStage) {
+                    refStage = {
+                      stage: "reference",
+                      loaded: 0,
+                      total: EXPECTED_REFERENCE_BYTES,
+                      fraction: 0,
+                      fromCache: false,
+                    };
+                  } else if (refStage && !modelStage) {
+                    modelStage = {
+                      stage: "model",
+                      loaded: 0,
+                      total: EXPECTED_MODEL_BYTES[concreteTier],
+                      fraction: 0,
+                      fromCache: false,
+                    };
+                  }
+                }
+
+                const stages = [modelStage, refStage].filter(
+                  (s): s is DownloadProgress => s !== undefined,
+                );
+                const networkStages = stages.filter((s) => !s.fromCache);
+                const activeStages =
+                  networkStages.length > 0 ? networkStages : stages;
+
+                let total = 0;
+                let loaded = 0;
+                for (const s of activeStages) {
+                  total += s.total;
+                  loaded += Math.min(s.loaded, s.total);
+                }
+
+                const rawFraction =
+                  total > 0 ? Math.min(1, loaded / total) : progress.fraction;
+                const fraction = Math.max(
+                  maxDownloadFractionRef.current,
+                  rawFraction,
+                );
+                maxDownloadFractionRef.current = fraction;
+
+                const allFromCache =
+                  stages.length > 0 && stages.every((s) => s.fromCache);
+                const key = `${Math.floor(fraction * 100)}:${allFromCache}`;
                 if (key !== lastProgressKeyRef.current) {
                   lastProgressKeyRef.current = key;
-                  setDownloadProgress(progress);
+                  setDownloadProgress({
+                    stage: progress.stage,
+                    loaded,
+                    total,
+                    fraction,
+                    fromCache: allFromCache,
+                  });
                 }
               },
               onModelReady: (info) => {
@@ -419,6 +546,37 @@ export function useRecitationTracker(
                 if (trackerStateRef.current !== update.state) {
                   trackerStateRef.current = update.state;
                   setTrackerState(update.state);
+                }
+                if (update.word) {
+                  const mappedRef = mapTilawaWordToFurqanRef(update.word);
+                  const verseKey = formatVerseKey(mappedRef);
+                  latestPrefetchVerseKeyRef.current = verseKey;
+                  const candidatePage = versePagesRef.current?.[verseKey];
+                  if (
+                    candidatePage !== undefined &&
+                    candidatePage !== prefetchPageRef.current
+                  ) {
+                    prefetchPageRef.current = candidatePage;
+                    setPrefetchPage(candidatePage);
+                  }
+                  if (
+                    update.state === "locked" &&
+                    trackedPageRef.current === null &&
+                    getGate().getSnapshot().blockedError === null
+                  ) {
+                    const bounds = getActiveWordBoundsRef.current?.() ?? null;
+                    const onVisiblePage =
+                      bounds !== null &&
+                      compareWordRef(mappedRef, bounds.first) >= 0 &&
+                      compareWordRef(mappedRef, bounds.last) <= 0;
+                    if (!onVisiblePage) {
+                      latestTrackedVerseKeyRef.current = verseKey;
+                      if (candidatePage !== undefined) {
+                        trackedPageRef.current = candidatePage;
+                        setTrackedPage(candidatePage);
+                      }
+                    }
+                  }
                 }
                 const events = getGate().handlePosition(update);
                 if (events.length > 0) {
@@ -457,6 +615,8 @@ export function useRecitationTracker(
                   setStatus("idle");
                   trackerStateRef.current = null;
                   setTrackerState(null);
+                  prefetchPageRef.current = null;
+                  setPrefetchPage(null);
                 }
               },
             },
@@ -526,6 +686,8 @@ export function useRecitationTracker(
     clearPendingFlushTimer();
     sessionTokenRef.current += 1;
     lastProgressKeyRef.current = "";
+    stageProgressRef.current = {};
+    maxDownloadFractionRef.current = 0;
 
     if (!mountedRef.current) return;
 
@@ -535,8 +697,11 @@ export function useRecitationTracker(
     setTrackerState(null);
     setDownloadProgress(null);
     trackedPageRef.current = null;
-    latestVerseKeyRef.current = null;
+    prefetchPageRef.current = null;
+    latestTrackedVerseKeyRef.current = null;
+    latestPrefetchVerseKeyRef.current = null;
     setTrackedPage(null);
+    setPrefetchPage(null);
     blockedErrorRef.current = null;
     setBlockedError(null);
     emitGateEvents(getGate().reset());
@@ -551,6 +716,8 @@ export function useRecitationTracker(
     abortControllerRef.current?.abort();
     abortControllerRef.current = null;
     lastProgressKeyRef.current = "";
+    stageProgressRef.current = {};
+    maxDownloadFractionRef.current = 0;
     statusRef.current = "idle";
     setStatus("idle");
     setDownloadProgress(null);
@@ -565,6 +732,17 @@ export function useRecitationTracker(
       emitGateEvents(getGate().revealHint(fallbackNextRef));
     },
     [clearPendingFlushTimer, emitGateEvents, getGate],
+  );
+
+  const prewarm = useCallback(
+    async (tier?: ModelTierPreference) => {
+      try {
+        await getEngine().prewarm?.(tier ?? activeTier);
+      } catch {
+        // Background pre-warming is best-effort and must never surface an error.
+      }
+    },
+    [activeTier, getEngine],
   );
 
   useEffect(() => {
@@ -629,12 +807,14 @@ export function useRecitationTracker(
     trackerState,
     downloadProgress,
     trackedPage,
+    prefetchPage,
     blockedError,
     error,
     modelInfo,
     isModelCached,
     activeTier,
     start,
+    prewarm,
     stop,
     cancelDownload,
     revealHint,

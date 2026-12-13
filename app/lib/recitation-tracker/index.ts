@@ -38,7 +38,12 @@ export {
 export type { MemorizationCueKind } from "@/app/lib/recitation-tracker/sound-cues";
 export {
   clearTilawaModelCache,
+  getModelTierApproxSizeMb,
+  isAppleMobileDevice,
   isTilawaModelCached,
+  isTilawaOrtRuntimeCached,
+  resolveAutoModelTier,
+  resolveConcreteModelTier,
 } from "@/app/lib/recitation-tracker/model-cache";
 export {
   createTilawaTrackerEngine,
@@ -57,9 +62,15 @@ export {
   parseWordLocation,
 } from "@/app/lib/recitation-tracker/word-map";
 export {
+  DEFAULT_MEMORIZATION_SCOPE,
   DEFAULT_MEMORIZATION_STRICTNESS,
+  DEFAULT_MODEL_TIER,
+  isMemorizationScope,
   isMemorizationStrictness,
+  isModelTierPreference,
+  MEMORIZATION_SCOPE_ORDER,
   MEMORIZATION_STRICTNESS_ORDER,
+  MODEL_TIER_ORDER,
 } from "@/app/lib/recitation-tracker/types";
 export type {
   ActiveMistake,
@@ -69,6 +80,7 @@ export type {
   GateResolveReason,
   MemorizationErrorClass,
   MemorizationPassage,
+  MemorizationScope,
   MemorizationStrictness,
   MistakeClass,
   ModelTierPreference,
@@ -76,6 +88,8 @@ export type {
   RawCheckerUpdate,
   RawPositionUpdate,
   RecitationTrackerEngine,
+  ResolvedModelTier,
+  RevealStrategy,
   TrackerEngineCallbacks,
   TrackerError,
   TrackerErrorCode,

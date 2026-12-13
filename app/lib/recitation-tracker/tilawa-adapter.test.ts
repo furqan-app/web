@@ -463,4 +463,173 @@ describe("createTilawaTrackerEngine", () => {
     });
     expect(prepared.released).toBe(true);
   });
+
+  it("supports Worker mode with prewarm deduplication and falls back to main thread if Worker init throws", async () => {
+    const posted: unknown[] = [];
+    const terminate = vi.fn();
+    const fakeWorker = {
+      onmessage: null as ((ev: MessageEvent) => void) | null,
+      onerror: null as ((ev: Event) => void) | null,
+      postMessage: vi.fn((msg: { type: string; reqId?: number }) => {
+        posted.push(msg);
+        if (msg.type === "prewarm" || msg.type === "dispose") {
+          setTimeout(() => {
+            fakeWorker.onmessage?.({
+              data: { type: "ok", reqId: msg.reqId },
+            } as MessageEvent);
+          }, 0);
+        }
+      }),
+      terminate,
+    } as unknown as Worker;
+
+    const createWorker = vi.fn().mockReturnValue(fakeWorker);
+    const engine = createTilawaTrackerEngine({
+      createWorker,
+      checkModelCached: vi.fn().mockResolvedValue(true),
+    });
+
+    await Promise.all([engine.prewarm?.("full"), engine.prewarm?.("full")]);
+    expect(createWorker).toHaveBeenCalledTimes(1);
+    expect(
+      posted.filter((m) => (m as { type: string }).type === "prewarm"),
+    ).toHaveLength(1);
+
+    await engine.dispose();
+    expect(terminate).toHaveBeenCalledTimes(1);
+
+    // Fallback when Worker constructor throws: start() transparently uses main-thread createTilawa + listen.
+    const prepared = createMockPreparedMic();
+    const { session } = createMockSession();
+    const listen = vi.fn().mockResolvedValue({ stop: vi.fn().mockResolvedValue(undefined) });
+    const createTilawa = vi.fn().mockResolvedValue({
+      model: { id: "tilawa-v2-lite", version: "2.0.1", tier: "lite", backend: "wasm" },
+      startFreeRecitation: vi.fn().mockReturnValue(session),
+      startMemorization: vi.fn().mockReturnValue(session),
+      listen,
+      dispose: vi.fn().mockResolvedValue(undefined),
+    });
+    vi.stubGlobal(
+      "Worker",
+      class {
+        constructor() {
+          throw new Error("Worker CSP blocked");
+        }
+      },
+    );
+    const fallbackEngine = createTilawaTrackerEngine({
+      loadModule: async () =>
+        ({
+          createTilawa,
+          prepareMicrophone: () => prepared,
+        }) as unknown as TilawaWebModule,
+      checkModelCached: vi.fn().mockResolvedValue(true),
+      useWorker: true,
+      createWorker: () => {
+        throw new Error("Worker unavailable");
+      },
+    });
+    const cb = createCallbacks();
+    const handle = await fallbackEngine.start({}, cb);
+    expect(createTilawa).toHaveBeenCalledTimes(1);
+    expect(listen).toHaveBeenCalledTimes(1);
+    expect(cb.onStatus).toHaveBeenCalledWith("listening");
+    await handle.stop();
+    expect(prepared.released).toBe(false);
+    await fallbackEngine.dispose();
+  });
+
+  it("posts abort-load to Worker when start() is aborted mid-download", async () => {
+    const posted: Array<{ type: string; reqId?: number }> = [];
+    const fakeWorker = {
+      onmessage: null as ((ev: MessageEvent) => void) | null,
+      onerror: null as ((ev: Event) => void) | null,
+      postMessage: vi.fn((msg: { type: string; reqId?: number }) => {
+        posted.push(msg);
+      }),
+      terminate: vi.fn(),
+    } as unknown as Worker;
+
+    const engine = createTilawaTrackerEngine({
+      createWorker: () => fakeWorker,
+      checkModelCached: vi.fn().mockResolvedValue(false),
+    });
+
+    const controller = new AbortController();
+    const cb = createCallbacks();
+    const startPromise = engine.start(
+      { tier: "full", signal: controller.signal },
+      cb,
+    );
+
+    await Promise.resolve();
+    await Promise.resolve();
+    controller.abort();
+
+    await expect(startPromise).rejects.toMatchObject({ name: "AbortError" });
+    expect(posted.some((m) => m.type === "abort-load")).toBe(true);
+    expect(posted.some((m) => m.type === "stop")).toBe(true);
+  });
+
+  it("tries configured mirror assetBase first and falls back to tilawa.dev on non-abort failure", async () => {
+    const { session } = createMockSession();
+    const listen = vi.fn().mockResolvedValue({
+      sampleRate: 16000,
+      speaking: true,
+      stop: vi.fn().mockResolvedValue([]),
+    } satisfies Microphone);
+
+    const createTilawa = vi
+      .fn()
+      .mockRejectedValueOnce(new Error("Mirror 503"))
+      .mockResolvedValueOnce({
+        model: {
+          id: "m",
+          version: "1",
+          sha256: null,
+          tier: "lite",
+          backend: "wasm",
+          fallbacks: [],
+        },
+        startFreeRecitation: () => session,
+        startMemorization: () => session,
+        listen,
+        dispose: vi.fn(),
+      } as unknown as Tilawa);
+
+    const engine = createTilawaTrackerEngine({
+      loadModule: vi.fn().mockResolvedValue({
+        prepareMicrophone: createMockPreparedMic,
+        createTilawa,
+      }),
+      checkModelCached: vi.fn().mockResolvedValue(false),
+      assetBase: "https://huggingface.co/furqan/tilawa-v2/resolve/main/v2",
+    });
+
+    const handle = await engine.start({ tier: "lite" }, createCallbacks());
+    expect(createTilawa).toHaveBeenCalledTimes(2);
+    expect(createTilawa.mock.calls[0][0]).toMatchObject({
+      assetBase: "https://huggingface.co/furqan/tilawa-v2/resolve/main/v2/",
+    });
+    expect(createTilawa.mock.calls[1][0]).toMatchObject({
+      assetBase: "https://tilawa.dev/v2/",
+    });
+    await handle.stop();
+
+    // Must NOT fall back on AbortError.
+    const abortErr = new DOMException("Aborted", "AbortError");
+    const createTilawaAbort = vi.fn().mockRejectedValueOnce(abortErr);
+    const abortEngine = createTilawaTrackerEngine({
+      loadModule: vi.fn().mockResolvedValue({
+        prepareMicrophone: createMockPreparedMic,
+        createTilawa: createTilawaAbort,
+      }),
+      checkModelCached: vi.fn().mockResolvedValue(false),
+      assetBase: "https://huggingface.co/furqan/tilawa-v2/resolve/main/v2/",
+    });
+    await expect(
+      abortEngine.start({ tier: "lite" }, createCallbacks()),
+    ).rejects.toMatchObject({ name: "AbortError" });
+    expect(createTilawaAbort).toHaveBeenCalledTimes(1);
+  });
 });

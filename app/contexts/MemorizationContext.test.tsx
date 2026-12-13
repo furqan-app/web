@@ -16,24 +16,31 @@ declare global {
 
 const {
   mockTrackerStart,
+  mockTrackerPrewarm,
   mockTrackerStop,
   mockTrackerCancelDownload,
   mockTrackerClearCache,
   mockTrackerRevealHint,
   mockPrimeCue,
   mockPlayCue,
+  mockIsTilawaModelCached,
+  mockIsTilawaOrtRuntimeCached,
 } = vi.hoisted(() => ({
   mockTrackerStart: vi.fn().mockResolvedValue(undefined),
+  mockTrackerPrewarm: vi.fn().mockResolvedValue(undefined),
   mockTrackerStop: vi.fn().mockResolvedValue(undefined),
   mockTrackerCancelDownload: vi.fn(),
   mockTrackerClearCache: vi.fn().mockResolvedValue(undefined),
   mockTrackerRevealHint: vi.fn(),
   mockPrimeCue: vi.fn(),
   mockPlayCue: vi.fn(),
+  mockIsTilawaModelCached: vi.fn().mockResolvedValue(true),
+  mockIsTilawaOrtRuntimeCached: vi.fn().mockResolvedValue(true),
 }));
 let mockTrackerStatus: UseRecitationTrackerResult["status"] = "idle";
 let mockIsModelCached = false;
 let mockTrackedPage: number | null = null;
+let mockPrefetchPage: number | null = null;
 let mockBlockedError: UseRecitationTrackerResult["blockedError"] = null;
 let mockTrackerError: UseRecitationTrackerResult["error"] = null;
 let mockIsOnReaderRoute = true;
@@ -46,6 +53,8 @@ vi.mock("@/app/lib/recitation-tracker", async (importOriginal) => {
     ...actual,
     primeMemorizationCueAudio: mockPrimeCue,
     playMemorizationCue: mockPlayCue,
+    isTilawaModelCached: mockIsTilawaModelCached,
+    isTilawaOrtRuntimeCached: mockIsTilawaOrtRuntimeCached,
   };
 });
 
@@ -59,12 +68,14 @@ vi.mock("@/app/hooks/use-recitation-tracker", () => ({
     trackerState: null,
     downloadProgress: null,
     trackedPage: mockTrackedPage,
+    prefetchPage: mockPrefetchPage,
     blockedError: mockBlockedError,
     error: mockTrackerError,
     modelInfo: null,
     isModelCached: mockIsModelCached,
     activeTier: "auto",
     start: mockTrackerStart,
+    prewarm: mockTrackerPrewarm,
     stop: mockTrackerStop,
     cancelDownload: mockTrackerCancelDownload,
     revealHint: mockTrackerRevealHint,
@@ -82,6 +93,8 @@ import {
   findNextUnrevealedWordRef,
   getActivePanelWordBounds,
   hasDomWordRef,
+  MEMORIZATION_MODEL_TIER_STORAGE_KEY,
+  MEMORIZATION_SCOPE_STORAGE_KEY,
   MEMORIZATION_STRICTNESS_STORAGE_KEY,
   MemorizationProvider,
   useMemorization,
@@ -243,9 +256,13 @@ describe("MemorizationProvider & MemorizationFollow", () => {
     mockTrackerStatus = "idle";
     mockIsModelCached = false;
     mockTrackedPage = null;
+    mockPrefetchPage = null;
     mockBlockedError = null;
     mockTrackerError = null;
     mockIsOnReaderRoute = true;
+    mockIsTilawaModelCached.mockReset().mockResolvedValue(true);
+    mockIsTilawaOrtRuntimeCached.mockReset().mockResolvedValue(true);
+    mockTrackerPrewarm.mockReset().mockResolvedValue(undefined);
     mockListeners.clear();
     vi.clearAllMocks();
   });
@@ -490,6 +507,146 @@ describe("MemorizationProvider & MemorizationFollow", () => {
       fresh.unmount();
     } finally {
       vi.unstubAllGlobals();
+    }
+  });
+
+  it("supports scope (page passage vs free with multi-surah fallback), modelTier persistence, and MemorizationFollow onPrefetch", () => {
+    const backingStore = new Map<string, string>();
+    const localStorageMock = {
+      getItem: (key: string) => backingStore.get(key) ?? null,
+      setItem: (key: string, value: string) => {
+        backingStore.set(key, value);
+      },
+    };
+    const words: Array<{ attr: string }> = [
+      { attr: "2:10:1" },
+      { attr: "2:12:4" },
+    ];
+    const docMock = {
+      documentElement: {
+        setAttribute: vi.fn(),
+        removeAttribute: vi.fn(),
+        getAttribute: vi.fn().mockReturnValue(null),
+        querySelectorAll: () => [],
+      },
+      querySelectorAll: (selector: string) => {
+        if (selector === ".fq-qword[data-fq-word]") {
+          return words.map((w) => ({
+            getAttribute: (name: string) =>
+              name === "data-fq-word" ? w.attr : null,
+            classList: {
+              contains: () => false,
+              add: vi.fn(),
+              remove: vi.fn(),
+            },
+          }));
+        }
+        return [];
+      },
+    };
+    vi.stubGlobal("window", { localStorage: localStorageMock });
+    vi.stubGlobal("document", docMock);
+
+    vi.useFakeTimers();
+    try {
+      mockIsModelCached = true;
+      const onFollow = vi.fn();
+      const onPrefetch = vi.fn();
+      mockTrackerStatus = "listening";
+      mockPrefetchPage = 440;
+
+      const mounted = mountWithContext((props) => (
+        <MemorizationFollow
+          anchor={props?.anchor ?? 2}
+          isDouble={props?.isDouble ?? false}
+          onFollow={onFollow}
+          onPrefetch={onPrefetch}
+        />
+      ));
+
+      // Debounced 150ms before firing.
+      expect(onPrefetch).not.toHaveBeenCalled();
+      act(() => {
+        vi.advanceTimersByTime(150);
+      });
+      expect(onPrefetch).toHaveBeenCalledTimes(1);
+      expect(onPrefetch).toHaveBeenCalledWith(440);
+
+      // Re-rendering with the same prefetchPage dedupes; matching visible anchor suppresses prefetch.
+      mounted.rerender({ anchor: 2, isDouble: false });
+      act(() => {
+        vi.advanceTimersByTime(150);
+      });
+      expect(onPrefetch).toHaveBeenCalledTimes(1);
+
+      mounted.rerender({ anchor: 440, isDouble: false });
+      act(() => {
+        vi.advanceTimersByTime(150);
+      });
+      expect(onPrefetch).toHaveBeenCalledTimes(1);
+
+      act(() => {
+        mounted.ctx.setScope("page");
+        mounted.ctx.setModelTier("full");
+      });
+      expect(backingStore.get(MEMORIZATION_SCOPE_STORAGE_KEY)).toBe("page");
+      expect(backingStore.get(MEMORIZATION_MODEL_TIER_STORAGE_KEY)).toBe(
+        "full",
+      );
+      expect(mounted.ctx.resolvedModelTier).toBe("full");
+
+      // Single-surah page bounds -> passes mode: "passage".
+      act(() => {
+        mounted.ctx.requestStart();
+      });
+      expect(mockTrackerStart).toHaveBeenLastCalledWith({
+        tier: "full",
+        mode: "passage",
+        passage: { surah: 2, fromAyah: 10, toAyah: 12 },
+      });
+
+      // Multi-surah page bounds -> safely falls back to mode: "free".
+      words[1].attr = "3:1:2";
+      act(() => {
+        mounted.ctx.requestStart();
+      });
+      expect(mockTrackerStart).toHaveBeenLastCalledWith({
+        tier: "full",
+        mode: "free",
+      });
+
+      mounted.unmount();
+    } finally {
+      vi.useRealTimers();
+      vi.unstubAllGlobals();
+    }
+  });
+
+  it("prewarms in background only when idle on reader route and model + ORT caches are ready", async () => {
+    vi.useFakeTimers();
+    try {
+      mockIsModelCached = true;
+      mockTrackerStatus = "idle";
+      mockIsOnReaderRoute = true;
+
+      const mounted = mountWithContext();
+      await act(async () => {
+        await vi.advanceTimersByTimeAsync(2600);
+      });
+      expect(mockTrackerPrewarm).toHaveBeenCalledTimes(1);
+
+      // Non-reader route must not schedule prewarm.
+      mockTrackerPrewarm.mockClear();
+      mockIsOnReaderRoute = false;
+      mounted.rerender();
+      await act(async () => {
+        await vi.advanceTimersByTimeAsync(3000);
+      });
+      expect(mockTrackerPrewarm).not.toHaveBeenCalled();
+
+      mounted.unmount();
+    } finally {
+      vi.useRealTimers();
     }
   });
 });

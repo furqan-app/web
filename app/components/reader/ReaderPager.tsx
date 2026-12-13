@@ -443,6 +443,57 @@ export function ReaderPager({
     [commitTo],
   );
 
+  const warmPageJson = useCallback(
+    (target: number) => {
+      const { rightPage, leftPage } = getPagePair(target);
+      return Promise.all(
+        [rightPage, leftPage].map((page) =>
+          queryClient.prefetchQuery({
+            queryKey: pageQueryKey(page, mushafId),
+            queryFn: () => fetchPageAPI(page, mushafId),
+            staleTime: Infinity,
+            // Must match usePage: with the default "online" mode an offline
+            // swipe creates a PAUSED prefetch, and React Query then blocks
+            // that page's mount fetch behind the paused retryer's promise
+            // (Query.fetch returns the in-flight promise when data is
+            // undefined) — the page hangs on skeleton even though its JSON
+            // is in the SW cache (#405, Addendum 7 fix A).
+            networkMode: "always",
+          }),
+        ),
+      );
+    },
+    [queryClient, mushafId],
+  );
+
+  const warmPageFonts = useCallback(
+    (target: number) => {
+      // Same visibility scoping as baseFontIds: pair-expand only in double view,
+      // or a single-page session eagerly downloads a partner font it will never
+      // paint (ADR 0029's Addendum). Colour-glyph editions warm through a
+      // separate cache-priming path (ADR 0034 Addendum) since their fonts never
+      // enter this registry — see warmColorGlyphFont.
+      const { rightPage, leftPage } = getPagePair(target);
+      const targetIds = isDouble ? [rightPage, leftPage] : [target];
+      if (edition.usesColorGlyphs) {
+        warmColorGlyphFont(targetIds, edition);
+        return;
+      }
+      ensurePageFonts(targetIds, edition);
+    },
+    [isDouble, edition],
+  );
+
+  // Speculative JSON + font warming for MemorizationFollow when a far-away page
+  // candidate appears during acquiring/ambiguous tracking (ADR 0028 / ADR 0034).
+  const prefetchPageForMemorization = useCallback(
+    (target: number) => {
+      void warmPageJson(target);
+      warmPageFonts(target);
+    },
+    [warmPageJson, warmPageFonts],
+  );
+
   // Kept identity-stable so memo'd Panels don't re-render (and therefore aren't
   // torn down) when the keyed window shifts — the load-bearing piece of the
   // no-flicker recenter. A ref holds the latest impl (fresh nextAnchor/prevAnchor).
@@ -839,29 +890,9 @@ export function ReaderPager({
   useEffect(() => {
     let cancelled = false;
 
-    const warmJson = (target: number) => {
-      const { rightPage, leftPage } = getPagePair(target);
-      return Promise.all(
-        [rightPage, leftPage].map((page) =>
-          queryClient.prefetchQuery({
-            queryKey: pageQueryKey(page, mushafId),
-            queryFn: () => fetchPageAPI(page, mushafId),
-            staleTime: Infinity,
-            // Must match usePage: with the default "online" mode an offline
-            // swipe creates a PAUSED prefetch, and React Query then blocks
-            // that page's mount fetch behind the paused retryer's promise
-            // (Query.fetch returns the in-flight promise when data is
-            // undefined) — the page hangs on skeleton even though its JSON
-            // is in the SW cache (#405, Addendum 7 fix A).
-            networkMode: "always",
-          }),
-        ),
-      );
-    };
-
     const stageA = Promise.all([
-      warmJson(nextAnchor),
-      warmJson(prevAnchor),
+      warmPageJson(nextAnchor),
+      warmPageJson(prevAnchor),
       // The window's fonts are registered by FontFaceInjector, not here — this
       // only waits on the faces it created. Registration stays a single call site
       // (ADR 0029); child effects run before parent effects, so they exist by now.
@@ -876,20 +907,8 @@ export function ReaderPager({
 
       const goNext = lastDirection.current === "next";
       const target = stepAnchor(goNext ? nextAnchor : prevAnchor, goNext, isDouble);
-      warmJson(target);
-
-      // Same visibility scoping as baseFontIds: pair-expand only in double view,
-      // or a single-page session eagerly downloads a partner font it will never
-      // paint (ADR 0029's Addendum). Colour-glyph editions warm through a
-      // separate cache-priming path (ADR 0034 Addendum) since their fonts never
-      // enter this registry — see warmColorGlyphFont.
-      const { rightPage, leftPage } = getPagePair(target);
-      const targetIds = isDouble ? [rightPage, leftPage] : [target];
-      if (edition.usesColorGlyphs) {
-        warmColorGlyphFont(targetIds, edition);
-        return;
-      }
-      ensurePageFonts(targetIds, edition);
+      void warmPageJson(target);
+      warmPageFonts(target);
     });
 
     return () => {
@@ -897,7 +916,7 @@ export function ReaderPager({
     };
     // baseFontIds is a new array each render; the joined key is the real dep.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [anchor, nextAnchor, prevAnchor, isDouble, baseFontIdsKey, queryClient, mushafId, edition]);
+  }, [anchor, nextAnchor, prevAnchor, isDouble, baseFontIdsKey, warmPageJson, warmPageFonts, edition]);
 
   return (
     <>
@@ -915,7 +934,12 @@ export function ReaderPager({
       />
       <RecitationPageSync firstVerseKey={firstVerseKey} pageNumber={pageNumber} />
       <RecitationFollow anchor={pageNumber} isDouble={isDouble} onFollow={followTo} />
-      <MemorizationFollow anchor={pageNumber} isDouble={isDouble} onFollow={followTo} />
+      <MemorizationFollow
+        anchor={pageNumber}
+        isDouble={isDouble}
+        onFollow={followTo}
+        onPrefetch={prefetchPageForMemorization}
+      />
       <ReaderPageSync anchor={pageNumber} isDouble={isDouble} />
       <MushafSwitchSync
         anchor={pageNumber}

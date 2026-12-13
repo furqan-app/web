@@ -12,6 +12,39 @@ export type MemorizationPassage = {
 
 export type ModelTierPreference = "auto" | "lite" | "full";
 
+export type ResolvedModelTier = "lite" | "full";
+
+export const DEFAULT_MODEL_TIER: ModelTierPreference = "auto";
+
+export const MODEL_TIER_ORDER: readonly ModelTierPreference[] = [
+  "auto",
+  "lite",
+  "full",
+];
+
+/** Type guard validating persisted or incoming model tier preferences. */
+export function isModelTierPreference(
+  value: unknown,
+): value is ModelTierPreference {
+  return value === "auto" || value === "lite" || value === "full";
+}
+
+export type RevealStrategy = "immediate" | "confirm-all" | "quality-gated";
+
+export type MemorizationScope = "free" | "page";
+
+export const DEFAULT_MEMORIZATION_SCOPE: MemorizationScope = "free";
+
+export const MEMORIZATION_SCOPE_ORDER: readonly MemorizationScope[] = [
+  "free",
+  "page",
+];
+
+/** Type guard validating persisted or incoming memorization tracking scope values. */
+export function isMemorizationScope(value: unknown): value is MemorizationScope {
+  return value === "free" || value === "page";
+}
+
 export type MemorizationStrictness = "easy" | "medium" | "strict";
 
 export const DEFAULT_MEMORIZATION_STRICTNESS: MemorizationStrictness = "easy";
@@ -180,5 +213,6 @@ export type RecitationTrackerEngine = {
     options: TrackerSessionOptions,
     callbacks: TrackerEngineCallbacks,
   ) => Promise<TrackerSessionHandle>;
+  prewarm?: (tier?: ModelTierPreference) => Promise<void>;
   dispose: () => Promise<void>;
 };

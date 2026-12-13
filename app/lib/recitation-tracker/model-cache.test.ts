@@ -1,9 +1,20 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import {
+  isTilawaModelOrReferenceUrl,
+  isTilawaOrtRuntimeUrl,
+  normalizeTilawaAssetBase,
   TILAWA_MODEL_CACHE_NAME,
   TILAWA_ORT_CACHE_NAME,
 } from "@constants/offline";
-import { clearTilawaModelCache, isTilawaModelCached } from "./model-cache";
+import {
+  clearTilawaModelCache,
+  getModelTierApproxSizeMb,
+  isAppleMobileDevice,
+  isTilawaModelCached,
+  isTilawaOrtRuntimeCached,
+  resolveAutoModelTier,
+  resolveConcreteModelTier,
+} from "./model-cache";
 
 function mockCaches(urls: string[]) {
   const deletedNames: string[] = [];
@@ -70,5 +81,99 @@ describe("model-cache", () => {
     await clearTilawaModelCache();
     expect(deletedNames).toEqual([TILAWA_MODEL_CACHE_NAME]);
     expect(deletedNames).not.toContain(TILAWA_ORT_CACHE_NAME);
+  });
+
+  it("resolves auto tier and Apple mobile devices accurately", () => {
+    expect(isAppleMobileDevice({ userAgent: "Mozilla/5.0 (iPhone)" })).toBe(true);
+    expect(
+      isAppleMobileDevice({
+        userAgent: "Mozilla/5.0 (Macintosh; Intel Mac OS X)",
+        maxTouchPoints: 5,
+      }),
+    ).toBe(true);
+    expect(
+      isAppleMobileDevice({
+        userAgent: "Mozilla/5.0 (Macintosh; Intel Mac OS X)",
+        maxTouchPoints: 0,
+      }),
+    ).toBe(false);
+
+    expect(
+      resolveAutoModelTier({
+        userAgent: "Mozilla/5.0 (Macintosh; Intel Mac OS X)",
+        maxTouchPoints: 0,
+        deviceMemory: 8,
+      }),
+    ).toBe("full");
+    expect(
+      resolveAutoModelTier({
+        userAgent: "Mozilla/5.0 (Linux; Android 14)",
+        deviceMemory: 8,
+      }),
+    ).toBe("lite");
+    expect(
+      resolveAutoModelTier({
+        userAgent: "Mozilla/5.0 (X11; Linux x86_64)",
+        deviceMemory: 2,
+      }),
+    ).toBe("lite");
+
+    expect(resolveConcreteModelTier("full", { userAgent: "iPhone" })).toBe("full");
+    expect(resolveConcreteModelTier("lite", { userAgent: "Linux" })).toBe("lite");
+    expect(getModelTierApproxSizeMb("lite")).toBe(25);
+    expect(getModelTierApproxSizeMb("full")).toBe(68);
+  });
+
+  it("checks whether the ORT runtime wasm binary is cached in tilawa-ort-v1", async () => {
+    mockCaches(["https://tilawa.dev/v2/runtime/ort/1.30.0/ort-wasm.mjs"]);
+    await expect(isTilawaOrtRuntimeCached()).resolves.toBe(false);
+
+    mockCaches([
+      "https://tilawa.dev/v2/runtime/ort/1.30.0/ort-wasm-simd-threaded.wasm",
+    ]);
+    await expect(isTilawaOrtRuntimeCached()).resolves.toBe(true);
+
+    vi.stubGlobal("caches", undefined);
+    await expect(isTilawaOrtRuntimeCached()).resolves.toBe(false);
+  });
+
+  it("normalizes mirror assetBase URLs and matches default, HF mirror, and HF CDN redirect routes", () => {
+    expect(normalizeTilawaAssetBase("")).toBeUndefined();
+    expect(normalizeTilawaAssetBase("http://evil.example.com/v2")).toBeUndefined();
+    expect(
+      normalizeTilawaAssetBase("https://huggingface.co/furqan/tilawa-v2/resolve/main/v2"),
+    ).toBe("https://huggingface.co/furqan/tilawa-v2/resolve/main/v2/");
+
+    const mirror = "https://huggingface.co/furqan/tilawa-v2/resolve/main/v2/";
+    expect(
+      isTilawaModelOrReferenceUrl(
+        new URL("https://tilawa.dev/v2/models/tilawa-v2-lite-c16-l128-int8/1/model.onnx"),
+        mirror,
+      ),
+    ).toBe(true);
+    expect(
+      isTilawaModelOrReferenceUrl(
+        new URL(`${mirror}reference/ref-v3.json`),
+        mirror,
+      ),
+    ).toBe(true);
+    expect(
+      isTilawaModelOrReferenceUrl(
+        new URL("https://us.aws.cdn.hf.co/xet-bridge-us/abc/model.onnx"),
+        mirror,
+      ),
+    ).toBe(true);
+    expect(
+      isTilawaOrtRuntimeUrl(
+        new URL(`${mirror}runtime/ort/1.30.0/ort-wasm-simd-threaded.wasm`),
+        mirror,
+      ),
+    ).toBe(true);
+    expect(
+      isTilawaOrtRuntimeUrl(
+        new URL("https://example.com/v2/runtime/ort/1.30.0/ort.wasm"),
+        mirror,
+      ),
+    ).toBe(false);
   });
 });
