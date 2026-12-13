@@ -1,52 +1,93 @@
 /**
  * Generates two immutable static JSON files, `public/quran/reciters-{ar,en}.json`
- * — the data source for RecitationContext's reciter list. Precached as part of the
- * app shell (see globPublicPatterns in next.config.mjs), so the client never hits
- * QDC live at launch (ADR 0049).
+ * from the curated manifest `data/reciters-manifest.json` (ADR 0049, ADR 0082).
  *
- * The mapping below MUST stay in sync with the `Reciter` type in
- * app/types/recitation.ts (qdc-provider.ts's own getReciters was removed when
- * this script replaced it — ADR 0049). Run manually when QDC's reciter roster
- * changes: `npm run generate:quran-reciters`. Output is committed, so dev and
- * prod serve it identically.
+ * Precached as part of the app shell (see globPublicPatterns in next.config.mjs),
+ * so the client never hits any upstream reciters endpoint at launch.
+ * Run manually whenever `data/reciters-manifest.json` changes:
+ *   npm run generate:quran-reciters
  */
 const fs = require("fs");
 const path = require("path");
 
-const QDC_BASE_URL = "https://api.qurancdn.com/api/qdc";
+const ROOT_DIR = path.join(__dirname, "../..");
+const MANIFEST_PATH = path.join(ROOT_DIR, "data/reciters-manifest.json");
+const TIMINGS_DIR = path.join(ROOT_DIR, "data/recitation-timings");
+const PUBLIC_DIR = path.join(ROOT_DIR, "public");
 const LOCALES = ["ar", "en"];
 
-async function generateForLocale(locale) {
-  const res = await fetch(`${QDC_BASE_URL}/audio/reciters?language=${locale}`);
-  if (!res.ok) {
-    throw new Error(`QDC reciters request failed for locale "${locale}": ${res.status}`);
+function resolveAvatar(avatarPath) {
+  if (!avatarPath) return null;
+  const diskPath = path.join(PUBLIC_DIR, avatarPath.replace(/^\//, ""));
+  return fs.existsSync(diskPath) ? avatarPath : null;
+}
+
+function assertEntriesReady(manifest) {
+  const missing = [];
+  for (const entry of manifest) {
+    if (entry.provider !== "static-timings") continue;
+    const timingPath = path.join(TIMINGS_DIR, `${entry.id}.json.gz`);
+    if (!fs.existsSync(timingPath)) {
+      missing.push(`[${entry.id}] ${entry.name} (data/recitation-timings/${entry.id}.json.gz)`);
+    }
   }
+  if (missing.length > 0) {
+    throw new Error(
+      `Missing static timing file(s) for manifest entries:\n  - ${missing.join("\n  - ")}`,
+    );
+  }
+}
 
-  const { reciters } = await res.json();
+const STYLE_AR = {
+  Murattal: "مرتل",
+  Mujawwad: "مجود",
+  Muallim: "المعلم",
+  "Kids repeat": "ترديد الأطفال",
+};
 
-  // Mirrors the Reciter shape (app/types/recitation.ts) that qdc-provider.ts's
-  // now-removed getReciters used to produce.
-  const mapped = reciters.map((r) => ({
-    id: r.id,
-    name: r.name,
-    translatedName: r.translated_name?.name ?? r.name,
-    style: r.style?.name ?? null,
+function localizeStyle(style, locale) {
+  if (!style) return null;
+  if (locale === "ar") return STYLE_AR[style] ?? style;
+  return style;
+}
+
+const STYLE_ORDER = {
+  Murattal: 0,
+  Mujawwad: 1,
+  Muallim: 2,
+  "Kids repeat": 3,
+};
+
+function generateForLocale(readyEntries, locale) {
+  const sorted = [...readyEntries].sort((a, b) => {
+    const nameA = locale === "ar" ? a.nameAr : a.nameEn;
+    const nameB = locale === "ar" ? b.nameAr : b.nameEn;
+    const cmp = nameA.localeCompare(nameB, locale);
+    if (cmp !== 0) return cmp;
+    return (STYLE_ORDER[a.style] ?? 99) - (STYLE_ORDER[b.style] ?? 99);
+  });
+
+  const mapped = sorted.map((entry) => ({
+    id: entry.id,
+    name: entry.name,
+    translatedName: locale === "ar" ? entry.nameAr : entry.nameEn,
+    style: localizeStyle(entry.style, locale),
+    munfasilRule: entry.munfasilRule,
+    avatar: resolveAvatar(entry.avatar),
   }));
 
-  const outFile = path.join(__dirname, `../../public/quran/reciters-${locale}.json`);
+  const outFile = path.join(PUBLIC_DIR, `quran/reciters-${locale}.json`);
   fs.mkdirSync(path.dirname(outFile), { recursive: true });
   fs.writeFileSync(outFile, JSON.stringify(mapped));
   console.log(`Done — wrote ${mapped.length} reciters → public/quran/reciters-${locale}.json`);
 }
 
-async function main() {
+function main() {
+  const manifest = JSON.parse(fs.readFileSync(MANIFEST_PATH, "utf8"));
+  assertEntriesReady(manifest);
   for (const locale of LOCALES) {
-    console.log(`Generating static reciters JSON for locale "${locale}"`);
-    await generateForLocale(locale);
+    generateForLocale(manifest, locale);
   }
 }
 
-main().catch((err) => {
-  console.error(err);
-  process.exit(1);
-});
+main();

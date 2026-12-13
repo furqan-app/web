@@ -194,12 +194,17 @@ export type ClientToSwMessage =
 export const RECITATION_DOWNLOAD_CACHE_VERSION = 1;
 export const RECITATION_DOWNLOAD_CACHE_NAME = `recitation-download-v${RECITATION_DOWNLOAD_CACHE_VERSION}`;
 
-// QDC's audio CDN — confirmed live (2026-08-17) to be stable across every
-// reciter tested (only the path varies), and to send
-// `access-control-allow-origin: *` + `accept-ranges: bytes` — the CORS and
-// Range-request support RangeRequestsPlugin needs to serve real `<audio>`
-// seeks from a fully-cached cross-origin response.
-export const RECITATION_AUDIO_HOST = "download.quranicaudio.com";
+// Recitation audio CDNs — confirmed live to send `access-control-allow-origin: *`
+// + `accept-ranges: bytes` (ADR 0046, ADR 0082) so RangeRequestsPlugin can serve
+// real `<audio>` seeks from a fully-cached cross-origin response.
+export const RECITATION_AUDIO_HOSTS = [
+  "download.quranicaudio.com",
+  "cdn.mp3quran.net",
+] as const;
+
+export function isRecitationAudioHost(hostname: string): boolean {
+  return (RECITATION_AUDIO_HOSTS as readonly string[]).includes(hostname);
+}
 
 // The registry of what's deliberately downloaded lives in localStorage under
 // the "recitationDownloads" key via app/utils/storage.ts's typed helper — no
