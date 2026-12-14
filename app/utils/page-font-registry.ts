@@ -19,18 +19,37 @@ const MAX_KEPT = 24;
 
 const registry = new Map<string, FontFace>();
 
+// Keys of the current visible window. Never evicted: Stage B lookahead and the
+// memorization far-page prefetch add faces on top of the window, and evicting
+// the oldest entry must never drop a page the reader is looking at (#833).
+let pinnedKeys = new Set<string>();
+
 const keyOf = (mushafId: number, page: number) => `${mushafId}:${page}`;
 
-export function ensurePageFonts(ids: number[], edition: MushafEdition): void {
+// `pin: true` marks `ids` as the current visible window, replacing the previous
+// pinned set — only the window owner (FontFaceInjector) passes it; warm-ahead
+// callers leave the pins alone. Ids are touched in the given order, so the last
+// id is the most recently used regardless of page number.
+export function ensurePageFonts(
+  ids: number[],
+  edition: MushafEdition,
+  { pin = false }: { pin?: boolean } = {},
+): void {
   for (const id of ids) {
     const key = keyOf(edition.id, id);
     const existing = registry.get(key);
-    if (existing) {
+    if (existing && existing.status !== "error") {
       // Re-insert to mark most-recently-used — Map iteration order is insertion
-      // order, so this keeps the current window at the end (safe from eviction).
+      // order, so eviction walks from the least recently used end.
       registry.delete(key);
       registry.set(key, existing);
       continue;
+    }
+    // A face that failed to load (e.g. offline before its font was cached) is
+    // replaced with a fresh immutable face rather than retried in place.
+    if (existing) {
+      registry.delete(key);
+      document.fonts.delete(existing);
     }
     const face = new FontFace(
       edition.fontFamily(id),
@@ -42,13 +61,28 @@ export function ensurePageFonts(ids: number[], edition: MushafEdition): void {
     face.load().catch(() => {});
   }
 
-  while (registry.size > MAX_KEPT) {
-    const oldestKey = registry.keys().next().value;
-    if (oldestKey === undefined) break;
-    const oldestFace = registry.get(oldestKey);
-    registry.delete(oldestKey);
-    if (oldestFace) document.fonts.delete(oldestFace);
+  if (pin) pinnedKeys = new Set(ids.map((id) => keyOf(edition.id, id)));
+
+  for (const key of Array.from(registry.keys())) {
+    if (registry.size <= MAX_KEPT) break;
+    if (pinnedKeys.has(key)) continue;
+    const face = registry.get(key);
+    registry.delete(key);
+    if (face) document.fonts.delete(face);
   }
+}
+
+// True only when this page's face is registered AND finished loading.
+// `document.fonts.check()` alone is not a readiness signal: it returns true when
+// NO face matches the family (and for errored faces), which let an evicted or
+// not-yet-registered page paint in the fallback font with no skeleton (#833).
+// Colour-glyph editions never enter the registry (CSS-declared faces), so they
+// keep the check() signal.
+export function isPageFontLoaded(id: number, edition: MushafEdition): boolean {
+  if (edition.usesColorGlyphs) {
+    return document.fonts.check(`1px "${edition.fontFamily(id)}"`);
+  }
+  return registry.get(keyOf(edition.id, id))?.status === "loaded";
 }
 
 // Settles once every ALREADY-REGISTERED face for `ids` has finished downloading.

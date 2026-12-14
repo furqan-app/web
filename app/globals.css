@@ -545,17 +545,9 @@
     box-shadow: var(--search-input-shadow);
   }
 
-  /* "Tab" background treatment — user narrowed this from every nav control
-     down to just the two that should read as persistent surfaces (surah
-     selector, user menu/"my account"); continue-reading/search/fullscreen/
-     menu went back to plain icon buttons with no resting background. Also
-     dropped the hover state entirely (it was hsl(var(--accent)/0.8), which
-     reads green in dark theme via --accent's hue — user asked for it gone,
-     not just recolored). Background comes from --nav-tab-bg (theme-scoped
-     above) — light/gold keep the original translucent-muted look, dark uses
-     an explicit opaque hex (user-supplied) instead of the usual --muted
-     token. Had elevation (--nav-tab-depth: a drop shadow in light/gold, a
-     raised warm rim in dark) for one round — user asked for it removed. */
+  /* Shared "tab" surface helper for NavPillLink / pill-style nav controls.
+     Background comes from --nav-tab-bg (theme-scoped above) — light/gold keep
+     a translucent-muted fill, dark uses an explicit opaque hex matching --card. */
   .fq-nav-tab {
     border-radius: 0.5rem; /* rounded-lg, one shape for every control */
     background-color: var(--nav-tab-bg);
@@ -567,44 +559,6 @@
     border: 1px solid hsl(var(--primary));
     background: var(--nav-icon-chip-bg);
     color: hsl(var(--primary-foreground));
-  }
-
-  /* Nav manuscript ornament: drawn hairline rule tapering into an open diamond in emerald green (--primary). */
-  .fq-nav-ornament {
-    position: relative;
-    width: 48px;
-    height: 10px;
-    flex: none;
-    pointer-events: none;
-  }
-  .fq-nav-ornament::before {
-    content: "";
-    position: absolute;
-    top: 50%;
-    left: 0;
-    width: 34px;
-    height: 1px;
-    margin-top: -0.5px;
-    background: linear-gradient(
-      to right,
-      transparent,
-      hsl(var(--primary) / 0.35) 60%,
-      hsl(var(--primary) / 0.85)
-    );
-  }
-  .fq-nav-ornament::after {
-    content: "";
-    position: absolute;
-    top: 50%;
-    right: 4px;
-    width: 6px;
-    height: 6px;
-    margin-top: -3px;
-    transform: rotate(45deg);
-    border: 1px solid hsl(var(--primary) / 0.85);
-  }
-  .fq-nav-ornament--flip {
-    transform: scaleX(-1);
   }
 
   /* Nav logo mark: pure silhouette masked with emerald green (--primary) */
@@ -2644,6 +2598,8 @@ body,
   .fq-recitation-lead-btn {
     width: 36px;
     height: 36px;
+    overflow: hidden;
+    padding: 0;
     border-radius: 9999px;
     border: 1px solid hsl(var(--primary) / 0.85);
     background: hsl(var(--accent) / 0.35);

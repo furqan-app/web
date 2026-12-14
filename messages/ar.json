@@ -43,7 +43,7 @@
   },
   "sidebar": {
     "title": "التنقل في القرآن",
-    "description": "تصفح السور والأرباع للانتقال إلى صفحة.",
+    "description": "تصفح السور والأرباع والآيات والصفحات للانتقال السريع.",
     "close": "إغلاق",
     "filterPlaceholderSurahs": "اسم السورة أو رقمها...",
     "filterPlaceholderRubs": "الجزء أو الحزب أو الربع...",
@@ -53,12 +53,18 @@
     "filterRangeSurahs": "السور ١–١١٤",
     "filterRangeRubs": "الجزء ١–٣٠ · الحزب ١–٦٠ · الربع ١–٢٤٠",
     "tabAyahs": "الآيات",
+    "tabPages": "الصفحات",
+    "ayahSurahLabel": "السورة",
+    "ayahNumberLabel": "رقم الآية",
+    "pageNumberLabel": "رقم الصفحة",
+    "goAction": "انتقال",
     "ayahInputPlaceholder": "أدخل رقم الآية…",
     "ayahPickSurah": "اختر سورة…",
-    "ayahPagePlaceholder": "أو رقم الصفحة…",
+    "pageInputPlaceholder": "أدخل رقم الصفحة…",
     "ayahCount": "{count, plural, one {آية واحدة} two {آيتان} few {{n} آيات} many {{n} آية} other {{n} آية}}",
     "ayahRangeHint": "اختر رقمًا بين ١ و {max}",
-    "ayahChipLabel": "آية {n}"
+    "ayahChipLabel": "آية {n}",
+    "pageChipLabel": "صفحة {n}"
   },
   "common": {
     "close": "إغلاق"
@@ -189,7 +195,7 @@
     "guestPrompt": "سجّل الدخول للاحتفاظ بعلاماتك عبر أجهزتك",
     "dismissGuestPrompt": "تجاهل"
   },
-  "rubs": "أرباع",
+  "rubs": "الأرباع",
   "rub": "ربع",
   "verse": "آية",
   "page": "صفحة",
@@ -724,6 +730,9 @@
     "previousWord": "الكلمة السابقة",
     "nextWord": "الكلمة التالية",
     "nowPlaying": "التلاوة جارية",
+    "maddMunfasil": "مد المنفصل",
+    "qasrMunfasil": "قصر المنفصل",
+    "selectReciterWithName": "القارئ: {name}",
     "stopPointRub": "نهاية الربع",
     "stopPointHizb": "نهاية الحزب",
     "stopPointJuz": "نهاية الجزء",

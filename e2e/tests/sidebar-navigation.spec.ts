@@ -22,6 +22,10 @@ function getAyahsTab(sheet: import("@playwright/test").Locator) {
   return sheet.getByRole("tab", { name: /الآيات|Ayahs/ });
 }
 
+function getPagesTab(sheet: import("@playwright/test").Locator) {
+  return sheet.getByRole("tab", { name: /الصفحات|Pages/ });
+}
+
 function getFilterInput(sheet: import("@playwright/test").Locator) {
   return sheet.locator('input[placeholder*="اسم السورة"], input[placeholder*="الجزء"], input[placeholder*="Surah name"], input[placeholder*="Juz"]');
 }
@@ -73,6 +77,18 @@ test.describe("Sidebar Trigger: Presence & Layout Boundary", () => {
     await expect(trigger).toBeVisible();
     await expect(trigger).toHaveAttribute("aria-expanded", "false");
     await expect(trigger).toContainText("001");
+    await expect(trigger).toContainText("جزء ١");
+  });
+
+  test("hides Continue Reading link on self reader pages and renders it on home", async ({
+    page,
+  }) => {
+    await page.goto("/ar/pages/1");
+    await waitForReaderContent(page);
+    await expect(page.locator('nav a[href^="/ar/pages/"]')).toHaveCount(0);
+
+    await page.goto("/ar");
+    await expect(page.locator('nav a[href="/ar/pages/1"]')).toBeVisible();
   });
 
   test("does not render sidebar trigger on non-reader routes", async ({ page }) => {
@@ -134,7 +150,7 @@ test.describe("Sidebar Drawer: Open & Close Lifecycle", () => {
   });
 });
 
-test.describe("Sidebar Tabs: Surahs, Rubs & Ayahs Navigation", () => {
+test.describe("Sidebar Tabs: Surahs, Rubs, Ayahs & Pages Navigation", () => {
   test.beforeEach(async ({ page }) => {
     await page.goto("/ar/pages/1");
     await waitForReaderContent(page);
@@ -143,13 +159,14 @@ test.describe("Sidebar Tabs: Surahs, Rubs & Ayahs Navigation", () => {
     await expect(getSidebarDialog(page)).toBeVisible();
   });
 
-  test("switches between Surahs, Rubs, and Ayahs tabs displaying corresponding content", async ({
+  test("switches between Surahs, Rubs, Ayahs, and Pages tabs displaying corresponding content", async ({
     page,
   }) => {
     const sheet = getSidebarDialog(page);
     const surahsTab = sheet.getByRole("tab", { name: /السور|Surahs/ });
     const rubsTab = sheet.getByRole("tab", { name: /أرباع|Rubs/ });
     const ayahsTab = getAyahsTab(sheet);
+    const pagesTab = getPagesTab(sheet);
 
     // 1. Surahs tab is active by default
     await expect(surahsTab).toHaveAttribute("aria-selected", "true");
@@ -172,7 +189,14 @@ test.describe("Sidebar Tabs: Surahs, Rubs & Ayahs Navigation", () => {
     await expect(rubsTab).toHaveAttribute("aria-selected", "false");
     await expect(sheet.getByRole("button", { name: /الفاتحة/ })).toBeVisible();
 
-    // 4. Switch back to Surahs tab
+    // 4. Switch to Pages tab
+    await pagesTab.click();
+    await expect(pagesTab).toHaveAttribute("aria-selected", "true");
+    await expect(ayahsTab).toHaveAttribute("aria-selected", "false");
+    await expect(getPageInput(sheet)).toBeVisible();
+    await expect(sheet.locator("[data-page-number]")).toHaveCount(604);
+
+    // 5. Switch back to Surahs tab
     await surahsTab.click();
     await expect(surahsTab).toHaveAttribute("aria-selected", "true");
     await expect(sheet.locator("[data-surah-id]")).toHaveCount(114);
@@ -378,30 +402,20 @@ test.describe("Sidebar Ayahs Tab & Ayah Picker", () => {
     await expect(sheet).toBeVisible();
   });
 
-  test("typing page number and pressing Enter jumps directly to page without highlight", async ({
+  test("typing ayah number filters chips live and clicking Go jumps to ayah with highlight", async ({
     page,
   }) => {
     const sheet = getSidebarDialog(page);
-    const pageInput = getPageInput(sheet);
+    const ayahInput = getAyahInput(sheet);
 
-    await pageInput.fill("200");
-    await pageInput.press("Enter");
+    await expect(sheet.locator('button[aria-label^="آية"]').first()).toBeEnabled();
 
+    await ayahInput.fill("4");
+    await expect(sheet.locator('button[aria-label^="آية"]')).toHaveCount(1);
+
+    await sheet.getByRole("button", { name: /انتقال|Go/ }).click();
     await expect(sheet).not.toBeVisible();
-    await expect(page).toHaveURL("/ar/pages/200");
-  });
-
-  test("typing out-of-range page number shows range error hint and prevents jump", async ({
-    page,
-  }) => {
-    const sheet = getSidebarDialog(page);
-    const pageInput = getPageInput(sheet);
-
-    await pageInput.fill("700");
-    await expect(sheet.getByRole("status")).toContainText("اختر رقمًا بين ١ و ٦٠٤");
-
-    await pageInput.press("Enter");
-    await expect(sheet).toBeVisible();
+    await expect(page).toHaveURL(/\/ar\/pages\/1\?highlight=1%3A4/);
   });
 
   test("retargets surah via inline searchable list and picks ayah from retargeted surah", async ({
@@ -441,6 +455,96 @@ test.describe("Sidebar Ayahs Tab & Ayah Picker", () => {
   });
 });
 
+test.describe("Sidebar Pages Tab & Page Picker", () => {
+  test.beforeEach(async ({ page }) => {
+    await page.goto("/ar/pages/1");
+    await waitForReaderContent(page);
+    await revealNavOverlay(page);
+    await getOpenTrigger(page).click();
+    await expect(getSidebarDialog(page)).toBeVisible();
+    await getPagesTab(getSidebarDialog(page)).click();
+  });
+
+  test("renders 604 page chips, hides shared filter field, and highlights current page", async ({
+    page,
+  }) => {
+    const sheet = getSidebarDialog(page);
+
+    await expect(getFilterInput(sheet)).toHaveCount(0);
+    await expect(sheet.locator("[data-page-number]")).toHaveCount(604);
+    await expect(sheet.locator('[data-page-number="1"]')).toHaveAttribute("aria-current", "page");
+  });
+
+  test("typing page number and pressing Enter jumps directly to page without highlight", async ({
+    page,
+  }) => {
+    const sheet = getSidebarDialog(page);
+    const pageInput = getPageInput(sheet);
+
+    await pageInput.fill("200");
+    await pageInput.press("Enter");
+
+    await expect(sheet).not.toBeVisible();
+    await expect(page).toHaveURL("/ar/pages/200");
+  });
+
+  test("typing page number filters page chips and clicking Go navigates directly", async ({
+    page,
+  }) => {
+    const sheet = getSidebarDialog(page);
+    const pageInput = getPageInput(sheet);
+
+    await pageInput.fill("604");
+    await expect(sheet.locator("[data-page-number]")).toHaveCount(1);
+
+    await sheet.getByRole("button", { name: /انتقال|Go/ }).click();
+    await expect(sheet).not.toBeVisible();
+    await expect(page).toHaveURL("/ar/pages/604");
+  });
+
+  test("tapping a page chip directly jumps to target page and closes drawer", async ({
+    page,
+  }) => {
+    const sheet = getSidebarDialog(page);
+
+    await sheet.locator('[data-page-number="10"]').click();
+    await expect(sheet).not.toBeVisible();
+    await expect(page).toHaveURL("/ar/pages/10");
+  });
+
+  test("clear-first Escape clears page query before closing drawer", async ({
+    page,
+  }, testInfo) => {
+    skipNonDesktop(testInfo, "Keyboard escape testing");
+    const sheet = getSidebarDialog(page);
+    const pageInput = getPageInput(sheet);
+
+    await pageInput.fill("60");
+    await expect(sheet.locator("[data-page-number]")).toHaveCount(6);
+
+    await page.keyboard.press("Escape");
+    await expect(pageInput).toHaveValue("");
+    await expect(sheet.locator("[data-page-number]")).toHaveCount(604);
+    await expect(sheet).toBeVisible();
+
+    await page.keyboard.press("Escape");
+    await expect(sheet).not.toBeVisible();
+  });
+
+  test("typing out-of-range page number shows range error hint and prevents jump", async ({
+    page,
+  }) => {
+    const sheet = getSidebarDialog(page);
+    const pageInput = getPageInput(sheet);
+
+    await pageInput.fill("700");
+    await expect(sheet.getByRole("status")).toContainText("اختر رقمًا بين ١ و ٦٠٤");
+
+    await pageInput.press("Enter");
+    await expect(sheet).toBeVisible();
+  });
+});
+
 test.describe("Sidebar Active Item & Auto-Scroll", () => {
   test("highlights active surah and auto-scrolls into view", async ({ page }) => {
     // Navigate directly to Page 50 (Surah Aal-Imran, starting page 50)
@@ -455,7 +559,7 @@ test.describe("Sidebar Active Item & Auto-Scroll", () => {
     // Surah 3 is marked active
     const surah3 = sheet.locator('[data-surah-id="3"]');
     await expect(surah3).toBeVisible();
-    await expect(surah3).toHaveClass(/border-primary\/50/);
+    await expect(surah3).toHaveAttribute("aria-current", "page");
 
     // Verify Surah 3 is auto-scrolled into the visible scroll viewport
     await expect(async () => {
@@ -484,6 +588,7 @@ test.describe("Sidebar Active Item & Auto-Scroll", () => {
 
     const rub2 = sheet.locator('[data-rub-id="2"]');
     await expect(rub2).toBeVisible();
+    await expect(rub2).toHaveAttribute("aria-current", "page");
     await expect(rub2).toHaveClass(/bg-primary\/10/);
   });
 });
@@ -558,7 +663,6 @@ test.describe("Sidebar Selection & Navigation Mechanics", () => {
 
   test("multi-surah page selection pins chosen surah in Nav trigger", async ({
     page,
-    isMobile,
   }) => {
     // Page 604 hosts Surahs 112 (Al-Ikhlas), 113 (Al-Falaq), and 114 (An-Nas)
     await page.goto("/ar/pages/604");
@@ -576,20 +680,15 @@ test.describe("Sidebar Selection & Navigation Mechanics", () => {
     await expect(sheet).not.toBeVisible();
     await expect(page).toHaveURL("/ar/pages/604");
 
-    // Nav trigger reflects pinned Surah 114 (114 / 0014)
+    // Nav trigger reflects pinned Surah 114 glyph code across mobile & desktop
     const trigger = getOpenTrigger(page);
-    if (isMobile) {
-      await expect(trigger).toContainText("١١٤");
-    } else {
-      await expect(trigger).toContainText("114");
-    }
+    await expect(trigger).toContainText("114");
   });
 });
 
 test.describe("Sidebar Locale & Bi-Directionality (RTL vs LTR)", () => {
   test("English (LTR) renders left-anchored sheet with transliterated surahs and Western numbers", async ({
     page,
-    isMobile,
   }) => {
     await page.goto("/en/pages/1");
     await waitForReaderContent(page);
@@ -609,8 +708,10 @@ test.describe("Sidebar Locale & Bi-Directionality (RTL vs LTR)", () => {
     // Tab triggers are in English
     const surahsTab = sheet.getByRole("tab", { name: "Surahs" });
     const rubsTab = sheet.getByRole("tab", { name: "Rubs" });
+    const pagesTab = sheet.getByRole("tab", { name: "Pages" });
     await expect(surahsTab).toBeVisible();
     await expect(rubsTab).toBeVisible();
+    await expect(pagesTab).toBeVisible();
 
     // English transliterated names are visible in list
     await expect(sheet.getByText("Al-Baqarah")).toBeVisible();
@@ -631,8 +732,6 @@ test.describe("Sidebar Locale & Bi-Directionality (RTL vs LTR)", () => {
 
     const updatedTrigger = getOpenTrigger(page);
     await expect(updatedTrigger).toContainText("Al-Baqarah");
-    if (!isMobile) {
-      await expect(updatedTrigger).toContainText(/Juz 1.*Hizb 1/);
-    }
+    await expect(updatedTrigger).toContainText(/Juz 1.*Hizb 1/);
   });
 });

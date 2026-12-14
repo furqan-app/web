@@ -622,7 +622,7 @@ describe("MemorizationProvider & MemorizationFollow", () => {
     }
   });
 
-  it("prewarms in background only when idle on reader route and model + ORT caches are ready", async () => {
+  it("never prewarms in the background; prewarms only on explicit intent when model + ORT are cached", async () => {
     vi.useFakeTimers();
     try {
       mockIsModelCached = true;
@@ -631,22 +631,75 @@ describe("MemorizationProvider & MemorizationFollow", () => {
 
       const mounted = mountWithContext();
       await act(async () => {
-        await vi.advanceTimersByTimeAsync(2600);
+        await vi.advanceTimersByTimeAsync(10_000);
+      });
+      expect(mockTrackerPrewarm).not.toHaveBeenCalled();
+
+      await act(async () => {
+        mounted.ctx.prewarmOnIntent();
+        await vi.advanceTimersByTimeAsync(0);
       });
       expect(mockTrackerPrewarm).toHaveBeenCalledTimes(1);
 
-      // Non-reader route must not schedule prewarm.
+      // Session starts while the async cache check is pending (tap right after
+      // pointerdown) → the stale intent must not prewarm.
       mockTrackerPrewarm.mockClear();
-      mockIsOnReaderRoute = false;
+      let resolveModelCheck!: (cached: boolean) => void;
+      mockIsTilawaModelCached.mockReturnValueOnce(
+        new Promise<boolean>((resolve) => {
+          resolveModelCheck = resolve;
+        }),
+      );
+      act(() => {
+        mounted.ctx.prewarmOnIntent();
+      });
+      mockTrackerStatus = "warming-up";
       mounted.rerender();
       await act(async () => {
-        await vi.advanceTimersByTimeAsync(3000);
+        resolveModelCheck(true);
+        await vi.advanceTimersByTimeAsync(0);
+      });
+      expect(mockTrackerPrewarm).not.toHaveBeenCalled();
+      mockTrackerStatus = "idle";
+      mounted.rerender();
+
+      // ORT runtime missing from cache (SW-controlled page) → no prewarm.
+      vi.stubGlobal("navigator", { serviceWorker: { controller: {} } });
+      mockIsTilawaOrtRuntimeCached.mockResolvedValue(false);
+      await act(async () => {
+        mounted.ctx.prewarmOnIntent();
+        await vi.advanceTimersByTimeAsync(0);
+      });
+      expect(mockTrackerPrewarm).not.toHaveBeenCalled();
+      vi.unstubAllGlobals();
+      mockIsTilawaOrtRuntimeCached.mockResolvedValue(true);
+
+      // Model not downloaded → intent never prewarms (tap opens consent instead).
+      mockIsModelCached = false;
+      mounted.rerender();
+      await act(async () => {
+        mounted.ctx.prewarmOnIntent();
+        await vi.advanceTimersByTimeAsync(0);
+      });
+      expect(mockTrackerPrewarm).not.toHaveBeenCalled();
+
+      // "full" tier on Apple mobile → never prewarmed (WebKit memory guard).
+      mockIsModelCached = true;
+      vi.stubGlobal("navigator", { userAgent: "Mozilla/5.0 (iPhone)" });
+      act(() => {
+        mounted.ctx.setModelTier("full");
+      });
+      mounted.rerender();
+      await act(async () => {
+        mounted.ctx.prewarmOnIntent();
+        await vi.advanceTimersByTimeAsync(0);
       });
       expect(mockTrackerPrewarm).not.toHaveBeenCalled();
 
       mounted.unmount();
     } finally {
       vi.useRealTimers();
+      vi.unstubAllGlobals();
     }
   });
 });

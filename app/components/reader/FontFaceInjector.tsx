@@ -11,11 +11,11 @@ type Props = {
   baseFontIds: number[];
 };
 
-// How many recently-used page ids to keep mounted/registered. The persistent
+// How many recently-used tajweed page ids to keep adopted. The persistent
 // pager (ADR 0028) shifts a small window across pages; if a page's tajweed
-// element unmounted (or its registry face evicted) the moment it left the
-// window, swiping back would re-download it — a brief not-ready state on every
-// revisit. Mirrors the shared registry's own cap (page-font-registry.ts).
+// sheet were dropped the moment it left the window, swiping back would
+// re-download it — a brief not-ready state on every revisit. Mirrors the base
+// registry's own cap (page-font-registry.ts).
 const MAX_KEPT = 24;
 
 // Pure LRU step: moves `ids` to the front of `prevKept` (most-recently-used),
@@ -36,9 +36,8 @@ function nextKept(prevKept: number[], ids: number[]): number[] {
 // re-renders immediately with the fresh state before committing, so there is
 // no extra render pass and no flash of the stale list — and, unlike a ref
 // write, a render that never commits (a Suspense retry, an interrupted
-// transition) never leaves the tracked list mutated. Two independent LRUs are
-// needed here (tajweed's keyed <style> ids vs. the registry's base-font ids)
-// because they can legitimately diverge — see the baseFontIds prop doc below.
+// transition) never leaves the tracked list mutated. Used for tajweed's adopted
+// sheets only — base-font recency lives in the registry itself (#833).
 function useLruIds(ids: number[]): number[] {
   const idsKey = ids.join(",");
   const [tracked, setTracked] = useState(() => {
@@ -66,19 +65,20 @@ export function FontFaceInjector({ pageIds, baseFontIds }: Props) {
   // Base-font registry ids (ADR 0029) — ensurePageFonts's face.load() is
   // eager, so this must only include ids the caller has confirmed are actually
   // visible (baseFontIds excludes an invisible spread partner on single-page
-  // views; see ADR 0029's Addendum). Tracked as its own LRU, independent of the
-  // tajweed one above, since the two lists can diverge.
-  const baseInjectedIds = useLruIds(baseFontIds);
-  const baseInjectedIdsKey = baseInjectedIds.join(",");
+  // views; see ADR 0029's Addendum). Passed as-is and pinned: the registry owns
+  // recency and keeps its own LRU of recently visited pages, so a sorted list
+  // here would turn eviction into page-number order and drop in-window faces on
+  // back-swipes (#833).
+  const baseFontIdsKey = baseFontIds.join(",");
 
   useEffect(() => {
     // Colour-glyph editions load via the adopted-stylesheet path below instead —
     // registering them here too would download every page font twice.
     if (edition.usesColorGlyphs) return;
-    ensurePageFonts(baseInjectedIds, edition);
-    // baseInjectedIds is a new array each render; the joined key is the real dep.
+    ensurePageFonts(baseFontIds, edition, { pin: true });
+    // baseFontIds is a new array each render; the joined key is the real dep.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [baseInjectedIdsKey, edition]);
+  }, [baseFontIdsKey, edition]);
 
   // One CSSStyleSheet per page id, adopted via `document.adoptedStyleSheets`
   // instead of a mounted `<style>` DOM element (ADR 0023 Addendum 9). A brand

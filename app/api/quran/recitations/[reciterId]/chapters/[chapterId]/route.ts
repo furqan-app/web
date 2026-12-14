@@ -1,5 +1,5 @@
 import { jsonResponse } from "@/app/api/response";
-import { qdcRecitationProvider } from "@/app/lib/recitation/qdc-provider";
+import { getChapterAudio } from "@/app/lib/recitation/registry";
 
 export async function GET(
   _request: Request,
@@ -13,7 +13,7 @@ export async function GET(
   }
 
   try {
-    const data = await qdcRecitationProvider.getChapterAudio(reciterId, chapterId);
+    const data = await getChapterAudio(reciterId, chapterId);
     if (!data) {
       return jsonResponse({ code: 404, message: "No audio found for this reciter/chapter" });
     }

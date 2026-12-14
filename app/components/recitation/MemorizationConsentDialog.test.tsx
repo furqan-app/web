@@ -90,6 +90,7 @@ function setState(overrides: Partial<MemorizationContextValue> = {}) {
     stop: vi.fn().mockResolvedValue(undefined),
     cancelDownload: vi.fn(),
     revealHint: vi.fn(),
+    prewarmOnIntent: vi.fn(),
     clearCache: vi.fn().mockResolvedValue(undefined),
     ...overrides,
   };

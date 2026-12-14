@@ -55,7 +55,6 @@ export const MEMORIZATION_STRICTNESS_STORAGE_KEY =
 export const MEMORIZATION_SCOPE_STORAGE_KEY = "furqan:memorization-scope";
 export const MEMORIZATION_MODEL_TIER_STORAGE_KEY =
   "furqan:memorization-model-tier";
-const BACKGROUND_PREWARM_DELAY_MS = 2500;
 
 type DomElementLike = {
   getAttribute(name: string): string | null;
@@ -256,6 +255,7 @@ export type MemorizationContextValue = Pick<
   resolvedModelTier: ResolvedModelTier;
   setModelTier: (tier: ModelTierPreference) => void;
   requestStart: () => void;
+  prewarmOnIntent: () => void;
   confirmDownloadAndStart: () => void;
   dismissError: () => void;
   revealHint: () => void;
@@ -453,57 +453,31 @@ export function MemorizationProvider({ children }: { children: ReactNode }) {
     }
   }, [isOnReaderRoute, status, stop]);
 
-  // Idle background pre-warming strictly on reader routes and strictly when
-  // both model + ORT runtime are already cached (ADR 0049 / ADR 0080).
-  useEffect(() => {
-    if (!isOnReaderRoute || !isModelCached || status !== "idle") {
-      return;
-    }
-    const concreteTier = resolveConcreteModelTier(modelTier);
-    if (concreteTier === "full" && isAppleMobileDevice()) {
-      return;
-    }
+  // Pre-warming fires only on explicit intent (pointerdown on the Memorize
+  // trigger), never from an idle timer — a background ONNX/WASM load made reader
+  // swipes slow on mobile (ADR 0080 #833 Addendum). Still gated on both model and
+  // ORT runtime being cached so it never causes network traffic (ADR 0049).
+  const statusRef = useRef(status);
+  statusRef.current = status;
 
-    let cancelled = false;
-    let idleHandle: number | null = null;
+  const prewarmOnIntent = useCallback(() => {
+    if (!isModelCached || status !== "idle") return;
+    if (resolvedModelTier === "full" && isAppleMobileDevice()) return;
 
-    const runPrewarm = async () => {
-      if (cancelled) return;
-      const modelReady = await isTilawaModelCached(concreteTier);
-      if (!modelReady || cancelled) return;
+    void (async () => {
+      if (!(await isTilawaModelCached(resolvedModelTier))) return;
       if (
         typeof navigator !== "undefined" &&
-        navigator.serviceWorker?.controller
+        navigator.serviceWorker?.controller &&
+        !(await isTilawaOrtRuntimeCached())
       ) {
-        const ortReady = await isTilawaOrtRuntimeCached();
-        if (!ortReady || cancelled) return;
+        return;
       }
+      // The cache checks are async; a tap may have already started a session.
+      if (statusRef.current !== "idle") return;
       await prewarm(modelTier);
-    };
-
-    const timer = setTimeout(() => {
-      if (cancelled) return;
-      if (typeof window !== "undefined" && "requestIdleCallback" in window) {
-        idleHandle = window.requestIdleCallback(() => {
-          void runPrewarm();
-        });
-      } else {
-        void runPrewarm();
-      }
-    }, BACKGROUND_PREWARM_DELAY_MS);
-
-    return () => {
-      cancelled = true;
-      clearTimeout(timer);
-      if (
-        idleHandle !== null &&
-        typeof window !== "undefined" &&
-        "cancelIdleCallback" in window
-      ) {
-        window.cancelIdleCallback(idleHandle);
-      }
-    };
-  }, [isModelCached, isOnReaderRoute, modelTier, prewarm, status]);
+    })();
+  }, [isModelCached, modelTier, prewarm, resolvedModelTier, status]);
 
   useEffect(() => {
     return () => {
@@ -600,6 +574,7 @@ export function MemorizationProvider({ children }: { children: ReactNode }) {
       resolvedModelTier,
       setModelTier,
       requestStart,
+      prewarmOnIntent,
       confirmDownloadAndStart,
       dismissError,
       revealHint,
@@ -628,6 +603,7 @@ export function MemorizationProvider({ children }: { children: ReactNode }) {
       resolvedModelTier,
       setModelTier,
       requestStart,
+      prewarmOnIntent,
       confirmDownloadAndStart,
       dismissError,
       revealHint,

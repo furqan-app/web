@@ -70,6 +70,7 @@ describe("QuranSafha mobile orientation and footer", () => {
     (globalThis as any).document = {
       fonts: {
         check: () => true,
+        load: vi.fn().mockResolvedValue([]),
         ready: Promise.resolve(),
         addEventListener: vi.fn(),
         removeEventListener: vi.fn(),
@@ -230,6 +231,30 @@ describe("QuranSafha mobile orientation and footer", () => {
     const desktopFooter = root.find((el) => (el.props?.className ?? "").includes("hidden md:flex"));
     expect(desktopFooter).toBeDefined();
     expect(desktopFooter.children).toBeDefined();
+    renderer?.unmount();
+  });
+
+  it("shows the skeleton when the page's face is not registered, even though check() reports true (#833)", async () => {
+    let renderer: ReturnType<typeof create> | undefined;
+    await act(async () => {
+      renderer = create(
+        <QuranSafha
+          page={307}
+          lines={{}}
+          pageMetadata={{ ...dummyMetadata, page_number: 307 } as any}
+          locale="ar"
+        />
+      );
+    });
+
+    const root = renderer!.root;
+    const safha = root.find((el) =>
+      typeof el.type === "string" && (el.props?.className ?? "").includes("fq-quran-safha "),
+    );
+    expect(safha.props.style.visibility).toBe("hidden");
+    expect(
+      root.findAll((el) => (el.props?.className ?? "").includes("fq-skeleton-lines")),
+    ).not.toHaveLength(0);
     renderer?.unmount();
   });
 });

@@ -8,8 +8,6 @@ import { RepeatCount } from "@/app/types/recitation";
 import {
   ChevronLeft,
   ChevronRight,
-  ChevronsUpDown,
-  CircleUserRound,
   Mic,
   Pause,
   Play,
@@ -24,6 +22,7 @@ import { useMemorization } from "@/app/contexts/MemorizationContext";
 import { useNavOverlay } from "@/app/contexts/NavOverlayContext";
 import { useIsReaderRoute } from "@/app/hooks/use-is-reader-route";
 import useTranslations from "@/app/hooks/use-translations";
+import { ReciterAvatar } from "@/app/components/recitation/ReciterAvatar";
 import { ReciterCombobox } from "@/app/components/recitation/ReciterCombobox";
 import { MemorizationControlsBar } from "@/app/components/recitation/MemorizationControlsBar";
 import { MemorizationConsentDialog } from "@/app/components/recitation/MemorizationConsentDialog";
@@ -62,6 +61,7 @@ export const RecitationPlayerBar = () => {
   const {
     status: memorizationStatus,
     requestStart: requestMemorizationStart,
+    prewarmOnIntent: prewarmMemorizationOnIntent,
   } = useMemorization();
   const { isOverlayMode, overlayVisible } = useNavOverlay();
   const isOnReaderRoute = useIsReaderRoute();
@@ -71,6 +71,10 @@ export const RecitationPlayerBar = () => {
 
   const isIdle = status === "idle";
   const isMemorizing = memorizationStatus !== "idle";
+  const isMemorizationBarPinned =
+    memorizationStatus === "downloading" ||
+    memorizationStatus === "warming-up" ||
+    memorizationStatus === "error";
 
   if (!isOnReaderRoute) return null;
   if (isIdle && !isMemorizing && !pageFirstVerseKey) return null;
@@ -171,6 +175,7 @@ export const RecitationPlayerBar = () => {
       data-testid="memorization-start-button"
       aria-label={t("memorization.start", "Start memorization")}
       title={t("memorization.start", "Start memorization")}
+      onPointerDown={prewarmMemorizationOnIntent}
       onClick={requestMemorizationStart}
       className="fq-memorization-trigger fq-focus-ring inline-flex h-7 items-center justify-center gap-1.5 rounded-full border border-border bg-card px-2.5 text-xs font-normal text-foreground transition-colors hover:border-primary/60 hover:bg-accent/40 hover:text-primary md:h-8"
     >
@@ -202,7 +207,10 @@ export const RecitationPlayerBar = () => {
           "fq-recitation-bar fq-chrome-bar fq-chrome-bar-bottom fixed inset-x-0 bottom-0 z-40 border-t border-border/50",
           "fq-recitation-bar-rail",
           isOverlayMode && "transition-transform duration-300",
-          isOverlayMode && !overlayVisible && !isMemorizing && "translate-y-full",
+          isOverlayMode &&
+            !overlayVisible &&
+            !isMemorizationBarPinned &&
+            "translate-y-full",
         )}
         style={{
           paddingBottom: "env(safe-area-inset-bottom, 0px)",
@@ -242,28 +250,38 @@ export const RecitationPlayerBar = () => {
                   portalContainer={null}
                   contentClassName="w-64 p-0"
                   side="left"
-                  trigger={({ open }) => (
-                    <button
-                      type="button"
-                      aria-expanded={open}
-                      aria-label={
-                        reciter?.translatedName ??
-                        t("recitation.nowPlaying", "Recitation")
-                      }
-                      title={
-                        reciter?.translatedName ??
-                        t("recitation.nowPlaying", "Recitation")
-                      }
-                      className="fq-recitation-rail-reciter fq-recitation-lead-btn fq-focus-ring relative hidden items-center justify-center rounded-full"
-                    >
-                      <CircleUserRound className="size-[18px]" strokeWidth={1.6} />
-                    </button>
-                  )}
+                  trigger={({ open }) => {
+                    const label = reciter
+                      ? tRich("selectReciterWithName", {
+                          name: reciter.translatedName,
+                        })
+                      : t("recitation.reciter", "Reciter");
+                    return (
+                      <button
+                        type="button"
+                        aria-expanded={open}
+                        aria-label={label}
+                        title={label}
+                        className="fq-recitation-rail-reciter fq-recitation-lead-btn fq-focus-ring relative hidden items-center justify-center rounded-full"
+                      >
+                        <ReciterAvatar
+                          src={reciter?.avatar}
+                          className="size-full bg-transparent"
+                          iconClassName="size-[18px]"
+                        />
+                      </button>
+                    );
+                  }}
                 />
               </div>
 
-              {/* Section 1: Reciter Info & Active Verse Metadata */}
-              <div className="fq-recitation-info flex min-w-0 flex-1 items-center gap-1.5 md:order-1">
+              {/* Section 1: Reciter Avatar & Active Verse Metadata */}
+              <div
+                className={cn(
+                  "fq-recitation-info flex min-w-0 flex-1 items-center gap-2 md:order-1",
+                  isIdle && "order-1",
+                )}
+              >
                 <ReciterCombobox
                   reciters={reciters}
                   value={settings.reciterId}
@@ -271,19 +289,28 @@ export const RecitationPlayerBar = () => {
                   portalContainer={null}
                   contentClassName="w-64 p-0"
                   side="top"
-                  trigger={({ open }) => (
-                    <button
-                      type="button"
-                      aria-expanded={open}
-                      className="fq-recitation-reciter-name fq-focus-ring flex min-w-0 items-center gap-1 truncate rounded-md text-xs font-normal text-foreground md:text-sm md:font-medium"
-                    >
-                      <span className="truncate">
-                        {reciter?.translatedName ??
-                          t("recitation.nowPlaying", "Recitation")}
-                      </span>
-                      <ChevronsUpDown className="size-3 shrink-0 opacity-50" />
-                    </button>
-                  )}
+                  trigger={({ open }) => {
+                    const label = reciter
+                      ? tRich("selectReciterWithName", {
+                          name: reciter.translatedName,
+                        })
+                      : t("recitation.reciter", "Reciter");
+                    return (
+                      <button
+                        type="button"
+                        aria-expanded={open}
+                        aria-label={label}
+                        title={label}
+                        className="fq-recitation-reciter-name fq-focus-ring relative flex size-7 shrink-0 items-center justify-center overflow-hidden rounded-full border border-primary/85 bg-accent/35 text-primary transition-colors hover:border-primary hover:bg-accent/65 md:size-8"
+                      >
+                        <ReciterAvatar
+                          src={reciter?.avatar}
+                          className="size-full bg-transparent"
+                          iconClassName="size-3.5 md:size-4"
+                        />
+                      </button>
+                    );
+                  }}
                 />
                 {isIdle && playbackError === "offline-unavailable" ? (
                   <p className="truncate text-xs text-destructive">
@@ -297,16 +324,11 @@ export const RecitationPlayerBar = () => {
                     {t("recitation.playbackFailed", "Playback failed")}
                   </p>
                 ) : !isIdle && (verseLabelParts || currentVerseKey) ? (
-                  <>
-                    <span className="select-none text-[11px] text-muted-foreground/60">
-                      ·
-                    </span>
-                    <p className="fq-recitation-verse-key truncate text-[11px] leading-tight text-muted-foreground">
-                      {verseLabelParts
-                        ? tRich("recitedVerseLabel", verseLabelParts)
-                        : currentVerseKey}
-                    </p>
-                  </>
+                  <p className="fq-recitation-verse-key truncate text-[11px] leading-tight text-muted-foreground">
+                    {verseLabelParts
+                      ? tRich("recitedVerseLabel", verseLabelParts)
+                      : currentVerseKey}
+                  </p>
                 ) : null}
               </div>
 
@@ -314,7 +336,7 @@ export const RecitationPlayerBar = () => {
               <div
                 className={cn(
                   "fq-rail-zone fq-rail-utils flex shrink-0 items-center gap-1 md:order-3 md:flex-1 md:justify-end md:ps-0",
-                  !isIdle && "ps-2",
+                  isIdle ? "order-3 flex-1 justify-end" : "ps-2",
                 )}
               >
                 {settingsButton}
@@ -336,7 +358,7 @@ export const RecitationPlayerBar = () => {
             <div
               className={cn(
                 "fq-rail-zone fq-rail-transport flex shrink-0 items-center justify-center gap-1.5 md:order-2 md:gap-2",
-                isIdle ? "py-0" : "pt-1 pb-0.5 md:py-0",
+                isIdle ? "order-2 py-0" : "pt-1 pb-0.5 md:py-0",
               )}
             >
               {isIdle ? (

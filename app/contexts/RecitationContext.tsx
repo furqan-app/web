@@ -37,6 +37,7 @@ import {
   findActiveVerseTiming,
   findActiveWordLocation,
   parseChapterIdFromVerseKey,
+  resolvePersistedReciterId,
   resolveRepeatTarget,
 } from "@/app/utils/recitation";
 import {
@@ -363,11 +364,12 @@ export function RecitationProvider({ children }: { children: ReactNode }) {
   }, []);
 
   // Default to the first reciter once the list loads, if the user has
-  // never explicitly chosen one — lets the header quick-play button start
-  // instantly without forcing the settings sheet open first.
+  // never explicitly chosen one — and migrate legacy removed IDs (e.g.
+  // duplicate QDC ID 173 → 7, ADR 0082) so stored preferences never break.
   useEffect(() => {
-    if (settings.reciterId == null && reciters.length > 0) {
-      updateSettings({ reciterId: reciters[0].id });
+    const resolved = resolvePersistedReciterId(settings.reciterId, reciters);
+    if (resolved != null && resolved !== settings.reciterId) {
+      updateSettings({ reciterId: resolved });
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [reciters]);
