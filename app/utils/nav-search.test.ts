@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import {
+  filterNumericPrefix,
   foldDigits,
   jumpRows,
   juzStartPage,
@@ -320,5 +321,23 @@ describe("parseAyahNumber (ayah picker input)", () => {
     expect(parseAyahNumber("12a")).toBe(null);
     expect(parseAyahNumber("2:255")).toBe(null);
     expect(parseAyahNumber("")).toBe(null);
+  });
+});
+
+describe("filterNumericPrefix", () => {
+  const pages = Array.from({ length: 604 }, (_, i) => i + 1);
+
+  it("matches ASCII and Eastern Arabic prefixes and strips leading zeros", () => {
+    expect(filterNumericPrefix(pages, "60", 604)).toEqual([60, 600, 601, 602, 603, 604]);
+    expect(filterNumericPrefix(pages, "٦٠", 604)).toEqual([60, 600, 601, 602, 603, 604]);
+    expect(filterNumericPrefix([1, 2, 5, 50, 51, 60], "05", 60)).toEqual([5, 50, 51]);
+  });
+
+  it("returns the full list for empty, non-numeric, or out-of-range queries", () => {
+    const small = [1, 2, 3, 4, 5, 6, 7];
+    expect(filterNumericPrefix(small, "", 7)).toBe(small);
+    expect(filterNumericPrefix(small, "abc", 7)).toBe(small);
+    expect(filterNumericPrefix(small, "0", 7)).toBe(small);
+    expect(filterNumericPrefix(small, "8", 7)).toBe(small);
   });
 });

@@ -7,6 +7,7 @@ import useTranslations from "@/app/hooks/use-translations";
 import { useTranslations as useNextIntlTranslations } from "next-intl";
 import RubList from "../RubList";
 import AyahPicker from "./AyahPicker";
+import PagePicker from "./PagePicker";
 import { SurahResult } from "@types";
 import { RubWithVerses } from "@/app/types/prisma";
 import { Search, SearchX, X } from "lucide-react";
@@ -221,6 +222,18 @@ const Sidebar = ({ surahs, rubs }: Props) => {
             if (pickingEl) {
               e.preventDefault();
               pickingEl.dispatchEvent(new CustomEvent("fq:ayah-picker-escape"));
+            } else {
+              const ayahQueryEl = document.querySelector('[data-ayah-picker-has-query="true"]');
+              if (ayahQueryEl) {
+                e.preventDefault();
+                ayahQueryEl.dispatchEvent(new CustomEvent("fq:ayah-picker-clear"));
+              }
+            }
+          } else if (activeTab === "pages") {
+            const pageQueryEl = document.querySelector('[data-page-picker-has-query="true"]');
+            if (pageQueryEl) {
+              e.preventDefault();
+              pageQueryEl.dispatchEvent(new CustomEvent("fq:page-picker-clear"));
             }
           }
         }}
@@ -238,17 +251,22 @@ const Sidebar = ({ surahs, rubs }: Props) => {
           bottom: 0,
           height: "auto",
         }}
-        className="w-64 p-0 flex flex-col overflow-hidden"
+        className="w-72 max-w-[85vw] p-0 flex flex-col overflow-hidden"
       >
-        <SheetTitle className="sr-only">
-          {t("sidebar.title", "Quran navigation")}
-        </SheetTitle>
         <SheetDescription className="sr-only">
           {t("sidebar.description", "Browse surahs and rubs to jump to a page.")}
         </SheetDescription>
-        <div className="flex justify-end p-4 border-b shrink-0">
+        <div className="flex items-center justify-between px-4 py-2.5 border-b border-border shrink-0">
+          <SheetTitle className="text-[15px] font-semibold text-foreground">
+            {t("sidebar.title", "Quran navigation")}
+          </SheetTitle>
           <SheetClose asChild>
-            <Button variant="ghost" size="icon" className="h-8 w-8" aria-label={tSidebar("close")}>
+            <Button
+              variant="ghost"
+              size="icon"
+              className="h-8 w-8 text-muted-foreground hover:text-foreground"
+              aria-label={tSidebar("close")}
+            >
               <X className="h-4 w-4" />
             </Button>
           </SheetClose>
@@ -259,26 +277,31 @@ const Sidebar = ({ surahs, rubs }: Props) => {
           dir={getLanguageDirection(locale)}
           className="flex-1 flex flex-col min-h-0"
         >
-          <TabsList className="w-full rounded-none justify-around shrink-0">
-            <TabsTrigger value="surahs" className="flex-1">
-              {t("surahs", "Surahs")}
-            </TabsTrigger>
-            <TabsTrigger value="rubs" className="flex-1">
-              {t("rubs", "Rubs")}
-            </TabsTrigger>
-            <TabsTrigger value="ayahs" className="flex-1">
-              {tSidebar("tabAyahs")}
-            </TabsTrigger>
+          <TabsList className="w-full h-9 p-0 px-2 rounded-none bg-transparent border-b border-border justify-around shrink-0">
+            {[
+              { value: "surahs", label: t("surahs", "Surahs") },
+              { value: "rubs", label: t("rubs", "Rubs") },
+              { value: "ayahs", label: tSidebar("tabAyahs") },
+              { value: "pages", label: tSidebar("tabPages") },
+            ].map((tab) => (
+              <TabsTrigger
+                key={tab.value}
+                value={tab.value}
+                className="relative flex-1 h-full px-1.5 pt-0 pb-0.5 rounded-none border-0 bg-transparent text-xs leading-none font-medium text-muted-foreground hover:text-foreground outline-none transition-colors duration-150 data-[state=active]:bg-transparent data-[state=active]:text-foreground data-[state=active]:border-0 data-[state=active]:border-transparent data-[state=active]:shadow-none after:content-[''] after:absolute after:inset-x-2 after:-bottom-px after:h-[2px] after:rounded-full after:bg-accent-foreground after:opacity-0 data-[state=active]:after:opacity-100 after:transition-opacity after:duration-150"
+              >
+                {tab.label}
+              </TabsTrigger>
+            ))}
           </TabsList>
           {/* One adaptive filter field, outside the scroll containers so it
               never scrolls away; semantics follow the active tab. Same visual
-              language as the home search field. Hidden on the ayahs tab — the
-              picker owns an input (#433). */}
-          {activeTab !== "ayahs" && (
-          <div className="px-4 pt-2 pb-1 shrink-0">
+              language as the home search field. Hidden on the ayahs and pages
+              tabs — each picker owns its own input (#433). */}
+          {activeTab !== "ayahs" && activeTab !== "pages" && (
+          <div className="px-4 py-2.5 border-b border-border/70 shrink-0">
             <div className="relative flex items-center">
               <Search
-                className="size-4 text-muted-foreground absolute start-3 pointer-events-none"
+                className="size-3.5 text-muted-foreground absolute start-3 pointer-events-none"
                 strokeWidth={1.8}
                 aria-hidden="true"
               />
@@ -298,21 +321,21 @@ const Sidebar = ({ surahs, rubs }: Props) => {
                     : tSidebar("filterPlaceholderRubs")
                 }
                 dir={getLanguageDirection(locale)}
-                className="fq-focus-ring w-full h-10 rounded-xl border border-border bg-card ps-9 pe-10 text-xs text-foreground placeholder:text-muted-foreground transition-colors duration-150 hover:border-primary/40 focus:border-primary/60 outline-none"
+                className="fq-focus-ring w-full h-9 rounded-xl border border-border bg-card ps-9 pe-9 text-xs text-foreground placeholder:text-muted-foreground transition-colors duration-150 hover:border-primary/40 focus:border-primary/60 outline-none"
               />
               {isFiltering && (
                 <button
                   type="button"
                   onClick={() => setActiveQuery("")}
                   aria-label={tSidebar("filterClear")}
-                  className="absolute end-2 size-7 grid place-items-center rounded-md text-muted-foreground hover:text-foreground hover:bg-[hsl(var(--well)/var(--well-alpha))] transition-colors duration-150 fq-focus-ring"
+                  className="absolute end-1 size-7 grid place-items-center rounded-md text-muted-foreground hover:text-foreground hover:bg-[hsl(var(--well)/var(--well-alpha))] transition-colors duration-150 fq-focus-ring"
                 >
-                  <X className="size-4" strokeWidth={1.8} />
+                  <X className="size-3.5" strokeWidth={1.8} />
                 </button>
               )}
             </div>
             {isFiltering && activeCount > 0 && (
-              <p className="mt-1.5 text-xs text-muted-foreground" role="status">
+              <p className="mt-1.5 text-[11px] text-muted-foreground" role="status">
                 {tSidebar("filterResultsCount", {
                   count: activeCount,
                   n: toLocaleNumeral(activeCount, locale),
@@ -324,7 +347,7 @@ const Sidebar = ({ surahs, rubs }: Props) => {
           <TabsContent
             value="surahs"
             ref={surahsScrollRef}
-            className="flex-1 overflow-y-auto fq-scroll-nice p-4 pb-[calc(1rem+env(safe-area-inset-bottom,0px))] mt-0 scroll-smooth"
+            className="flex-1 overflow-y-auto fq-scroll-nice pb-[calc(1rem+env(safe-area-inset-bottom,0px))] mt-0 scroll-smooth"
           >
             {parsedSurah.text && filteredSurahs.length === 0 ? (
               <FilterEmptyState
@@ -332,7 +355,11 @@ const Sidebar = ({ surahs, rubs }: Props) => {
                 range={tSidebar("filterRangeSurahs")}
               />
             ) : (
-              <SurahList surahs={filteredSurahs} activeSurahId={activeSurah?.id} className="sm:grid-cols-1 md:grid-cols-1 lg:grid-cols-1 xl:grid-cols-1 gap-2" />
+              <SurahList
+                surahs={filteredSurahs}
+                activeSurahId={activeSurah?.id}
+                variant="compact"
+              />
             )}
           </TabsContent>
           <TabsContent
@@ -351,11 +378,17 @@ const Sidebar = ({ surahs, rubs }: Props) => {
           </TabsContent>
           <TabsContent
             value="ayahs"
-            className="flex-1 overflow-y-auto fq-scroll-nice pb-[calc(1rem+env(safe-area-inset-bottom,0px))] mt-0 scroll-smooth"
+            className="flex-1 min-h-0 flex flex-col overflow-hidden mt-0 data-[state=inactive]:hidden"
           >
             {activeSurah ? (
               <AyahPicker surah={activeSurah} surahs={surahs} currentPage={pageNumber} />
             ) : null}
+          </TabsContent>
+          <TabsContent
+            value="pages"
+            className="flex-1 min-h-0 flex flex-col overflow-hidden mt-0 data-[state=inactive]:hidden"
+          >
+            <PagePicker currentPage={pageNumber} />
           </TabsContent>
         </Tabs>
       </SheetContent>

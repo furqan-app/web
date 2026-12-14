@@ -1,6 +1,7 @@
 "use client";
 
 import { Bookmark } from "lucide-react";
+import { usePathname } from "next/navigation";
 import { useLocale } from "next-intl";
 import { Link } from "@/i18n/routing";
 import useTranslations from "@hooks/use-translations";
@@ -13,10 +14,9 @@ type Props = {
 };
 
 /**
- * Always-visible navbar entry back to the last-read mushaf page, on every
- * breakpoint and display mode (ADR 0042 Addendum, 2026-08-18) — standalone
- * mobile/tablet PWA is no longer special-cased, since home is a legitimate
- * mid-session screen there with no other way back to the reading position.
+ * Navbar entry back to the user's last-read mushaf page on non-reader routes
+ * and shared-mushaf reader routes (hidden on the user's own reader where the
+ * user is already reading and the surah trigger owns this slot).
  * Reads LastReadPageContext (live state, kept in sync by LastReadPageSync)
  * rather than localStorage directly — Nav never remounts during in-app
  * navigation, so a one-shot localStorage read would go stale the moment the
@@ -27,15 +27,21 @@ type Props = {
 export const ContinueReadingLink = ({ className }: Props = {}) => {
   const t = useTranslations();
   const locale = useLocale();
+  const pathname = usePathname();
   const { lastReadPage } = useLastReadPage();
   const { jumpTo } = useReaderNavigation();
+  const isSharedMushafRoute = pathname?.includes("/mushaf/") ?? false;
 
   return (
     <Link
       href={`/pages/${lastReadPage}`}
       locale={locale}
       onClick={(e) => {
-        handleReaderJump(e, jumpTo, lastReadPage);
+        // On a shared mushaf grant route, jumpTo belongs to the grant pager —
+        // let the <Link> perform a real navigation back to the user's own reader.
+        if (!isSharedMushafRoute) {
+          handleReaderJump(e, jumpTo, lastReadPage);
+        }
       }}
       // Bespoke (not NavPillLink's shared navPillClassName) so mobile can be
       // a true size-10 square icon button matching the other mobile-visible
