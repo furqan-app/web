@@ -173,6 +173,14 @@ const nextConfig = {
           { key: "Cache-Control", value: "public, max-age=31536000, immutable" },
         ],
       },
+      {
+        // Version-pinned ONNX Runtime pure-WASM assets (/ort/1.30.0/*) — immutable
+        // and cached offline on first Memorize tap via app/sw.ts (ADR 0080 Addendum 2).
+        source: "/ort/:path*",
+        headers: [
+          { key: "Cache-Control", value: "public, max-age=31536000, immutable" },
+        ],
+      },
     ];
   },
   webpack(config) {
@@ -197,22 +205,23 @@ const nextConfig = {
     })
 
     // Default `onnxruntime-web/all` resolves to `dist/ort.all.bundle.min.mjs`,
-    // which emits `static/media/ort.all.bundle.min.*.mjs` containing `import.meta`
-    // and fails Next.js 14 Terser minification. Alias to `ort.all.min.js` (zero
-    // `import.meta`; loads WASM/MJS from `@tilawa/core/web`'s `wasmPaths`
-    // cached by `app/sw.ts`).
+    // which fails Next.js 14 Terser (`import.meta`) and pulls the 28.3 MB
+    // JSEP/WebGPU WASM binary even though `@tilawa/core/web` hardcodes
+    // `providers: ["wasm"]`. Alias to pure-WASM `ort.wasm.min.js` (49 KB,
+    // zero `import.meta`; loads 14.2 MB `ort-wasm-simd-threaded.wasm` from
+    // same-origin `/ort/1.30.0/` cached by `app/sw.ts` — ADR 0080 Addendum 2).
     config.resolve = config.resolve || {}
     config.resolve.alias = {
       ...config.resolve.alias,
       'onnxruntime-web/all': fileURLToPath(
-        new URL('./node_modules/onnxruntime-web/dist/ort.all.min.js', import.meta.url),
+        new URL('./node_modules/onnxruntime-web/dist/ort.wasm.min.js', import.meta.url),
       ),
     }
 
     config.ignoreWarnings = [
       ...(config.ignoreWarnings || []),
       {
-        module: /onnxruntime-web[\\/]dist[\\/]ort\.all\.min\.js$/,
+        module: /onnxruntime-web[\\/]dist[\\/]ort\.(?:all|wasm)\.min\.js$/,
         message: /Critical dependency: require function is used/,
       },
     ]

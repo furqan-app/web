@@ -491,7 +491,8 @@ const serwist = new Serwist({
       handler: new NetworkOnly(),
     },
     {
-      matcher: ({ url }) => isTilawaOrtRuntimeUrl(url),
+      matcher: ({ url, sameOrigin }) =>
+        isTilawaOrtRuntimeUrl(url, undefined, sameOrigin),
       handler: new CacheFirst({ cacheName: TILAWA_ORT_CACHE_NAME }),
     },
     // ADR 0049 — actually aborts the launch-time session fetch at 3s instead

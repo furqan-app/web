@@ -276,14 +276,17 @@ export { QURAN_LAST_CHAPTER_ID as TAFSIR_TOTAL_CHAPTERS } from "@/app/constants/
 // ---------------------------------------------------------------------------
 // On-device Recitation Tracker (ADR 0080) — `@tilawa/core` caches its own
 // ONNX model and phoneme reference inside `TILAWA_MODEL_CACHE_NAME` via the
-// Cache API, while onnxruntime-web WASM/JS runtime files are served from
-// `TILAWA_ASSET_HOST` (or an optional `NEXT_PUBLIC_TILAWA_ASSET_BASE` mirror)
-// and cached by `app/sw.ts` in `TILAWA_ORT_CACHE_NAME`.
+// Cache API, while version-pinned pure-WASM onnxruntime-web files are served
+// same-origin from `TILAWA_LOCAL_ORT_BASE_PATH` (or an optional mirror) and
+// cached by `app/sw.ts` in `TILAWA_ORT_CACHE_NAME`.
 // ---------------------------------------------------------------------------
 export const TILAWA_ASSET_HOST = "tilawa.dev";
 export const TILAWA_DEFAULT_ASSET_BASE = "https://tilawa.dev/v2/";
 export const TILAWA_MODEL_CACHE_NAME = "tilawa-models";
-export const TILAWA_ORT_CACHE_VERSION = 1;
+export const TILAWA_ORT_RUNTIME_VERSION = "1.30.0";
+export const TILAWA_LOCAL_ORT_PREFIX = "/ort/";
+export const TILAWA_LOCAL_ORT_BASE_PATH = `${TILAWA_LOCAL_ORT_PREFIX}${TILAWA_ORT_RUNTIME_VERSION}/`;
+export const TILAWA_ORT_CACHE_VERSION = 2;
 export const TILAWA_ORT_CACHE_PREFIX = "tilawa-ort-v";
 export const TILAWA_ORT_CACHE_NAME = `${TILAWA_ORT_CACHE_PREFIX}${TILAWA_ORT_CACHE_VERSION}`;
 
@@ -361,7 +364,16 @@ export function isTilawaModelOrReferenceUrl(
 export function isTilawaOrtRuntimeUrl(
   url: URL,
   mirrorAssetBase: string | undefined = TILAWA_MIRROR_ASSET_BASE,
+  sameOrigin?: boolean,
 ): boolean {
+  const isSameOrigin =
+    sameOrigin ??
+    (typeof self !== "undefined" &&
+      typeof self.location?.origin === "string" &&
+      url.origin === self.location.origin);
+  if (isSameOrigin && url.pathname.startsWith(TILAWA_LOCAL_ORT_PREFIX)) {
+    return true;
+  }
   if (matchesAssetBasePrefix(url, TILAWA_DEFAULT_ASSET_BASE, ["runtime/ort/"])) {
     return true;
   }

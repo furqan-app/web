@@ -102,7 +102,7 @@ Generated from each plan's YAML frontmatter by `.claude/skills/scripts/gen-plans
 | recitation | [Fix Recitation Start Point Overwrite on Custom Stop Point Selection](fix-recitation-custom-stop-start-point.md) | implemented | bug |
 | recitation | [Fix untranslated surah list in Offline Recitation settings](fix-offline-recitation-surah-i18n.md) | implemented | bug |
 | recitation | [Listening Wird: Inline Playback on Assignment Rows](listening-wird-inline-playback.md) | implemented | feature |
-| recitation | [Memorization Performance, Worker Offloading, Fast Far-Page Follow & Full Model Option](memorization-perf-and-accuracy.md) | implemented | feature |
+| recitation | [Memorization Performance, Worker Offloading, Fast Far-Page Follow & Full Model Option](memorization-perf-and-accuracy.md) | implemented | bug |
 | recitation | [Play Audio for Individual Words](word-audio-playback.md) | implemented | feature |
 | recitation | [Reader Integration: Memorization Toolbar Trigger, Hint Button & End-to-End Flow](649-memorization-reader-integration.md) | implemented | feature |
 | recitation | [Reader UI: Memorization Mode Styling & Zero-Reflow Word Masking/Revealing](648-memorization-reader-ui.md) | implemented | feature |

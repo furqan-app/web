@@ -2,6 +2,7 @@ import {
   TILAWA_MODEL_CACHE_NAME,
   TILAWA_ORT_CACHE_NAME,
 } from "@constants/offline";
+import { clearCachedReferenceIndex } from "@/app/lib/recitation-tracker/reference-index-cache";
 import type {
   ModelTierPreference,
   ResolvedModelTier,
@@ -109,7 +110,7 @@ export async function isTilawaModelCached(
 
 /**
  * Checks whether the pinned ONNX Runtime Web WASM binary is already stored in
- * `tilawa-ort-v1`, ensuring background pre-warming triggers zero network requests.
+ * `tilawa-ort-v2`, ensuring intent pre-warming triggers zero network requests.
  */
 export async function isTilawaOrtRuntimeCached(): Promise<boolean> {
   if (typeof caches === "undefined") return false;
@@ -123,14 +124,20 @@ export async function isTilawaOrtRuntimeCached(): Promise<boolean> {
 }
 
 /**
- * Clears cached `@tilawa/core` weights and phoneme reference from `tilawa-models`.
- * Leaves the Service-Worker-managed ORT runtime cache (`tilawa-ort-v1`) intact.
+ * Clears cached `@tilawa/core` weights, phoneme reference, and pre-built
+ * IndexedDB `ReferenceIndex`. Leaves the Service-Worker-managed ORT runtime
+ * cache (`tilawa-ort-v2`) intact.
  */
 export async function clearTilawaModelCache(): Promise<void> {
-  if (typeof caches === "undefined") return;
-  try {
-    await caches.delete(TILAWA_MODEL_CACHE_NAME);
-  } catch {
-    // Ignore storage deletion failures on restricted origins.
-  }
+  await Promise.all([
+    (async () => {
+      if (typeof caches === "undefined") return;
+      try {
+        await caches.delete(TILAWA_MODEL_CACHE_NAME);
+      } catch {
+        // Ignore storage deletion failures on restricted origins.
+      }
+    })(),
+    clearCachedReferenceIndex(),
+  ]);
 }

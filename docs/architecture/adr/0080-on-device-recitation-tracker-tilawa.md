@@ -52,3 +52,48 @@ main-thread loading from a pre-warm; the main-thread fallback stays reserved for
 `start()` still shares an in-flight pre-warm. The first Memorize tap after app launch pays the
 cold warm-up again; every other #825 gain (Worker inference, far-page prefetch, quality-gated
 reveal) is kept. This restores this ADR's original "lazy load on user intent only" rule.
+
+## Addendum 2: 16 kHz single-pass capture & pure-WASM self-hosted ORT runtime (#843)
+
+After #825 moved `@tilawa/core/web` into a dedicated Worker (`tilawa.worker.ts`), mobile word
+tracking regressed on the 25 MB `lite` model because `mic-capture.ts` streamed native 48 kHz PCM
+into `session.pushAudio(samples, 48000)`. Inside `@tilawa/core@2.0.1`, any `sampleRate !== 16000`
+runs a 102-tap `Math.sin`/`Math.cos` windowed-sinc `Resampler` **twice** on the single WASM Worker
+thread (`session.js` `tapIn` — discarded when no `onAudio` tap exists — and `runtime/listener.js`
+`push`), burning ~64–72 ms/s on desktop (~200–320 ms/s on mobile) and backing up `session.js`'s
+unbounded FIFO queue. Separately, aliasing `onnxruntime-web/all` to `ort.all.min.js` (819 KB JS)
+forced cold starts to fetch and compile the 28.3 MB WebGPU/JSEP binary
+(`ort-wasm-simd-threaded.jsep.wasm`) even though `@tilawa/core/web` hardcodes `providers: ["wasm"]`.
+
+**Decision:**
+- **16 kHz boundary at Worker ingress:** `acquirePreparedMicrophoneSync` requests
+  `new AudioContext({ sampleRate: 16000 })` (falling back to default constructor options if
+  rejected). Whenever `ctx.sampleRate !== 16000`, `mic-capture.ts` downsamples **once** through a
+  precomputed-kernel FIR/polyphase resampler (zero per-sample trig; ~58× faster than the double
+  sinc pass) before emitting `~16 ms` chunks (`sampleRate: 16000`) to `tilawa.worker.ts`, so both
+  internal `@tilawa/core` resamplers are bypassed. `tilawa.worker.ts` coalesces pending audio chunks
+  while an inference step is in flight.
+- **Pure-WASM ORT runtime served same-origin (`/ort/1.30.0/`):** Alias `onnxruntime-web/all` to
+  `dist/ort.wasm.min.js` (49 KB JS, zero `import.meta`) and default `wasmPaths` to same-origin
+  `/ort/1.30.0/` loading `ort-wasm-simd-threaded.{wasm,mjs}` (14.2 MB — half the JSEP binary),
+  while `isTilawaOrtRuntimeUrl` keeps legacy/mirror `runtime/ort/` matching for backwards
+  compatibility. A build-time script (`scripts/copy-ort-wasm.mjs`, gitignored output under
+  `public/ort/1.30.0/`, excluded from `globPublicPatterns`) copies those two pinned files from
+  `node_modules/onnxruntime-web/dist/`. Bump `TILAWA_ORT_CACHE_VERSION` from `1` to `2`
+  (`tilawa-ort-v2`, `CacheFirst` in `app/sw.ts`) so the old 28.3 MB JSEP cache is purged on SW
+  activation; `tilawa.dev` remains untouched for model/reference downloads (`tilawa-models`).
+- **No background pre-warm restored:** Cold-start wins come strictly from the half-size pure-WASM
+  runtime, eliminating serial startup stalls (synchronous `pointerdown` intent warm when local
+  cache state is already known, skipping redundant Worker/budget Cache API enumerations on cache
+  hits, parallel mic/AudioWorklet init with deferred audio-graph connection until Worker ready),
+  and a fast pure-WASM bootstrap (`tilawa-fast-boot.ts` using `@tilawa/core` public `fetchModel`,
+  `ortBackend`, `createEngine`): (a) caches the pre-built packed `ReferenceIndex` (`PackedGramMap`
+  + `Int32Array` words, keyed by `ref.sha256`) in IndexedDB (`tilawa-ref-index-v1`, cleared by
+  `clearTilawaModelCache()`, persisted off the first-inference window) so repeat cold launches skip
+  `TextDecoder` + `JSON.parse(8.5 MB)` + 77k-word index construction; (b) reads already-cached
+  model bytes directly via `storage.get(key)` (byte-length verified) to skip `fetchModel`'s
+  `storage.keys()` budget scan; (c) passes `graphOptimizationLevel: "basic"` to `ortBackend` to
+  avoid multi-second single-thread `"all"` re-optimization of already-quantized int8 Zipformer2
+  weights; and (d) skips `@tilawa/core/web`'s synthetic silent `warmup()` window (which only
+  existed to detect WebGPU kernel failures, unused under pure `"wasm"`). Swipe smoothness remains
+  non-negotiable.

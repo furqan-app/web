@@ -6,7 +6,10 @@ import {
   MEMORIZATION_HINTED_CLASS,
   MEMORIZATION_REVEALED_CLASS,
 } from "@/app/constants/recitation";
-import type { UseRecitationTrackerResult } from "@/app/hooks/use-recitation-tracker";
+import type {
+  UseRecitationTrackerOptions,
+  UseRecitationTrackerResult,
+} from "@/app/hooks/use-recitation-tracker";
 import type { GateEvent } from "@/app/lib/recitation-tracker";
 
 declare global {
@@ -62,31 +65,38 @@ vi.mock("@/app/hooks/use-is-reader-route", () => ({
   useIsReaderRoute: () => mockIsOnReaderRoute,
 }));
 
+let capturedTrackerOptions: UseRecitationTrackerOptions | undefined;
+
 vi.mock("@/app/hooks/use-recitation-tracker", () => ({
-  useRecitationTracker: (): UseRecitationTrackerResult => ({
-    status: mockTrackerStatus,
-    trackerState: null,
-    downloadProgress: null,
-    trackedPage: mockTrackedPage,
-    prefetchPage: mockPrefetchPage,
-    blockedError: mockBlockedError,
-    error: mockTrackerError,
-    modelInfo: null,
-    isModelCached: mockIsModelCached,
-    activeTier: "auto",
-    start: mockTrackerStart,
-    prewarm: mockTrackerPrewarm,
-    stop: mockTrackerStop,
-    cancelDownload: mockTrackerCancelDownload,
-    revealHint: mockTrackerRevealHint,
-    clearCache: mockTrackerClearCache,
-    subscribe: (listener) => {
-      mockListeners.add(listener);
-      return () => {
-        mockListeners.delete(listener);
-      };
-    },
-  }),
+  useRecitationTracker: (
+    opts?: UseRecitationTrackerOptions,
+  ): UseRecitationTrackerResult => {
+    capturedTrackerOptions = opts;
+    return {
+      status: mockTrackerStatus,
+      trackerState: null,
+      downloadProgress: null,
+      trackedPage: mockTrackedPage,
+      prefetchPage: mockPrefetchPage,
+      blockedError: mockBlockedError,
+      error: mockTrackerError,
+      modelInfo: null,
+      isModelCached: mockIsModelCached,
+      activeTier: "auto",
+      start: mockTrackerStart,
+      prewarm: mockTrackerPrewarm,
+      stop: mockTrackerStop,
+      cancelDownload: mockTrackerCancelDownload,
+      revealHint: mockTrackerRevealHint,
+      clearCache: mockTrackerClearCache,
+      subscribe: (listener) => {
+        mockListeners.add(listener);
+        return () => {
+          mockListeners.delete(listener);
+        };
+      },
+    };
+  },
 }));
 
 import {
@@ -635,40 +645,58 @@ describe("MemorizationProvider & MemorizationFollow", () => {
       });
       expect(mockTrackerPrewarm).not.toHaveBeenCalled();
 
-      await act(async () => {
-        mounted.ctx.prewarmOnIntent();
-        await vi.advanceTimersByTimeAsync(0);
-      });
-      expect(mockTrackerPrewarm).toHaveBeenCalledTimes(1);
-
-      // Session starts while the async cache check is pending (tap right after
-      // pointerdown) → the stale intent must not prewarm.
-      mockTrackerPrewarm.mockClear();
-      let resolveModelCheck!: (cached: boolean) => void;
-      mockIsTilawaModelCached.mockReturnValueOnce(
-        new Promise<boolean>((resolve) => {
-          resolveModelCheck = resolve;
-        }),
-      );
+      // Without a SW controller, prewarmOnIntent fires synchronously on pointerdown.
       act(() => {
         mounted.ctx.prewarmOnIntent();
       });
+      expect(mockTrackerPrewarm).toHaveBeenCalledTimes(1);
+
+      // Under a SW controller: if local ORT cache check is still pending when a
+      // fast tap starts the session, the stale async intent must not prewarm.
+      mockTrackerPrewarm.mockClear();
+      vi.stubGlobal("navigator", { serviceWorker: { controller: {} } });
+      let resolveOrtCheck!: (cached: boolean) => void;
+      mockIsTilawaOrtRuntimeCached.mockReturnValueOnce(
+        new Promise<boolean>((resolve) => {
+          resolveOrtCheck = resolve;
+        }),
+      );
+      // Force fresh mount so isOrtRuntimeCachedRef starts unknown (null).
+      mounted.unmount();
+      const swMounted = mountWithContext();
+      act(() => {
+        swMounted.ctx.prewarmOnIntent();
+      });
       mockTrackerStatus = "warming-up";
-      mounted.rerender();
+      swMounted.rerender();
       await act(async () => {
-        resolveModelCheck(true);
+        resolveOrtCheck(true);
         await vi.advanceTimersByTimeAsync(0);
       });
       expect(mockTrackerPrewarm).not.toHaveBeenCalled();
+
+      // Once ORT cache is confirmed locally while idle, pointerdown fires synchronously.
       mockTrackerStatus = "idle";
-      mounted.rerender();
+      mockIsTilawaOrtRuntimeCached.mockResolvedValue(true);
+      swMounted.rerender();
+      await act(async () => {
+        await vi.advanceTimersByTimeAsync(0);
+      });
+      act(() => {
+        swMounted.ctx.prewarmOnIntent();
+      });
+      expect(mockTrackerPrewarm).toHaveBeenCalledTimes(1);
 
       // ORT runtime missing from cache (SW-controlled page) → no prewarm.
-      vi.stubGlobal("navigator", { serviceWorker: { controller: {} } });
+      mockTrackerPrewarm.mockClear();
       mockIsTilawaOrtRuntimeCached.mockResolvedValue(false);
+      swMounted.unmount();
+      const missingOrtMounted = mountWithContext();
       await act(async () => {
-        mounted.ctx.prewarmOnIntent();
         await vi.advanceTimersByTimeAsync(0);
+      });
+      act(() => {
+        missingOrtMounted.ctx.prewarmOnIntent();
       });
       expect(mockTrackerPrewarm).not.toHaveBeenCalled();
       vi.unstubAllGlobals();
@@ -676,9 +704,9 @@ describe("MemorizationProvider & MemorizationFollow", () => {
 
       // Model not downloaded → intent never prewarms (tap opens consent instead).
       mockIsModelCached = false;
-      mounted.rerender();
+      missingOrtMounted.rerender();
       await act(async () => {
-        mounted.ctx.prewarmOnIntent();
+        missingOrtMounted.ctx.prewarmOnIntent();
         await vi.advanceTimersByTimeAsync(0);
       });
       expect(mockTrackerPrewarm).not.toHaveBeenCalled();
@@ -687,18 +715,98 @@ describe("MemorizationProvider & MemorizationFollow", () => {
       mockIsModelCached = true;
       vi.stubGlobal("navigator", { userAgent: "Mozilla/5.0 (iPhone)" });
       act(() => {
-        mounted.ctx.setModelTier("full");
+        missingOrtMounted.ctx.setModelTier("full");
       });
-      mounted.rerender();
+      missingOrtMounted.rerender();
       await act(async () => {
-        mounted.ctx.prewarmOnIntent();
+        missingOrtMounted.ctx.prewarmOnIntent();
         await vi.advanceTimersByTimeAsync(0);
       });
       expect(mockTrackerPrewarm).not.toHaveBeenCalled();
 
-      mounted.unmount();
+      missingOrtMounted.unmount();
     } finally {
       vi.useRealTimers();
+      vi.unstubAllGlobals();
+    }
+  });
+
+  it("caches active-panel word bounds while listening and invalidates on panel DOM mutation", () => {
+    let queryCount = 0;
+    let words = [
+      {
+        getAttribute: () => "2:1:1",
+        classList: { contains: () => false },
+      },
+      {
+        getAttribute: () => "2:5:10",
+        classList: { contains: () => false },
+      },
+    ];
+    const observerCbRef: { current: (() => void) | null } = { current: null };
+    const disconnect = vi.fn();
+    const stripNode = {};
+
+    vi.stubGlobal("document", {
+      body: stripNode,
+      querySelector: vi.fn(() => stripNode),
+      querySelectorAll: vi.fn((selector: string) => {
+        if (selector === ".fq-reader-panel") return [];
+        if (selector === ".fq-spread > div") return [];
+        if (selector === ".fq-qword[data-fq-word]") {
+          queryCount++;
+          return words;
+        }
+        return [];
+      }),
+    });
+    vi.stubGlobal(
+      "MutationObserver",
+      class {
+        constructor(cb: () => void) {
+          observerCbRef.current = cb;
+        }
+        observe = vi.fn();
+        disconnect = disconnect;
+      },
+    );
+
+    try {
+      mockTrackerStatus = "listening";
+      const mounted = mountWithContext();
+
+      expect(capturedTrackerOptions?.getActiveWordBounds?.()).toEqual({
+        first: { surah: 2, ayah: 1, word: 1 },
+        last: { surah: 2, ayah: 5, word: 10 },
+      });
+      expect(capturedTrackerOptions?.getActiveWordBounds?.()).toEqual({
+        first: { surah: 2, ayah: 1, word: 1 },
+        last: { surah: 2, ayah: 5, word: 10 },
+      });
+      // Second call hits the cache without re-querying the DOM.
+      expect(queryCount).toBe(1);
+
+      // Panel DOM mutates (page turn) -> cache invalidates and recomputes once.
+      words = [
+        {
+          getAttribute: () => "2:6:1",
+          classList: { contains: () => false },
+        },
+        {
+          getAttribute: () => "2:16:8",
+          classList: { contains: () => false },
+        },
+      ];
+      observerCbRef.current?.();
+      expect(capturedTrackerOptions?.getActiveWordBounds?.()).toEqual({
+        first: { surah: 2, ayah: 6, word: 1 },
+        last: { surah: 2, ayah: 16, word: 8 },
+      });
+      expect(queryCount).toBe(2);
+
+      mounted.unmount();
+      expect(disconnect).toHaveBeenCalledTimes(1);
+    } finally {
       vi.unstubAllGlobals();
     }
   });
