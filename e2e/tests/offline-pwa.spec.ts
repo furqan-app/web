@@ -190,7 +190,7 @@ test.describe("Offline PWA: Setup Gate & Precached Asset Navigation", () => {
     await expect(sheet).toBeVisible();
 
     // Wait for reciter to resolve
-    await expect(sheet.getByRole("button", { name: "ياسر الدوسري" })).toBeVisible();
+    await expect(sheet.getByRole("button", { name: "أبو بكر الشاطري" })).toBeVisible();
 
     // Locate Al-Kahf row in the surah tab and trigger download
     const alKahfRow = sheet.getByRole("tabpanel").locator("div.bg-muted").filter({ hasText: "الكهف" }).first();
@@ -250,7 +250,7 @@ test.describe("Offline PWA: Setup Gate & Precached Asset Navigation", () => {
     await offlineRecitationTrigger.click();
 
     const sheet = page.getByRole("dialog", { name: "التلاوة دون اتصال بالإنترنت" });
-    await expect(sheet.getByRole("button", { name: "ياسر الدوسري" })).toBeVisible();
+    await expect(sheet.getByRole("button", { name: "أبو بكر الشاطري" })).toBeVisible();
 
     const alKahfRow = sheet.getByRole("tabpanel").locator("div.bg-muted").filter({ hasText: "الكهف" }).first();
     const downloadBtn = alKahfRow.getByRole("button", { name: "تنزيل" });
@@ -314,7 +314,7 @@ test.describe("Offline PWA: Setup Gate & Precached Asset Navigation", () => {
     const settingsSheet = await openSettings(page);
     await settingsSheet.getByRole("button", { name: /التلاوة دون اتصال/ }).click();
     const sheet = page.getByRole("dialog", { name: "التلاوة دون اتصال بالإنترنت" });
-    await expect(sheet.getByRole("button", { name: "ياسر الدوسري" })).toBeVisible();
+    await expect(sheet.getByRole("button", { name: "أبو بكر الشاطري" })).toBeVisible();
 
     const alKahfRow = sheet.getByRole("tabpanel").locator("div.bg-muted").filter({ hasText: "الكهف" }).first();
     const downloadBtn = alKahfRow.getByRole("button", { name: "تنزيل" });
@@ -433,7 +433,7 @@ test.describe("Offline PWA: Setup Gate & Precached Asset Navigation", () => {
     const settingsSheet = await openSettings(page);
     await settingsSheet.getByRole("button", { name: /Offline Recitation/i }).click();
     const sheet = page.getByRole("dialog", { name: /Offline Recitation/i });
-    await expect(sheet.getByRole("button", { name: "Yasser Ad Dussary" })).toBeVisible();
+    await expect(sheet.getByRole("button", { name: "AbdulBaset AbdulSamad" })).toBeVisible();
 
     const alKahfRow = sheet.getByRole("tabpanel").locator("div.bg-muted").filter({ hasText: "Al-Kahf" }).first();
     const downloadBtn = alKahfRow.getByRole("button", { name: /Download/i });

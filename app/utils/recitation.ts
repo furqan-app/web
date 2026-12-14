@@ -717,3 +717,25 @@ export const getNextPlaybackSpeed = (currentSpeed: number): number => {
     : PLAYBACK_SPEED_PRESETS[(idx + 1) % PLAYBACK_SPEED_PRESETS.length];
 };
 
+// ── Persisted reciter ID migration & fallback (ADR 0082) ───────────────────
+const LEGACY_RECITER_MIGRATIONS: Record<number, number> = {
+  173: 7, // Duplicate Mishari Rashid al-`Afasy Streaming → canonical Murattal 7
+};
+
+export const resolvePersistedReciterId = (
+  storedId: number | null,
+  reciters: readonly { id: number }[],
+): number | null => {
+  if (reciters.length === 0) return storedId;
+  if (storedId != null) {
+    const migrated = LEGACY_RECITER_MIGRATIONS[storedId];
+    if (migrated != null && reciters.some((r) => r.id === migrated)) {
+      return migrated;
+    }
+    if (reciters.some((r) => r.id === storedId)) {
+      return storedId;
+    }
+  }
+  return reciters[0].id;
+};
+

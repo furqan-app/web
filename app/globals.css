@@ -2644,6 +2644,8 @@ body,
   .fq-recitation-lead-btn {
     width: 36px;
     height: 36px;
+    overflow: hidden;
+    padding: 0;
     border-radius: 9999px;
     border: 1px solid hsl(var(--primary) / 0.85);
     background: hsl(var(--accent) / 0.35);
