@@ -148,6 +148,34 @@ test.describe("Sidebar Drawer: Open & Close Lifecycle", () => {
     await page.keyboard.press("Escape");
     await expect(sheet).not.toBeVisible();
   });
+
+  test("covers full height from top: 0 on mobile and aligns flush below navbar on desktop", async ({
+    page,
+  }, testInfo) => {
+    const trigger = getOpenTrigger(page);
+    await trigger.click();
+
+    const sheet = getSidebarDialog(page);
+    await expect(sheet).toBeVisible();
+
+    const overlay = page.locator('[data-radix-dialog-overlay], [data-state="open"].fixed.inset-0').first();
+    await expect(overlay).toBeVisible();
+
+    const sheetBox = await sheet.boundingBox();
+    const overlayBox = await overlay.boundingBox();
+    expect(sheetBox).not.toBeNull();
+    expect(overlayBox).not.toBeNull();
+
+    if (testInfo.project.name === "mobile") {
+      expect(sheetBox!.y).toBe(0);
+      expect(overlayBox!.y).toBe(0);
+    } else {
+      const navBox = await page.locator("nav").first().boundingBox();
+      expect(navBox).not.toBeNull();
+      expect(Math.abs(sheetBox!.y - (navBox!.y + navBox!.height))).toBeLessThanOrEqual(2);
+      expect(Math.abs(overlayBox!.y - (navBox!.y + navBox!.height))).toBeLessThanOrEqual(2);
+    }
+  });
 });
 
 test.describe("Sidebar Tabs: Surahs, Rubs, Ayahs & Pages Navigation", () => {
