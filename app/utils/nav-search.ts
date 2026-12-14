@@ -169,3 +169,18 @@ export const parseAyahNumber = (raw: string): number | null => {
   if (!/^\d+$/.test(text)) return null;
   return parseInt(text, 10);
 };
+
+// Shared live prefix filter for bounded numeric pickers (ayahs 1..N, pages
+// 1..604). Folds Eastern Arabic digits and strips leading zeros so "05" or
+// "٠٥" matches 5, 50..59; falls back to the full list when empty or invalid.
+export const filterNumericPrefix = (
+  items: readonly number[],
+  raw: string,
+  max: number,
+): readonly number[] => {
+  const parsed = parseAyahNumber(raw);
+  if (parsed === null || parsed < 1 || parsed > max) return items;
+  const prefix = String(parsed);
+  const matches = items.filter((n) => String(n).startsWith(prefix));
+  return matches.length > 0 ? matches : items;
+};

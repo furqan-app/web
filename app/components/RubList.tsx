@@ -73,7 +73,7 @@ const RubList = ({ rubs, surahs, currentRubId, filteredRubs }: Props) => {
           >
             {/* Which juz you are in is identity — where you are — so it takes
                 the warm accent, not the state one. */}
-            <span className="text-[11px] font-semibold tracking-[0.14em] text-primary">
+            <span className="text-[11px] font-semibold tracking-[0.14em] text-accent-foreground">
               {t("juz", "Juz")} {toLocaleNumeral(group.juzNumber, locale)}
             </span>
             <span className="text-xs text-muted-foreground">
@@ -104,17 +104,24 @@ const RubList = ({ rubs, surahs, currentRubId, filteredRubs }: Props) => {
                 locale={locale}
                 dir="rtl"
                 data-rub-id={rub.id}
+                aria-current={rub.id === currentRubId ? "page" : undefined}
                 onClick={(e) => {
                   setOpen(false);
                   handleReaderJump(e, jumpTo, pageOfVerse(rub.startVerse));
                 }}
                 className={cn(
-                  "flex items-center gap-3 px-4 py-[13px] border-b border-border transition-colors",
+                  "relative flex items-center gap-3 px-4 py-3 border-b border-border/70 transition-colors",
                   rub.id === currentRubId
                     ? "bg-primary/10"
-                    : "bg-background hover:bg-[hsl(var(--well)/var(--well-alpha))]",
+                    : "bg-transparent hover:bg-[hsl(var(--well)/var(--well-alpha))]",
                 )}
               >
+                {rub.id === currentRubId && (
+                  <span
+                    className="absolute inset-y-2 start-0 w-[3px] rounded-e-full bg-accent-foreground"
+                    aria-hidden="true"
+                  />
+                )}
                 <div className="shrink-0 w-11 h-11">
                   {isHizbStart ? (
                     <svg width="44" height="44" viewBox="0 0 44 44">
@@ -161,7 +168,7 @@ const RubList = ({ rubs, surahs, currentRubId, filteredRubs }: Props) => {
                   </p>
                   {surahName && ayah !== undefined && (
                     <p className="flex items-center gap-1.5 mt-[3px] flex-wrap">
-                      <span className="inline-flex items-center px-1.5 py-0.5 rounded border border-border bg-muted text-[10px] font-medium text-muted-foreground leading-none">
+                      <span className="inline-flex items-center px-1.5 py-0.5 rounded border border-border/70 bg-[hsl(var(--well)/var(--well-alpha))] text-[11px] font-medium text-muted-foreground leading-none">
                         {surahName}
                       </span>
                       <span className="text-xs text-muted-foreground">· {t("verse", "Verse")} {toLocaleNumeral(ayah, locale)}</span>
