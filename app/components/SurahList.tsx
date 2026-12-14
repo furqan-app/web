@@ -6,16 +6,19 @@ type Props = {
   surahs: SurahResult[];
   className?: string;
   activeSurahId?: number;
+  variant?: "card" | "compact";
 };
 
 // One surface with hairlines between entries, not 114 floating cards. The grid
 // itself survives — a single hairline column of 114 rows scans worse than a
 // six-column lattice at desktop width — and collapses to exactly that hairline
 // list at one column.
-export const SurahList = ({ surahs, className, activeSurahId }: Props) => (
+export const SurahList = ({ surahs, className, activeSurahId, variant = "card" }: Props) => (
   <div
     className={cn(
-      "grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-3.5 md:gap-4",
+      variant === "compact"
+        ? "flex flex-col divide-y divide-border/70"
+        : "grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-3.5 md:gap-4",
       className,
     )}
   >
@@ -24,6 +27,7 @@ export const SurahList = ({ surahs, className, activeSurahId }: Props) => (
         key={surah.id}
         surah={surah}
         isActive={surah.id === activeSurahId}
+        variant={variant}
       />
     ))}
   </div>

@@ -43,7 +43,7 @@
   },
   "sidebar": {
     "title": "Quran navigation",
-    "description": "Browse surahs and rubs to jump to a page.",
+    "description": "Browse surahs, rubs, ayahs, and pages to jump quickly.",
     "close": "Close",
     "filterPlaceholderSurahs": "Surah name or number...",
     "filterPlaceholderRubs": "Juz, hizb, or rub...",
@@ -53,12 +53,18 @@
     "filterRangeSurahs": "Surahs 1–114",
     "filterRangeRubs": "Juz 1–30 · Hizb 1–60 · Rub 1–240",
     "tabAyahs": "Ayahs",
+    "tabPages": "Pages",
+    "ayahSurahLabel": "Surah",
+    "ayahNumberLabel": "Ayah",
+    "pageNumberLabel": "Page number",
+    "goAction": "Go",
     "ayahInputPlaceholder": "Ayah number…",
     "ayahPickSurah": "Choose a surah…",
-    "ayahPagePlaceholder": "Or page number…",
+    "pageInputPlaceholder": "Enter page number…",
     "ayahCount": "{count, plural, one {{n} ayah} other {{n} ayahs}}",
     "ayahRangeHint": "Pick a number between 1 and {max}",
-    "ayahChipLabel": "Ayah {n}"
+    "ayahChipLabel": "Ayah {n}",
+    "pageChipLabel": "Page {n}"
   },
   "common": {
     "close": "Close"
@@ -724,6 +730,9 @@
     "previousWord": "Previous word",
     "nextWord": "Next word",
     "nowPlaying": "Recitation",
+    "maddMunfasil": "Madd al-Munfasil",
+    "qasrMunfasil": "Qasr al-Munfasil",
+    "selectReciterWithName": "Reciter: {name}",
     "stopPointRub": "End of rub",
     "stopPointHizb": "End of hizb",
     "stopPointJuz": "End of Juz'",

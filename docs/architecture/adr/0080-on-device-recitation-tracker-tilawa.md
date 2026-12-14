@@ -36,3 +36,19 @@ Load-bearing constraints:
 - **+** Phoneme-level streaming avoids Whisper chunk hallucinations and detects missing/wrong/added/skipped words cleanly across all 3 mushaf editions.
 - **-** Model scope is Hafs `ʿan ʿĀṣim` and primarily evaluated on adult voices; single-threaded WASM has higher latency on low-end mobile devices.
 - **-** Requires `CC BY 4.0` attribution for `@tilawa/core` model weights in the UI/About surface (`#649`), and carries the minimal `strip-json-import-attrs.cjs` Webpack loader until Next.js upgrades past Webpack/acorn without JSON import-attribute support.
+
+## Addendum: no background pre-warm on reader routes (#833)
+
+The #825 performance pass added an idle background `prewarm()` that loaded the Tilawa ONNX model
+and ORT WASM ~2.5 s after any reader visit whenever the model was cached (falling back to the
+main thread if the Worker failed to boot), and re-armed after every session stop. On mobile
+(installed PWA and Android Capacitor) this made page swipes visibly slow while the user was only
+reading. Confirmed by A/B: deleting the cached model restored fast swipes.
+
+**Decision (supersedes the idle pre-warm):** never warm the tracker in the background. Warm only
+on explicit intent — `pointerdown` on the Memorize trigger, when the resolved tier's model and ORT
+runtime are already cached, and in the Worker only (a Worker boot failure must not fall back to
+main-thread loading from a pre-warm; the main-thread fallback stays reserved for `start()`).
+`start()` still shares an in-flight pre-warm. The first Memorize tap after app launch pays the
+cold warm-up again; every other #825 gain (Worker inference, far-page prefetch, quality-gated
+reveal) is kept. This restores this ADR's original "lazy load on user intent only" rule.

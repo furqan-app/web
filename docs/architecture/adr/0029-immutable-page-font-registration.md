@@ -129,3 +129,30 @@ verification data.
 assume any claim in this ADR about browser stylesheet-mutation behavior holds without live
 `document.fonts` verification — this session's finding is exactly why that assumption failed
 silently for over a month.
+
+## Addendum: eviction must follow true recency and never drop the visible window (#833)
+
+The registry's "re-insert to mark most-recently-used" only works if callers pass ids in recency
+order. `FontFaceInjector` passed its kept window **sorted ascending**, so the Map's insertion
+order became page-number order. Once the Stage B lookahead and memorization far-page prefetch
+pushed the registry past `MAX_KEPT`, eviction deleted the **lowest-numbered** face — on a
+back-swipe after reading more than 24 pages forward, that is a page inside the current window.
+The injector's own kept set did not change, so the face was never re-added. Reproduced on an e2e
+production build (Pixel 5 emulation, King Fahd 1405): 30 swipes forward then 30 back left pages
+307→300 painting with no registered face for ~0.4 s each.
+
+`QuranSafha` then showed the fallback font instead of the skeleton because
+`document.fonts.check(spec)` returns `true` when **no** face matches the family (and for errored
+faces) — "nothing to load" is not "loaded".
+
+**Decision:** the registry evicts by true recency (the ids the caller is currently asking for are
+most-recent regardless of numeric order) and never evicts an id in the caller's current visible
+window (pinned). `fontReady` counts a page ready only when a face for its family is registered and
+`loaded`; a missing or errored face shows the skeleton, and an errored face is re-created on the
+next `ensurePageFonts` call (`isPageFontLoaded`). Colour-glyph editions never enter the registry,
+so they keep the `check()` signal. Faces are still only added/deleted as immutable units — this addendum
+does not relax the invariant above.
+
+**What NOT to do:** do not rely on `document.fonts.check()` alone as a readiness signal; do not
+sort ids before handing them to the registry; do not raise `MAX_KEPT` as the fix — it only moves
+the threshold.

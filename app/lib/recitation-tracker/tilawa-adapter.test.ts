@@ -9,6 +9,12 @@ import type { PreparedMicrophone } from "@tilawa/core/web";
 import { createTilawaTrackerEngine, type TilawaWebModule } from "./tilawa-adapter";
 import type { TrackerEngineCallbacks } from "./types";
 
+const tilawaWebMock = vi.hoisted(() => ({
+  createTilawa: vi.fn(),
+  prepareMicrophone: vi.fn(),
+}));
+vi.mock("@tilawa/core/web", () => tilawaWebMock);
+
 function createMockPreparedMic(): PreparedMicrophone & { released: boolean } {
   const mic = {
     context: {} as AudioContext,
@@ -462,6 +468,38 @@ describe("createTilawaTrackerEngine", () => {
       code: "inference-failed",
     });
     expect(prepared.released).toBe(true);
+  });
+
+  it("never pre-warms on the main thread when the Worker cannot boot", async () => {
+    // No loadModule override, so the real Worker path runs; any main-thread
+    // fallback would import @tilawa/core/web and call createTilawa.
+    const throwingEngine = createTilawaTrackerEngine({
+      checkModelCached: vi.fn().mockResolvedValue(true),
+      createWorker: () => {
+        throw new Error("Worker CSP blocked");
+      },
+    });
+    await throwingEngine.prewarm?.("lite");
+    await throwingEngine.dispose();
+
+    vi.stubGlobal("ErrorEvent", class extends Event {});
+    const bootFailingWorker = {
+      onmessage: null as ((ev: MessageEvent) => void) | null,
+      onerror: null as ((ev: Event) => void) | null,
+      postMessage: vi.fn(() => {
+        setTimeout(() => bootFailingWorker.onerror?.(new Event("error")), 0);
+      }),
+      terminate: vi.fn(),
+    };
+    const bootFailingEngine = createTilawaTrackerEngine({
+      checkModelCached: vi.fn().mockResolvedValue(true),
+      createWorker: () => bootFailingWorker as unknown as Worker,
+    });
+    await bootFailingEngine.prewarm?.("lite");
+    expect(bootFailingWorker.postMessage).toHaveBeenCalled();
+    await bootFailingEngine.dispose();
+
+    expect(tilawaWebMock.createTilawa).not.toHaveBeenCalled();
   });
 
   it("supports Worker mode with prewarm deduplication and falls back to main thread if Worker init throws", async () => {

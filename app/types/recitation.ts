@@ -1,8 +1,12 @@
+export type MunfasilRule = "madd" | "qasr";
+
 export type Reciter = {
   id: number;
   name: string;
   translatedName: string;
   style: string | null;
+  munfasilRule: MunfasilRule;
+  avatar: string | null;
 };
 
 // [wordIndex, startMs, endMs] — startMs/endMs are absolute chapter-timeline

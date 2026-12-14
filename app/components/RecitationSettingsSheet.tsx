@@ -8,7 +8,6 @@ import {
   ChevronsUpDown,
   CircleDashed,
   CircleDot,
-  CircleUserRound,
   FileText,
   Gauge,
   Headphones,
@@ -27,6 +26,7 @@ import { useLocale } from "next-intl";
 import { toLocaleNumeral } from "@/app/utils/i18n";
 import { useRecitation } from "@/app/contexts/RecitationContext";
 import type { StartPoint } from "@/app/contexts/RecitationContext";
+import { ReciterAvatar } from "@/app/components/recitation/ReciterAvatar";
 import { ReciterCombobox } from "@/app/components/recitation/ReciterCombobox";
 import { NumberCombobox } from "@/components/ui/number-combobox";
 import { getLanguageDirection } from "@/app/utils/i18n";
@@ -128,13 +128,17 @@ const ReciterTrigger = forwardRef<
       {...props}
     >
       <div className="flex items-center gap-2.5 flex-1 min-w-0">
-        <CircleUserRound className="size-4 text-muted-foreground shrink-0" strokeWidth={1.8} />
+        <ReciterAvatar
+          src={selected?.avatar}
+          className="size-7 border border-border/60"
+          iconClassName="size-3.5"
+        />
         <div className="flex-1 min-w-0">
           <span className="text-[13px] font-medium text-foreground leading-tight block truncate">
             {selected ? selected.translatedName : t("recitation.reciterPlaceholder", "Choose a reciter")}
           </span>
           {selected?.style ? (
-            <span className="text-[11px] text-muted-foreground leading-tight mt-0.5 block truncate">
+            <span className="mt-1 inline-flex items-center rounded-full border border-border/50 bg-muted/60 px-2 py-0.5 text-[11px] leading-none text-muted-foreground">
               {selected.style}
             </span>
           ) : null}

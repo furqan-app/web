@@ -11,7 +11,7 @@ import {
   PRECACHE_MUSHAF_ID,
   PREFS_CACHE_NAME,
   QDC_TAFSIR_HOST,
-  RECITATION_AUDIO_HOST,
+  isRecitationAudioHost,
   RECITATION_DOWNLOAD_CACHE_NAME,
   TAFSIR_DOWNLOAD_CACHE_NAME,
   TAFSIR_DOWNLOAD_CACHE_PREFIX,
@@ -309,11 +309,11 @@ const isJuzStartsJson = (url: URL) => url.pathname === "/quran/juz-starts.json";
 const isRecitationChapterApi = (url: URL) =>
   /^\/api\/quran\/recitations\/[0-9]+\/chapters\/[0-9]+$/.test(url.pathname);
 
-// QDC's audio CDN — cross-origin, confirmed to send
-// access-control-allow-origin: * and accept-ranges: bytes (ADR 0046). audio.src
-// keeps pointing at this live URL always; this rule is what makes it resolve
-// from cache when a download has populated RECITATION_DOWNLOAD_CACHE_NAME.
-const isRecitationAudio = (url: URL) => url.hostname === RECITATION_AUDIO_HOST;
+// Recitation audio CDNs — cross-origin, confirmed to send
+// access-control-allow-origin: * and accept-ranges: bytes (ADR 0046, ADR 0082).
+// audio.src keeps pointing at this live URL always; this rule is what makes it
+// resolve from cache when a download has populated RECITATION_DOWNLOAD_CACHE_NAME.
+const isRecitationAudio = (url: URL) => isRecitationAudioHost(url.hostname);
 
 // Marks API endpoints (ADR 0061, #549). Both /api/quran/pages/{id}/marks and
 // /api/marks must never be served from cache.
