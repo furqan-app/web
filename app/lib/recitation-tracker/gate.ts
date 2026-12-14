@@ -41,6 +41,9 @@ const QUALITY_GATE_MAX_PER = 0.25;
 /** Rising-edge cost jump that stages a word for confirmation instead of immediate reveal. */
 const QUALITY_GATE_RISING_DELTA = 0.05;
 
+/** Minimum fraction of `maxImmediateRevealCost` required before a rising-edge delta stages a word. */
+const QUALITY_GATE_RISING_FLOOR_RATIO = 0.6;
+
 export type AcousticSpikeThreshold = {
   minCost: number;
   minDelta: number;
@@ -605,10 +608,13 @@ export class RevealGate {
 
     const perSuspicious =
       update.per !== undefined && update.per > QUALITY_GATE_MAX_PER;
+    const risingCostFloor =
+      profile.maxImmediateRevealCost * QUALITY_GATE_RISING_FLOOR_RATIO;
     const costSuspicious =
       update.cost !== undefined &&
       (update.cost > profile.maxImmediateRevealCost ||
         (prevCost !== null &&
+          update.cost >= risingCostFloor &&
           update.cost - prevCost >= QUALITY_GATE_RISING_DELTA));
     const shouldStage =
       this.revealStrategy === "confirm-all" ||

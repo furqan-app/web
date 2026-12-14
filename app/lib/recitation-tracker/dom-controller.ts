@@ -367,21 +367,36 @@ export function createMemorizationDomController(
     }
   }
 
-  function syncLocation(location: string): void {
-    if (parseWordLocation(location) === null) return;
+  function syncLocations(locations: readonly string[]): void {
+    const unique: string[] = [];
+    const seen = new Set<string>();
+    for (const loc of locations) {
+      if (seen.has(loc) || parseWordLocation(loc) === null) continue;
+      seen.add(loc);
+      unique.push(loc);
+    }
+    if (unique.length === 0) return;
     const root = resolveRoot();
     if (!root) return;
-    const selector = `.fq-qword[${LOCATION_ATTR}="${location}"]`;
-    if (
-      isSelfWordNode(root) &&
-      root.getAttribute(LOCATION_ATTR) === location
-    ) {
-      syncElement(root);
+
+    if (isSelfWordNode(root)) {
+      const rootLoc = root.getAttribute(LOCATION_ATTR);
+      if (rootLoc && seen.has(rootLoc)) {
+        syncElement(root);
+      }
     }
+
+    const selector = unique
+      .map((loc) => `.fq-qword[${LOCATION_ATTR}="${loc}"]`)
+      .join(",");
     const matches = Array.from(root.querySelectorAll(selector));
     for (const el of matches) {
       syncElement(el);
     }
+  }
+
+  function syncLocation(location: string): void {
+    syncLocations([location]);
   }
 
   function stripAllWordClasses(root: MemorizationDomRoot): void {
@@ -530,11 +545,9 @@ export function createMemorizationDomController(
               prevCurrent !== activeCurrentLocation &&
               !spanLocations.includes(prevCurrent)
             ) {
-              syncLocation(prevCurrent);
+              spanLocations.push(prevCurrent);
             }
-            for (const loc of spanLocations) {
-              syncLocation(loc);
-            }
+            syncLocations(spanLocations);
           } else {
             syncDom();
           }
@@ -546,9 +559,10 @@ export function createMemorizationDomController(
         activeCurrentLocation = event.location;
         if (active) {
           if (prevCurrent && prevCurrent !== event.location) {
-            syncLocation(prevCurrent);
+            syncLocations([prevCurrent, event.location]);
+          } else {
+            syncLocation(event.location);
           }
-          syncLocation(event.location);
         }
         return;
       }

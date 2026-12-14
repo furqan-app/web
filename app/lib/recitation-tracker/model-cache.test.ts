@@ -76,7 +76,7 @@ describe("model-cache", () => {
     await expect(clearTilawaModelCache()).resolves.toBeUndefined();
   });
 
-  it("clearTilawaModelCache deletes tilawa-models only and preserves tilawa-ort-v1", async () => {
+  it("clearTilawaModelCache deletes tilawa-models only and preserves tilawa-ort-v2", async () => {
     const { deletedNames } = mockCaches([]);
     await clearTilawaModelCache();
     expect(deletedNames).toEqual([TILAWA_MODEL_CACHE_NAME]);
@@ -124,17 +124,35 @@ describe("model-cache", () => {
     expect(getModelTierApproxSizeMb("full")).toBe(68);
   });
 
-  it("checks whether the ORT runtime wasm binary is cached in tilawa-ort-v1", async () => {
-    mockCaches(["https://tilawa.dev/v2/runtime/ort/1.30.0/ort-wasm.mjs"]);
+  it("checks whether the ORT runtime wasm binary is cached in tilawa-ort-v2", async () => {
+    expect(TILAWA_ORT_CACHE_NAME).toBe("tilawa-ort-v2");
+    mockCaches(["https://furqan.athar-group.com/ort/1.30.0/ort-wasm-simd-threaded.mjs"]);
     await expect(isTilawaOrtRuntimeCached()).resolves.toBe(false);
 
     mockCaches([
-      "https://tilawa.dev/v2/runtime/ort/1.30.0/ort-wasm-simd-threaded.wasm",
+      "https://furqan.athar-group.com/ort/1.30.0/ort-wasm-simd-threaded.wasm",
     ]);
     await expect(isTilawaOrtRuntimeCached()).resolves.toBe(true);
 
     vi.stubGlobal("caches", undefined);
     await expect(isTilawaOrtRuntimeCached()).resolves.toBe(false);
+  });
+
+  it("matches same-origin /ort/ runtime paths while rejecting cross-origin /ort/", () => {
+    expect(
+      isTilawaOrtRuntimeUrl(
+        new URL("https://furqan.athar-group.com/ort/1.30.0/ort-wasm-simd-threaded.wasm"),
+        undefined,
+        true,
+      ),
+    ).toBe(true);
+    expect(
+      isTilawaOrtRuntimeUrl(
+        new URL("https://evil.example.com/ort/1.30.0/ort-wasm-simd-threaded.wasm"),
+        undefined,
+        false,
+      ),
+    ).toBe(false);
   });
 
   it("normalizes mirror assetBase URLs and matches default, HF mirror, and HF CDN redirect routes", () => {

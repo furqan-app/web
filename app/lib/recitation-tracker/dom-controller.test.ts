@@ -58,6 +58,15 @@ function queryElements(
   elements: ReturnType<typeof createFakeElement>[],
   selector: string,
 ): ReturnType<typeof createFakeElement>[] {
+  if (selector.includes(",")) {
+    const matched = new Set<ReturnType<typeof createFakeElement>>();
+    for (const part of selector.split(",")) {
+      for (const el of queryElements(elements, part.trim())) {
+        matched.add(el);
+      }
+    }
+    return Array.from(matched);
+  }
   if (selector === ".fq-qword[data-fq-word]") {
     return elements.filter((el) => el.isWord);
   }
@@ -782,8 +791,7 @@ describe("createMemorizationDomController", () => {
       verseKey: "2:2",
     });
     expect(queryCalls).toEqual([
-      '.fq-qword[data-fq-word="2:2:1"]',
-      '.fq-qword[data-fq-word="2:2:2"]',
+      '.fq-qword[data-fq-word="2:2:1"],.fq-qword[data-fq-word="2:2:2"]',
     ]);
     expect(w1.classes.contains(MEMORIZATION_REVEALED_CLASS)).toBe(true);
     expect(w1.classes.contains(MEMORIZATION_CURRENT_CLASS)).toBe(false);
