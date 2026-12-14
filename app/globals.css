@@ -1470,6 +1470,24 @@ body,
       padding-bottom: max(1.25rem, env(safe-area-inset-bottom, 0px)) !important;
     }
   }
+  @media (display-mode: fullscreen) and (max-width: 767px) {
+    .fq-sidebar-header {
+      padding-top: max(1rem, env(safe-area-inset-top, 0px)) !important;
+    }
+  }
+
+  /* Sidebar drawer & backdrop overlay top offset, CSS-gated (ADR 0043, #841):
+     - Mobile (<768px): full-height from top: 0 (matching SettingsSidebar) so
+       there is no top gap below the h-11 (44px) mobile navbar and no extra
+       chrome stacked above the drawer's own header.
+     - Tablet/Desktop (>=768px): starts flush below the h-14 (3.5rem) navbar
+       so the start-aligned surah trigger stays visible directly above it.
+     `!important` beats Tailwind's `inset-0` / `inset-y-0` utilities in `@layer base`. */
+  @media (min-width: 768px) {
+    .fq-sidebar-below-nav {
+      top: calc(3.5rem + env(safe-area-inset-top, 0px)) !important;
+    }
+  }
 
   /* Suppress the word `:hover` cue while a swipe drag is in progress (ADR 0023
      Addendum 8, docs/plans/fix-tajweed-swipe-flicker.md). `ReaderPager` toggles
