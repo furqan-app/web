@@ -61,6 +61,7 @@ export const RecitationPlayerBar = () => {
   const {
     status: memorizationStatus,
     requestStart: requestMemorizationStart,
+    prewarmOnIntent: prewarmMemorizationOnIntent,
   } = useMemorization();
   const { isOverlayMode, overlayVisible } = useNavOverlay();
   const isOnReaderRoute = useIsReaderRoute();
@@ -174,6 +175,7 @@ export const RecitationPlayerBar = () => {
       data-testid="memorization-start-button"
       aria-label={t("memorization.start", "Start memorization")}
       title={t("memorization.start", "Start memorization")}
+      onPointerDown={prewarmMemorizationOnIntent}
       onClick={requestMemorizationStart}
       className="fq-memorization-trigger fq-focus-ring inline-flex h-7 items-center justify-center gap-1.5 rounded-full border border-border bg-card px-2.5 text-xs font-normal text-foreground transition-colors hover:border-primary/60 hover:bg-accent/40 hover:text-primary md:h-8"
     >

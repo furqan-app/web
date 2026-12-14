@@ -82,6 +82,7 @@ function setState(overrides: Partial<MemorizationContextValue> = {}) {
     stop: mockStop,
     cancelDownload: mockCancelDownload,
     revealHint: mockRevealHint,
+    prewarmOnIntent: vi.fn(),
     clearCache: vi.fn().mockResolvedValue(undefined),
     ...overrides,
   };
