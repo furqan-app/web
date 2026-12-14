@@ -9,10 +9,10 @@ One entry point for the release flow. Route on the first argument:
 
 | `/release …` | Section in [`docs/workflow/release.md`](../../../docs/workflow/release.md) |
 |---|---|
-| `major` \| `minor` \| `patch` | **Full Release Orchestration** — cut → staging checkpoint → promote → sync → final-merge checkpoint |
-| `cut major` \| `cut minor` \| `cut patch` | **Cut Release** — trigger `cut-release.yml` only |
+| _(empty)_ \| `major` \| `minor` \| `patch` | **Full Release Orchestration** — inspect `origin/prod..origin/main`, auto-determine bump when omitted (usually `minor`), then cut → promote → sync → final-merge checkpoint (no staging pause; `stg` is not hosted) |
+| `cut` \| `cut major` \| `cut minor` \| `cut patch` | **Cut Release** — trigger `cut-release.yml` only (auto-determine bump from `origin/prod..origin/main` if omitted) |
 | `promote` | **Promote Release** — trigger `promote-release.yml` only |
 | `sync` | **Sync Main from Prod** — trigger `sync-main-from-prod.yml` only |
-| empty, or first arg not one of the above | Ask which subcommand (and the bump, for `cut` or the full flow) — never guess |
+| unrecognized first arg | Ask which subcommand to run |
 
 Read and follow the matching section. These trigger GitHub Action workflows (`cut-release.yml`, `promote-release.yml`, `sync-main-from-prod.yml`) — do not run the underlying git/gh steps yourself.
