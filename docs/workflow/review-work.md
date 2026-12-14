@@ -36,7 +36,9 @@ git diff HEAD --name-only
 git diff HEAD
 ```
 `git diff HEAD` covers staged and unstaged together, which is what "the work I just did and have not
-shipped" means here.
+shipped" means here. It omits untracked files (`??` in `git status --short`) — new files such as
+fresh tests or specs. Read them in full and include them in the review; when delegating to an
+external CLI, list them explicitly in the brief.
 
 **`--staged`:**
 ```bash

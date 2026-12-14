@@ -11,6 +11,7 @@ declare global {
   var IS_REACT_ACT_ENVIRONMENT: boolean | undefined;
 }
 
+const mockPrewarmOnIntent = vi.fn();
 let mockMemorizationStatus: TrackerStatus = "idle";
 let mockOverlay = { isOverlayMode: true, overlayVisible: false };
 
@@ -45,6 +46,7 @@ vi.mock("@/app/contexts/MemorizationContext", () => ({
   useMemorization: () => ({
     status: mockMemorizationStatus,
     requestStart: vi.fn(),
+    prewarmOnIntent: mockPrewarmOnIntent,
   }),
 }));
 
@@ -143,5 +145,20 @@ describe("RecitationPlayerBar overlay toggle during memorization", () => {
     mockMemorizationStatus = "listening";
     mockOverlay = { isOverlayMode: false, overlayVisible: false };
     expect(renderBarClassName()).not.toContain("translate-y-full");
+  });
+
+  it("warms the tracker on pointerdown of the Memorize trigger, before the click starts it", () => {
+    mockPrewarmOnIntent.mockClear();
+    let renderer!: ReactTestRenderer;
+    act(() => {
+      renderer = create(<RecitationPlayerBar />);
+    });
+    const trigger = renderer.root.find(
+      (node) => node.type === "button" && node.props["data-testid"] === "memorization-start-button",
+    );
+    act(() => {
+      trigger.props.onPointerDown();
+    });
+    expect(mockPrewarmOnIntent).toHaveBeenCalledTimes(1);
   });
 });

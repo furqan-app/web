@@ -8,6 +8,7 @@ import { DESKTOP_QURAN_FONT_SIZES } from "@constants/font";
 import { useDesktopQuranFontSize } from "@contexts/DesktopQuranFontSizeContext";
 import { useQuranMushaf } from "@contexts/QuranMushafContext";
 import { QCF_V2_MUSHAF_ID } from "@utils/mushaf-editions";
+import { isPageFontLoaded } from "@utils/page-font-registry";
 import useTranslations from "@hooks/use-translations";
 import { toLocaleNumeral } from "@utils/i18n";
 import { getMarkMeta } from "@utils/marks";
@@ -286,7 +287,7 @@ const BlankLine = () => (
 const NO_LINES: Record<string, Array<WordWithVerse>> = {};
 
 // Flips true once, after the first client paint. Gates whether `fontReady`'s
-// lazy initializer may call `document.fonts.check()` directly: doing so during
+// lazy initializer may read live font state directly: doing so during
 // the INITIAL hydration render risks a Suspense mismatch (server always
 // renders false; a bfcache'd client could read true). Every QuranSafha mounted
 // AFTER hydration — a pager panel created by a swipe/jump/far-neighbor
@@ -296,7 +297,7 @@ const NO_LINES: Record<string, Array<WordWithVerse>> = {};
 // 2026-08-23 addendum) because a remembered "ever loaded" flag goes stale once
 // the persistent pager evicts and re-injects a font's @font-face rule. This
 // boolean answers only "has the hydration boundary passed" — the per-font
-// truth always comes from a fresh document.fonts.check() call.
+// truth always comes from a fresh isPageFontLoaded() read of the live face.
 let hasHydrated = false;
 
 // Placeholder that reserves a header cell's line box while its value is unknown.
@@ -471,17 +472,17 @@ export const QuranSafha = ({
   // `.fq-tajweed` is kept separately for the colour-palette selectors only.
   const compactMetrics =
     edition.usesColorGlyphs || edition.id === QCF_V2_MUSHAF_ID;
-  // `fontReady` is authoritative via document.fonts.check(): true ONLY when this
-  // page's font is currently loaded and paint-ready. This is load-bearing for the
+  // `fontReady` is authoritative via isPageFontLoaded(): true ONLY when this
+  // page's font is currently registered, loaded and paint-ready. This is load-bearing for the
   // persistent pager (ADR 0028): FontFaceInjector keeps @font-face rules only for
   // the current window, so a page's font rule is removed when it leaves the window
   // and re-injected (re-downloaded) when it returns. A module-level "already loaded"
   // Set goes stale here — it reports ready while the re-injected font is still
   // downloading, so font-display:block renders the text invisible with NO skeleton:
-  // a blank page. check() reports the true state, so the skeleton shows until the
+  // a blank page. Reading the live face reports the true state, so the skeleton shows until the
   // glyphs can actually paint.
   //
-  // The lazy initializer reads document.fonts.check() directly ONLY once
+  // The lazy initializer reads live font state directly ONLY once
   // hasHydrated is true — on the very first (SSR/hydration) render it still
   // starts false, matching the server, so there is no Suspense mismatch. Every
   // later mount (a swipe/jump/far-neighbor panel created post-hydration) is a
@@ -490,8 +491,14 @@ export const QuranSafha = ({
   // font was already loaded (Issue #373). The effect below still drives the
   // genuinely-loading and re-eviction cases — this only shortcuts the common
   // already-ready case.
+  //
+  // Readiness is isPageFontLoaded(), not a bare check(): check() also returns
+  // true when no face for the family is registered at all, which painted
+  // evicted/not-yet-registered pages in the fallback font with no skeleton
+  // (#833). A missing face re-syncs on loadingdone once the window registers
+  // it; an errored one stays on the skeleton until it is re-created.
   const [fontReady, setFontReady] = useState(() =>
-    hasHydrated ? document.fonts.check(fontSpec) : false,
+    hasHydrated ? isPageFontLoaded(page, edition) : false,
   );
   useEffect(() => {
     hasHydrated = true;
@@ -499,18 +506,20 @@ export const QuranSafha = ({
   useEffect(() => {
     let cancelled = false;
     const sync = () => {
-      if (!cancelled) setFontReady(document.fonts.check(fontSpec));
+      if (!cancelled) setFontReady(isPageFontLoaded(page, edition));
     };
     sync();
-    if (!document.fonts.check(fontSpec)) {
+    if (!isPageFontLoaded(page, edition)) {
       document.fonts.load(fontSpec).then(sync).catch(() => {});
     }
     document.fonts.addEventListener("loadingdone", sync);
+    document.fonts.addEventListener("loadingerror", sync);
     return () => {
       cancelled = true;
       document.fonts.removeEventListener("loadingdone", sync);
+      document.fonts.removeEventListener("loadingerror", sync);
     };
-  }, [fontSpec]);
+  }, [fontSpec, page, edition]);
 
   // One shimmer covers BOTH waits. Before ADR 0034 the overlay tracked the font
   // alone, so a page whose JSON had not arrived rendered an empty card — and if

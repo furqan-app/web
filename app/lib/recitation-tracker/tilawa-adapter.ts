@@ -504,35 +504,32 @@ export function createTilawaTrackerEngine(
     }
   };
 
+  // Worker-only by design (ADR 0080 #833 Addendum): pre-warming is speculative,
+  // so it must never load ONNX/WASM on the main thread where it would compete
+  // with reader swipes. When the Worker is unavailable, start() still performs
+  // the main-thread fallback on the user's explicit tap.
   const prewarm = async (tierPref: ModelTierPreference = "auto") => {
     const tier = resolveConcreteModelTier(tierPref);
     const worker = getOrCreateWorker();
-    if (worker) {
-      if (workerPrewarmPromise && workerPrewarmTier === tier) {
-        return workerPrewarmPromise;
-      }
-      workerPrewarmTier = tier;
-      workerPrewarmPromise = sendWorkerRequest(worker, (reqId) => ({
-        type: "prewarm",
-        reqId,
-        tier,
-      }))
-        .catch(async (err) => {
-          // If the worker failed to initialize, fall back cleanly to main-thread prewarm.
-          if (workerBootFailed) {
-            await ensureMainThreadTilawa(tier);
-            return;
-          }
-          throw err;
-        })
-        .finally(() => {
-          workerPrewarmPromise = null;
-          workerPrewarmTier = null;
-        });
+    if (!worker) return;
+    if (workerPrewarmPromise && workerPrewarmTier === tier) {
       return workerPrewarmPromise;
     }
-
-    await ensureMainThreadTilawa(tier);
+    workerPrewarmTier = tier;
+    workerPrewarmPromise = sendWorkerRequest(worker, (reqId) => ({
+      type: "prewarm",
+      reqId,
+      tier,
+    }))
+      .catch((err) => {
+        if (workerBootFailed) return;
+        throw err;
+      })
+      .finally(() => {
+        workerPrewarmPromise = null;
+        workerPrewarmTier = null;
+      });
+    return workerPrewarmPromise;
   };
 
   const start = async (
