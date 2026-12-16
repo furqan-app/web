@@ -59,7 +59,9 @@ export const OfflineSetupGate = () => {
     <Dialog open>
       <DialogContent
         hideDefaultClose
-        className="fq-panel-cast max-w-sm rounded-xl"
+        mobileBottom={false}
+        disableDragToDismiss
+        className="max-w-sm"
         onEscapeKeyDown={(event) => event.preventDefault()}
         onPointerDownOutside={(event) => event.preventDefault()}
         onInteractOutside={(event) => event.preventDefault()}

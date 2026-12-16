@@ -3,7 +3,7 @@
 import { useEffect, useRef, useState } from "react";
 import { useSearchParams } from "next/navigation";
 import { useLocale, useTranslations as useNextIntlTranslations } from "next-intl";
-import { Loader2, Search, SearchX } from "lucide-react";
+import { Loader2, Search, SearchX, X } from "lucide-react";
 
 import { Input } from "@/components/ui/input";
 import useTranslations from "@hooks/use-translations";
@@ -15,7 +15,7 @@ import { useSearchInfiniteVerses } from "@hooks/use-search-infinite";
 import { useVersePages } from "@hooks/use-verse-pages";
 import { useReaderBasePath } from "@hooks/use-reader-base-path";
 import { hardNavigateIfOffline } from "@/app/utils/platform";
-import { SearchSurahRow, SearchVerseRow } from "./SearchResultRows";
+import { SearchSectionHeading, SearchSurahRow, SearchVerseRow } from "./SearchResultRows";
 import { PageShell } from "@/app/components/ui/PageShell";
 import { PageHeader } from "@/app/components/ui/PageHeader";
 import { EmptyStateCard } from "@/app/components/ui/EmptyStateCard";
@@ -74,8 +74,20 @@ export default function SearchResultsPage() {
 
   // Seeded client-side from ?q= so the server route stays static (no
   // searchParams read at SSR — that would force dynamic rendering).
-  const [query, setQuery] = useState(() => searchParams.get("q") ?? "");
-  const [debouncedQuery, setDebouncedQuery] = useState(() => searchParams.get("q") ?? "");
+  const urlQuery = searchParams.get("q") ?? "";
+  const [query, setQuery] = useState(() => urlQuery);
+  const [debouncedQuery, setDebouncedQuery] = useState(() => urlQuery);
+  const lastSyncedUrlQueryRef = useRef(urlQuery);
+
+  // Sync incoming ?q= changes when navigating from the persistent Nav SearchBar
+  // while already mounted on /search (soft navigation updates searchParams
+  // without remounting this page).
+  useEffect(() => {
+    if (urlQuery === lastSyncedUrlQueryRef.current) return;
+    lastSyncedUrlQueryRef.current = urlQuery;
+    setQuery(urlQuery);
+    setDebouncedQuery(urlQuery);
+  }, [urlQuery]);
 
   useEffect(() => {
     const timer = setTimeout(() => {
@@ -88,6 +100,7 @@ export default function SearchResultsPage() {
   // replaceState adds no entry, so back-button stepping through refinements
   // is explicitly not promised.
   useEffect(() => {
+    lastSyncedUrlQueryRef.current = debouncedQuery;
     const path = window.location.pathname;
     window.history.replaceState(
       null,
@@ -140,19 +153,33 @@ export default function SearchResultsPage() {
     <PageShell>
       <PageHeader title={t("search.pageTitle", "Search results")} />
 
-      <div className="relative mb-6">
-        {isLoading && (
+      <div className="relative mb-5">
+        <Search
+          className="pointer-events-none absolute start-3.5 top-1/2 -translate-y-1/2 size-4 text-muted-foreground"
+          strokeWidth={1.8}
+          aria-hidden="true"
+        />
+        {isLoading ? (
           <div className="absolute end-3 top-1/2 -translate-y-1/2 z-10">
             <Loader2 className="size-4 animate-spin text-muted-foreground" />
           </div>
-        )}
+        ) : query.length > 0 ? (
+          <button
+            type="button"
+            onClick={() => setQuery("")}
+            className="fq-chrome-btn fq-focus-ring absolute end-1.5 top-1/2 -translate-y-1/2 z-10 size-7"
+            aria-label={t("search.clear", "Clear search")}
+          >
+            <X className="size-3.5" strokeWidth={1.8} />
+          </button>
+        ) : null}
         <Input
           type="text"
           value={query}
           onChange={(e) => setQuery(e.target.value)}
           placeholder={t("search.pagePlaceholder", "Search the Quran…")}
           aria-label={t("search.pagePlaceholder", "Search the Quran…")}
-          className="pe-9 bg-muted border-0 focus-visible:ring-0"
+          className="h-10 ps-10 pe-10 rounded-xl bg-card border fq-chrome-divider text-[13px] placeholder:text-[12px] focus-visible:ring-1 focus-visible:ring-primary/40"
         />
       </div>
 
@@ -160,7 +187,7 @@ export default function SearchResultsPage() {
         <ResultsState
           icon={<Search className="size-6" strokeWidth={1.6} />}
           title={t("search.idleTitle", "Search the Quran")}
-          hint={t("search.idleHint", "Type a surah name, a verse number, or a phrase.")}
+          hint={t("search.idleHint", "Type a surah name, number, or words from a verse.")}
         />
       ) : isError ? (
         <ResultsState
@@ -177,7 +204,10 @@ export default function SearchResultsPage() {
           }
         />
       ) : isLoading ? (
-        <div aria-hidden="true">
+        <div
+          aria-hidden="true"
+          className="overflow-hidden rounded-2xl border fq-chrome-divider bg-card"
+        >
           <VerseRowSkeleton />
           <VerseRowSkeleton />
           <VerseRowSkeleton />
@@ -191,75 +221,77 @@ export default function SearchResultsPage() {
           hint={t("search.noResultsHint", "Try a different spelling, or search by surah number.")}
         />
       ) : (
-        <>
+        <div className="space-y-5">
           {surahs.length > 0 && (
-            <section aria-label={t("surahs", "Surahs")} className="mb-6">
-              <div className="fq-section-heading !rounded-none px-4 py-2">
-                <span className="text-[11px] font-medium uppercase tracking-[0.14em] text-primary">
-                  {t("surahs", "Surahs")} ({toLocaleNumeral(surahs.length, locale)})
-                </span>
+            <section aria-label={t("surahs", "Surahs")}>
+              <SearchSectionHeading
+                className="mb-2"
+                label={t("surahs", "Surahs")}
+                count={toLocaleNumeral(surahs.length, locale)}
+              />
+              <div className="overflow-hidden rounded-2xl border fq-chrome-divider bg-card">
+                {surahs.map((chapter) => {
+                  // Edition-resolved first page (ADR 0033). The section only
+                  // renders once the map is loaded (skeletons until then, the
+                  // error state when it fails), so no default-edition fallback;
+                  // the generated map covers all 114 chapters, so the key below
+                  // is always present when this renders.
+                  const href = `${basePath}/${versePages?.[`${chapter.id}:1`]}`;
+                  return (
+                    <SearchSurahRow
+                      key={chapter.id}
+                      chapter={chapter}
+                      href={href}
+                      onNavigate={hardNavIfSelf(href)}
+                    />
+                  );
+                })}
               </div>
-              {surahs.map((chapter) => {
-                // Edition-resolved first page (ADR 0033). The section only
-                // renders once the map is loaded (skeletons until then, the
-                // error state when it fails), so no default-edition fallback;
-                // the generated map covers all 114 chapters, so the key below
-                // is always present when this renders.
-                const href = `${basePath}/${versePages?.[`${chapter.id}:1`]}`;
-                return (
-                  <SearchSurahRow
-                    key={chapter.id}
-                    chapter={chapter}
-                    href={href}
-                    onNavigate={hardNavIfSelf(href)}
-                  />
-                );
-              })}
             </section>
           )}
 
           {items.length > 0 && (
             <section aria-label={t("verses", "Verses")}>
-              <div className="fq-section-heading !rounded-none px-4 py-2">
-                <span className="text-[11px] font-medium uppercase tracking-[0.14em] text-primary">
-                  {tSearch("resultsCount", {
-                    count: total,
-                    n: toLocaleNumeral(total, locale),
-                  })}
-                </span>
+              <SearchSectionHeading
+                className="mb-2"
+                label={tSearch("resultsCount", {
+                  count: total,
+                  n: toLocaleNumeral(total, locale),
+                })}
+              />
+              <div className="overflow-hidden rounded-2xl border fq-chrome-divider bg-card">
+                {items.map((verse) => {
+                  const href = highlight.addToUrl({
+                    verseKey: verse.verse_key,
+                    pageNumber: verse.page_number,
+                    basePath,
+                  });
+                  return (
+                    <SearchVerseRow
+                      key={verse.verse_key}
+                      verse={verse}
+                      href={href}
+                      onNavigate={hardNavIfSelf(href)}
+                    />
+                  );
+                })}
+                {hasNextPage && isFetchingNextPage ? (
+                  <div aria-hidden="true">
+                    <VerseRowSkeleton />
+                    <VerseRowSkeleton />
+                  </div>
+                ) : null}
               </div>
-              {items.map((verse) => {
-                const href = highlight.addToUrl({
-                  verseKey: verse.verse_key,
-                  pageNumber: verse.page_number,
-                  basePath,
-                });
-                return (
-                  <SearchVerseRow
-                    key={verse.verse_key}
-                    verse={verse}
-                    href={href}
-                    onNavigate={hardNavIfSelf(href)}
-                  />
-                );
-              })}
               {hasNextPage ? (
-                <div ref={sentinelRef}>
-                  {isFetchingNextPage && (
-                    <div aria-hidden="true">
-                      <VerseRowSkeleton />
-                      <VerseRowSkeleton />
-                    </div>
-                  )}
-                </div>
+                <div ref={sentinelRef} className="h-4" />
               ) : (
-                <p className="px-4 py-6 text-center text-xs text-muted-foreground">
+                <p className="px-4 py-5 text-center text-[11px] text-muted-foreground">
                   {t("search.endOfResults", "No more results")}
                 </p>
               )}
             </section>
           )}
-        </>
+        </div>
       )}
     </PageShell>
   );

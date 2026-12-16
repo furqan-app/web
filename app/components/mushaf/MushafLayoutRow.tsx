@@ -77,13 +77,17 @@ export const MushafLayoutRow = ({ mushafId, onSelect }: Props) => {
   };
 
   return (
-    <div className="fq-section-drawer-row flex-col !items-stretch gap-1.5">
-      <div className="flex items-center gap-3">
-        <button
-          type="button"
-          onClick={handleSelect}
-          className="flex-1 min-w-0 text-start"
-        >
+    <div className="fq-section-drawer-row relative flex-col !items-stretch gap-1.5 cursor-pointer">
+      <button
+        type="button"
+        role="radio"
+        aria-checked={isActive}
+        aria-label={name}
+        onClick={handleSelect}
+        className="fq-focus-ring absolute inset-0 z-0 cursor-pointer"
+      />
+      <div className="pointer-events-none relative z-[1] flex items-center gap-3">
+        <div className="flex-1 min-w-0 text-start">
           <p
             className={cn(
               "text-[12px] font-medium leading-tight",
@@ -103,15 +107,18 @@ export const MushafLayoutRow = ({ mushafId, onSelect }: Props) => {
           {statusText && (
             <p className="text-[11px] text-muted-foreground mt-0.5 leading-tight">{statusText}</p>
           )}
-        </button>
+        </div>
         <div className="flex items-center gap-2 shrink-0">
           {showDownload && (
             <Button
               variant="ghost"
               size="icon"
-              className="size-7 active:scale-[0.97] transition-transform duration-150"
+              className="pointer-events-auto relative z-10 size-7 active:scale-[0.97] transition-transform duration-150"
               disabled={state === "done" || state === "running" || state === "offline"}
-              onClick={start}
+              onClick={(e) => {
+                e.stopPropagation();
+                start();
+              }}
               aria-label={
                 state === "done"
                   ? t("mushafLayout.downloaded", "Downloaded")
@@ -137,6 +144,7 @@ export const MushafLayoutRow = ({ mushafId, onSelect }: Props) => {
             </Button>
           )}
           <span
+            aria-hidden="true"
             className="fq-radio-circle"
             data-state={isActive ? "checked" : "unchecked"}
           >

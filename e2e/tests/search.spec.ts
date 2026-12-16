@@ -25,7 +25,7 @@ test.describe("Search Overlay Triggers & Dismissal", () => {
     await expect(searchDialog).toBeVisible();
 
     // Verify search input is focused
-    const searchInput = searchDialog.getByPlaceholder("ابحث عن السورة بالاسم أو الرقم");
+    const searchInput = searchDialog.getByPlaceholder("ابحث في القرآن…");
     await expect(searchInput).toBeFocused();
 
     // Press Control+k again to toggle closed
@@ -65,15 +65,16 @@ test.describe("Search Query Lifecycle & State Transitions", () => {
     await page.goto("/ar");
     const { searchDialog, searchInput } = await openSearch(page, "ar");
 
-    // Initial state: Idle message
-    await expect(searchDialog.getByText("ابحث في القرآن")).toBeVisible();
+    // Initial state: Idle hint + quick-search shortcuts
     await expect(
-      searchDialog.getByText("اكتب اسم سورة أو رقم آية أو عبارة.")
+      searchDialog.getByText("اكتب اسم سورة، أو رقمها، أو كلمات من آية.")
     ).toBeVisible();
 
     // 1 character input (< 2 chars minimum) remains in idle state
     await searchInput.fill("ا");
-    await expect(searchDialog.getByText("ابحث في القرآن")).toBeVisible();
+    await expect(
+      searchDialog.getByText("اكتب اسم سورة، أو رقمها، أو كلمات من آية.")
+    ).toBeVisible();
   });
 
   test("shows loading indicator and settles into results for valid query", async ({
@@ -85,7 +86,7 @@ test.describe("Search Query Lifecycle & State Transitions", () => {
     await searchInput.fill("الرحمن");
 
     // Settles cleanly on Ar-Rahman result
-    const rahmanLink = searchDialog.getByRole("link", { name: /^Ar-Rahman/ });
+    const rahmanLink = searchDialog.getByRole("link", { name: /الرحمن|Ar-Rahman/ });
     await expect(rahmanLink).toBeVisible({ timeout: DEBOUNCE_TIMEOUT });
   });
 
@@ -114,14 +115,16 @@ test.describe("Search Query Lifecycle & State Transitions", () => {
 
     // Fill query and wait for results
     await searchInput.fill("البقرة");
-    const baqarahLink = searchDialog.getByRole("link", { name: /^Al-Baqarah/ });
+    const baqarahLink = searchDialog.getByRole("link", { name: /البقرة|Al-Baqarah/ });
     await expect(baqarahLink).toBeVisible({ timeout: DEBOUNCE_TIMEOUT });
 
     // Clear input
     await searchInput.fill("");
 
     // Immediately returns to Idle state
-    await expect(searchDialog.getByText("ابحث في القرآن")).toBeVisible();
+    await expect(
+      searchDialog.getByText("اكتب اسم سورة، أو رقمها، أو كلمات من آية.")
+    ).toBeVisible();
     await expect(baqarahLink).toBeHidden();
   });
 
@@ -136,7 +139,7 @@ test.describe("Search Query Lifecycle & State Transitions", () => {
 
     // Settles cleanly on Al-Fatihah result
     await expect(
-      searchDialog.getByRole("link", { name: /^Al-Fatihah/ })
+      searchDialog.getByRole("link", { name: /الفاتحة|Al-Fatihah/ })
     ).toBeVisible({ timeout: DEBOUNCE_TIMEOUT });
   });
 });
@@ -149,7 +152,7 @@ test.describe("Search Query Matching & Result Variations", () => {
     await searchInput.fill("البقرة");
 
     await expect(
-      searchDialog.getByRole("link", { name: /^Al-Baqarah/ })
+      searchDialog.getByRole("link", { name: /البقرة|Al-Baqarah/ })
     ).toBeVisible({ timeout: DEBOUNCE_TIMEOUT });
   });
 
@@ -160,7 +163,7 @@ test.describe("Search Query Matching & Result Variations", () => {
     await searchInput.fill("Fatihah");
 
     await expect(
-      searchDialog.getByRole("link", { name: /^Al-Fatihah/ })
+      searchDialog.getByRole("link", { name: /Al-Fatihah/ })
     ).toBeVisible({ timeout: DEBOUNCE_TIMEOUT });
   });
 
@@ -173,19 +176,19 @@ test.describe("Search Query Matching & Result Variations", () => {
     // 1. Western number: 18 -> Surah Al-Kahf
     await searchInput.fill("18");
     await expect(
-      searchDialog.getByRole("link", { name: /^Al-Kahf/ })
+      searchDialog.getByRole("link", { name: /الكهف|Al-Kahf/ })
     ).toBeVisible({ timeout: DEBOUNCE_TIMEOUT });
 
     // 2. Eastern Arabic numerals: ١٨ -> Surah Al-Kahf
     await searchInput.fill("١٨");
     await expect(
-      searchDialog.getByRole("link", { name: /^Al-Kahf/ })
+      searchDialog.getByRole("link", { name: /الكهف|Al-Kahf/ })
     ).toBeVisible({ timeout: DEBOUNCE_TIMEOUT });
 
     // 3. Last surah 114 -> An-Nas
     await searchInput.fill("114");
     await expect(
-      searchDialog.getByRole("link", { name: /^An-Nas/ })
+      searchDialog.getByRole("link", { name: /الناس|An-Nas/ })
     ).toBeVisible({ timeout: DEBOUNCE_TIMEOUT });
   });
 
@@ -236,7 +239,7 @@ test.describe("Search Result Selection, Navigation & Highlighting", () => {
     await searchInput.fill("البقرة");
 
     const baqarahLink = searchDialog.getByRole("link", {
-      name: /^Al-Baqarah/,
+      name: /البقرة|Al-Baqarah/,
     });
     await expect(baqarahLink).toBeVisible({ timeout: DEBOUNCE_TIMEOUT });
 
@@ -291,7 +294,7 @@ test.describe("Search Result Selection, Navigation & Highlighting", () => {
     const { searchDialog, searchInput } = await openSearch(page, "ar");
 
     await searchInput.fill("البقرة");
-    const baqarahLink = searchDialog.getByRole("link", { name: /^Al-Baqarah/ });
+    const baqarahLink = searchDialog.getByRole("link", { name: /البقرة|Al-Baqarah/ });
     await expect(baqarahLink).toBeVisible({ timeout: DEBOUNCE_TIMEOUT });
 
     await baqarahLink.click();
@@ -313,7 +316,7 @@ test.describe("Mobile Search Interaction", () => {
 
     await searchInput.fill("يس");
 
-    const yasinLink = searchDialog.getByRole("link", { name: /^Ya-Sin/ });
+    const yasinLink = searchDialog.locator('a[href="/ar/pages/440"]');
     await expect(yasinLink).toBeVisible({ timeout: DEBOUNCE_TIMEOUT });
 
     await yasinLink.click();

@@ -178,19 +178,13 @@ export function TafsirSheet({
         side="bottom"
         dir={getLanguageDirection(locale)}
         hideDefaultClose
-        overlayClassName="bg-overlay/60 backdrop-blur-[2px]"
         className={cn(
-          "flex flex-col p-0 gap-0 bg-background fq-panel-cast overflow-hidden",
-          "w-full h-[60dvh] rounded-t-2xl border-t border-border"
+          "flex flex-col p-0 gap-0 overflow-hidden",
+          "w-full h-[65%] max-h-[85%] lg:max-w-3xl lg:mx-auto lg:h-[62%] lg:border-x"
         )}
       >
-        {/* Subtle decorative drag handle pill */}
-        <div className="shrink-0 flex justify-center pt-2.5 pb-1 w-full" aria-hidden="true">
-          <div className="h-1 w-10 rounded-full bg-muted-foreground/30" />
-        </div>
-
         {/* Sheet Header */}
-        <SheetHeader className="shrink-0 w-full border-b border-border/80 text-center">
+        <SheetHeader className="shrink-0 w-full border-b fq-chrome-divider text-center">
           <div className="px-4 sm:px-6 pt-1 pb-3 space-y-2 max-w-3xl mx-auto w-full">
             {/* Main Stepper Row: Previous Button <-> Centered Surah/Ayah & Snippet <-> Next Button */}
             <div className="flex items-center justify-between gap-2">
@@ -200,9 +194,9 @@ export function TafsirSheet({
                 onClick={() => handleNavigate(previousKey)}
                 disabled={!previousKey}
                 aria-label={t("previousAyah")}
-                className="min-w-[40px] min-h-[40px] sm:min-w-0 sm:size-9 flex items-center justify-center rounded-xl border border-border/80 bg-card/60 text-foreground transition-all hover:bg-muted active:scale-95 disabled:opacity-30 disabled:pointer-events-none shrink-0"
+                className="fq-chrome-btn-live fq-focus-ring size-10 sm:size-9 disabled:opacity-30 disabled:pointer-events-none shrink-0"
               >
-                {isRTL ? <ChevronRight className="size-[18px]" /> : <ChevronLeft className="size-[18px]" />}
+                {isRTL ? <ChevronRight className="size-[19px]" strokeWidth={1.8} /> : <ChevronLeft className="size-[19px]" strokeWidth={1.8} />}
               </button>
 
               {/* Centered Title & Verse Snippet */}
@@ -234,9 +228,9 @@ export function TafsirSheet({
                 onClick={() => handleNavigate(nextKey)}
                 disabled={!nextKey}
                 aria-label={t("nextAyah")}
-                className="min-w-[40px] min-h-[40px] sm:min-w-0 sm:size-9 flex items-center justify-center rounded-xl border border-border/80 bg-card/60 text-foreground transition-all hover:bg-muted active:scale-95 disabled:opacity-30 disabled:pointer-events-none shrink-0"
+                className="fq-chrome-btn-live fq-focus-ring size-10 sm:size-9 disabled:opacity-30 disabled:pointer-events-none shrink-0"
               >
-                {isRTL ? <ChevronLeft className="size-[18px]" /> : <ChevronRight className="size-[18px]" />}
+                {isRTL ? <ChevronLeft className="size-[19px]" strokeWidth={1.8} /> : <ChevronRight className="size-[19px]" strokeWidth={1.8} />}
               </button>
             </div>
 
@@ -254,7 +248,7 @@ export function TafsirSheet({
         {/* Scrollable Commentary Content Body */}
         <div
           ref={scrollContainerRef}
-          className="min-h-0 flex-1 fq-scroll-nice scroll-smooth px-4 sm:px-6 md:px-8 py-5 w-full select-text"
+          className="min-h-0 flex-1 overflow-y-auto fq-scroll-nice scroll-smooth px-4 sm:px-6 md:px-8 pt-5 pb-[max(1.25rem,calc(0.75rem+env(safe-area-inset-bottom,0px)))] w-full select-text"
         >
           <div className="max-w-3xl mx-auto w-full">
             <TafsirContent

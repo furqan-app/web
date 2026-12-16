@@ -25,7 +25,7 @@ jobs:
     runs-on: ubuntu-latest
     services:
       app-db-e2e:
-        image: mysql:8.0
+        image: public.ecr.aws/docker/library/mysql:8.0
         ports:
           - 3310:3306
         env:

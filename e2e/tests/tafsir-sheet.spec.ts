@@ -66,7 +66,12 @@ async function openTafsirForWord(page: Page, wordLocation: string) {
   await expect(word).toBeVisible();
   await word.click();
 
-  const markModal = page.locator('[role="dialog"].bg-card');
+  const markModal = page
+    .locator('[role="dialog"]')
+    .filter({ has: page.getByRole("button", { name: /تفسير الآية|Tafsir/ }) })
+    .filter({
+      hasNot: page.getByRole("button", { name: /الآية التالية|الآية السابقة|Next|Previous/ }),
+    });
   await expect(markModal).toBeVisible();
 
   const tafsirBtn = markModal.getByRole("button", { name: /تفسير الآية|Tafsir/ });

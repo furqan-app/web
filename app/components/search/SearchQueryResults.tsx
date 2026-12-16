@@ -4,7 +4,7 @@ import useTranslations from "@hooks/use-translations";
 import { useLocale } from "next-intl";
 import { toLocaleNumeral } from "@utils/i18n";
 import { useReaderBasePath } from "@hooks/use-reader-base-path";
-import { SearchSurahRow, SearchVerseRow } from "./SearchResultRows";
+import { SearchSectionHeading, SearchSurahRow, SearchVerseRow } from "./SearchResultRows";
 import { cn } from "@/lib/utils";
 
 export default function SearchQueryResults({
@@ -39,57 +39,51 @@ export default function SearchQueryResults({
   return (
     <div
       className={cn(
-        "fq-panel-cast absolute w-full mt-2 bg-popover rounded-lg border border-border max-h-96 overflow-auto fq-scroll-nice z-50",
+        "space-y-3 p-3",
         className,
       )}
     >
       {chapters && chapters.length > 0 && (
-        <div className="border-b border-border">
-          {/* Result-group headings are the same overline register as every
-              other section in the app, and they say what you are looking at —
-              identity, not state. */}
-          <div className="fq-section-heading !rounded-none px-4 py-2">
-            <span className="text-[11px] font-semibold uppercase tracking-[0.14em] text-primary">
-              {t("surahs", "Surahs")} (
-              {toLocaleNumeral(chapters.length, locale)})
-            </span>
+        <section>
+          <SearchSectionHeading
+            label={t("surahs", "Surahs")}
+            count={toLocaleNumeral(chapters.length, locale)}
+          />
+          <div className="overflow-hidden rounded-2xl border fq-chrome-divider bg-card">
+            {chapters.map((chapter) => (
+              <SearchSurahRow
+                key={chapter.id}
+                chapter={chapter}
+                href={`${basePath}/${chapter.pages.split("-")[0]}`}
+                onNavigate={() => closeForNavigation()}
+              />
+            ))}
           </div>
-          {chapters.map((chapter) => (
-            <SearchSurahRow
-              key={chapter.id}
-              chapter={chapter}
-              href={`${basePath}/${chapter.pages.split("-")[0]}`}
-              onNavigate={() => closeForNavigation()}
-            />
-          ))}
-        </div>
+        </section>
       )}
 
       {verses && verses.length > 0 && (
-        <div>
-          <div className="fq-section-heading !rounded-none px-4 py-2">
-            <span className="text-[11px] font-semibold uppercase tracking-[0.14em] text-primary">
-              {toLocaleNumeral(verses.length, locale)}{" "}
-              {/* Overlay caps verses at 10 (take: 10) — always the plural form.
-                  The full count lives on the dedicated results page. */}
-              {t("verses", "Verses")}
-            </span>
+        <section>
+          <SearchSectionHeading
+            label={t("verses", "Verses")}
+            count={toLocaleNumeral(verses.length, locale)}
+          />
+          <div className="overflow-hidden rounded-2xl border fq-chrome-divider bg-card">
+            {verses.map((verse) => (
+              <SearchVerseRow
+                key={verse.verse_key}
+                verse={verse}
+                href={highlight.addToUrl({
+                  verseKey: verse.verse_key,
+                  pageNumber: verse.page_number,
+                  basePath,
+                })}
+                onNavigate={() => closeForNavigation()}
+              />
+            ))}
           </div>
-          {verses.map((verse) => (
-            <SearchVerseRow
-              key={verse.verse_key}
-              verse={verse}
-              href={highlight.addToUrl({
-                verseKey: verse.verse_key,
-                pageNumber: verse.page_number,
-                basePath,
-              })}
-              onNavigate={() => closeForNavigation()}
-            />
-          ))}
-        </div>
+        </section>
       )}
     </div>
   );
 }
-

@@ -619,17 +619,19 @@ export function MarkModal({
         ref={setDialogContentEl}
         hideDefaultClose
         dir={getLanguageDirection(locale)}
-        className="fq-panel-cast fq-mark-modal-dialog left-0 right-0 top-auto bottom-0 flex w-full max-w-none translate-x-0 translate-y-0 flex-col gap-0 overflow-visible rounded-t-[1.5rem] border-x-0 border-b-0 bg-card p-0 sm:left-[50%] sm:right-auto sm:top-[50%] sm:bottom-auto sm:max-w-md sm:-translate-x-1/2 sm:-translate-y-1/2 sm:rounded-2xl sm:border"
+        className="fq-mark-modal-dialog flex w-full flex-col gap-0 overflow-visible p-0 sm:max-w-md"
       >
-        <div className="fq-mark-modal-body flex-none space-y-3 overflow-hidden px-4 pb-3 pt-4 sm:px-5 sm:pt-5">
+        <div
+          className={cn(
+            "fq-mark-modal-body min-h-0 flex-1 space-y-3 overflow-y-auto fq-scroll-nice px-4 pt-1.5 sm:px-5 sm:pt-4",
+            canMark
+              ? "pb-3"
+              : "pb-[max(1.25rem,env(safe-area-inset-bottom,0px))] sm:pb-5",
+          )}
+        >
           {/* In-flow header keeps orientation balanced without competing with scripture. */}
-          <div className="flex items-center gap-2">
-            <DialogClose
-              className="fq-focus-ring shrink-0 rounded-lg p-2 text-muted-foreground transition-[background-color,color,transform] duration-150 hover:bg-accent hover:text-accent-foreground active:scale-90 motion-reduce:transition-none motion-reduce:active:scale-100"
-              aria-label={t("markModal.close", "Close mark panel")}
-            >
-              <X className="h-4 w-4" />
-            </DialogClose>
+          <div data-sheet-drag-header="true" className="flex items-center gap-2">
+            <span className="size-9 shrink-0" aria-hidden="true" />
             <div className="min-w-0 flex-1 text-center">
               <p className="text-[11px] font-medium text-primary">
                 {isWord
@@ -644,7 +646,12 @@ export function MarkModal({
                 <span className="fq-rule-mark fq-rule-mark--flip" aria-hidden="true" />
               </div>
             </div>
-            <span className="size-8 shrink-0" aria-hidden="true" />
+            <DialogClose
+              className="fq-chrome-btn fq-focus-ring size-9 shrink-0"
+              aria-label={t("markModal.close", "Close mark panel")}
+            >
+              <X className="size-[18px]" strokeWidth={1.8} />
+            </DialogClose>
           </div>
 
           <div className="px-1 text-center">
@@ -845,11 +852,11 @@ export function MarkModal({
                 aria-label={t("markModal.commentPlaceholder", "Add a comment (optional)…")}
                 placeholder={t("markModal.commentPlaceholder", "Add a comment (optional)…")}
                 dir={getLanguageDirection(locale)}
-                className="h-[clamp(2.75rem,12dvh,5.25rem)] resize-none rounded-xl border-border/80 bg-card text-start text-base placeholder:text-muted-foreground focus-visible:ring-1 focus-visible:ring-primary sm:text-sm"
+                className="h-[4.25rem] resize-none rounded-xl border-border/80 bg-card text-start text-base placeholder:text-muted-foreground focus-visible:ring-1 focus-visible:ring-primary sm:text-sm"
               />
             </div>
           ) : (
-            <div className="flex flex-col items-center gap-3 rounded-xl border border-border/80 bg-card p-4 text-center">
+            <div className="flex flex-col items-center gap-3 rounded-xl border fq-chrome-divider bg-card p-4 text-center">
               <p className="text-sm text-muted-foreground">
                 {t("markModal.signInToMark", "Sign in to mark words and verses")}
               </p>
@@ -863,7 +870,7 @@ export function MarkModal({
           )}
         </div>
         {canMark ? (
-          <div className="fq-mark-modal-footer shrink-0 border-t border-border/80 bg-card px-4 py-2.5 sm:px-5">
+          <div className="fq-mark-modal-footer shrink-0 border-t fq-chrome-divider px-4 pt-2.5 pb-[max(0.75rem,env(safe-area-inset-bottom,0px))] sm:px-5 sm:pb-3">
             <button
               type="button"
               onClick={saveMark}
