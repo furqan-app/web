@@ -47,14 +47,13 @@ const SKELETON_BARS = Array.from({ length: SKELETON_LINE_COUNT }, (_, i) => i);
 const STACK_LAYER_BASE =
   "fq-stack-layer absolute inset-0 rounded-none bg-card dark:bg-muted border border-muted-foreground/30 opacity-100 pointer-events-none hidden lg:block";
 
-// Staggered back-to-front offsets (literal Tailwind tokens so JIT scans them).
+// Slim 3-leaf open-book stack (back-to-front, 3px horizontal × 2px vertical per
+// leaf = 9px × 6px total) with per-leaf tonal classes so each page reads as a
+// solid physical sheet separated by a hairline shadow groove, not a wireframe.
 const STACK_LAYERS = [
-  { y: "translate-y-2.5", right: "translate-x-3.5", left: "-translate-x-3.5" },
-  { y: "translate-y-2", right: "translate-x-3", left: "-translate-x-3" },
-  { y: "translate-y-1.5", right: "translate-x-2.5", left: "-translate-x-2.5" },
-  { y: "translate-y-1", right: "translate-x-2", left: "-translate-x-2" },
-  { y: "translate-y-0.5", right: "translate-x-1.5", left: "-translate-x-1.5" },
-  { y: "translate-y-0.5", right: "translate-x-1", left: "-translate-x-1" },
+  { y: "translate-y-[6px]", right: "translate-x-[9px]", left: "-translate-x-[9px]", tone: "fq-stack-leaf-3" },
+  { y: "translate-y-[4px]", right: "translate-x-[6px]", left: "-translate-x-[6px]", tone: "fq-stack-leaf-2" },
+  { y: "translate-y-[2px]", right: "translate-x-[3px]", left: "-translate-x-[3px]", tone: "fq-stack-leaf-1" },
 ] as const;
 
 // The frame art (KFGQPC glyph U+E000) is natively 8.11:1, far squatter than a
@@ -757,14 +756,14 @@ export const QuranSafha = ({
           className={`relative w-full md:w-auto md:h-full ${compensateStackGap ? (stackPeekSide === "right" ? "fq-compensate-r" : "fq-compensate-l") : ""}`}
         >
           {/* Stacked paper layers are hidden below lg (<1024px) and paint behind the active
-              card at lg+ (tablet landscape and desktop). 6 layers staggered by 2-2.5px each
-              peeking toward stackPeekSide (the outer edge) to create a thick open-book stack.
-              Below 1024px, cards use the in-card ::after stack cue instead so neighbor panels
-              in the 100vw pager strip cannot bleed across the seam. */}
+              card at lg+ (tablet landscape and desktop). 3 tonal leaves staggered by 3px × 2px
+              each (9px × 6px total) peek toward stackPeekSide (the outer edge) to form a slim
+              open-book edge. Below 1024px, cards use the in-card ::after stack cue instead so
+              neighbor panels in the 100vw pager strip cannot bleed across the seam. */}
           {STACK_LAYERS.map((layer, index) => (
             <div
               key={index}
-              className={`${STACK_LAYER_BASE} ${layer.y} ${stackPeekSide === "right" ? layer.right : layer.left}`}
+              className={`${STACK_LAYER_BASE} ${layer.tone} ${layer.y} ${stackPeekSide === "right" ? layer.right : layer.left}`}
             />
           ))}
           {/* On desktop the card width and word ink share --fq-card-word. That keeps

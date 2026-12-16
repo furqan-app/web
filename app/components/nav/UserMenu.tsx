@@ -285,9 +285,9 @@ export const UserMenu = ({ menuRow, container, onNavigate }: Props = {}) => {
       <DropdownMenuTrigger asChild>
         <button
           aria-label={t("account", "Account")}
-          className="fq-focus-ring fq-well relative size-7 justify-center rounded-full text-[hsl(var(--control-live))] flex-none transition-colors"
+          className="fq-chrome-btn fq-focus-ring relative size-10 md:size-9 flex-none"
         >
-          <User className="size-[17px]" strokeWidth={1.8} />
+          <User className="size-[19px] md:size-[18px]" strokeWidth={1.75} />
         </button>
       </DropdownMenuTrigger>
       <DropdownMenuContent align="end" container={container}>

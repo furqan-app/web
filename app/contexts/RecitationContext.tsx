@@ -215,6 +215,9 @@ type RecitationContextType = {
   // reciter+chapter) or playback rejects — RecitationPlayerBar shows a brief inline notice.
   // Cleared at the start of every play() call. See ADR 0046.
   playbackError: "offline-unavailable" | "playback-failed" | null;
+  // Read-only ref to the shared <audio> element for desktop RailAudioWave
+  // visualization. Consumers must never mutate playback state via this ref.
+  audioElementRef?: React.RefObject<HTMLAudioElement | null>;
 };
 
 // A drafted Start From point (#393, refined #788). Per-session, never persisted —
@@ -1516,12 +1519,15 @@ export function RecitationProvider({ children }: { children: ReactNode }) {
         closeSettings,
         activeOverride,
         playbackError,
+        audioElementRef: audioRef,
       }}
     >
       {/* Mounted once above the reader's route tree so playback survives both
           page auto-advance (client-side nav) and leaving the reader entirely
-          (background mini-player) — see ADR 0021. */}
-      <audio ref={audioRef} preload="none" />
+          (background mini-player) — see ADR 0021. crossOrigin="anonymous" enables
+          read-only Web Audio AnalyserNode visualization on desktop (all hosts in
+          RECITATION_AUDIO_HOSTS send Access-Control-Allow-Origin: *, ADR 0046/0082). */}
+      <audio ref={audioRef} preload="none" crossOrigin="anonymous" />
       {children}
     </RecitationContext.Provider>
   );

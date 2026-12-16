@@ -61,14 +61,14 @@ export function RecitationReturnStrip() {
     : tRich("returnToRecitedPage", { page: toLocaleNumeral(recitedPage, locale) });
 
   return (
-    <div className="fq-recitation-return-strip flex h-11 items-center gap-2 border-t border-border/60">
+    <div className="fq-recitation-return-strip flex h-11 items-center gap-2 border-t border-[hsl(var(--chrome-hairline))]">
       <Link
         href={`/pages/${recitedPage}`}
         locale={locale}
         onClick={handleReturn}
-        className="fq-focus-ring inline-flex min-w-0 items-center gap-1.5 rounded-full bg-primary/10 px-2.5 py-1 text-[10px] font-medium leading-tight text-primary transition-colors hover:bg-primary/15"
+        className="fq-chrome-tonal-active fq-focus-ring inline-flex min-w-0 items-center gap-1.5 rounded-full px-3 py-1 text-[11px] font-medium leading-tight transition-transform duration-150 active:scale-[0.97] motion-reduce:transition-none motion-reduce:active:scale-100"
       >
-        <RotateCcw className="size-3 shrink-0" strokeWidth={1.8} />
+        <RotateCcw className="size-3.5 shrink-0" strokeWidth={1.75} />
         <span className="truncate">{returnLabel}</span>
       </Link>
 
@@ -84,12 +84,12 @@ export function RecitationReturnStrip() {
           title={
             isPlaying ? t("recitation.pause", "Pause") : t("recitation.resume", "Resume")
           }
-          className="fq-chrome-btn fq-focus-ring size-7 shrink-0"
+          className="fq-chrome-btn fq-focus-ring size-9 shrink-0"
         >
           {isPlaying ? (
-            <Pause className="size-3.5" strokeWidth={1.8} />
+            <Pause className="size-4" strokeWidth={1.75} />
           ) : (
-            <Play className="size-3.5 translate-x-px" strokeWidth={1.8} />
+            <Play className="size-4 translate-x-px" strokeWidth={1.75} />
           )}
         </button>
       )}
@@ -99,9 +99,9 @@ export function RecitationReturnStrip() {
         onClick={stop}
         aria-label={t("recitation.stop", "Stop")}
         title={t("recitation.stop", "Stop")}
-        className="fq-chrome-btn fq-focus-ring size-7 shrink-0"
+        className="fq-chrome-btn fq-focus-ring size-9 shrink-0"
       >
-        <Square className="size-3.5" strokeWidth={1.8} />
+        <Square className="size-4" strokeWidth={1.75} />
       </button>
     </div>
   );

@@ -4,92 +4,72 @@
 
 @layer base {
   .theme-light {
-    --background: 210 36% 95%;
-    --foreground: 209 36% 14%;
-    --card: 0 0% 100%;
-    --card-foreground: 209 36% 14%;
-    --popover: 0 0% 100%;
-    --popover-foreground: 209 36% 14%;
-    /* EXPERIMENTAL — retinted to match the app logo mark's emerald (#087F69,
-       docs/plans/brand-mark-icons.md). Was 163 86% 35%. Revert to that value if
-       this doesn't hold up. */
-    --primary: 169 88% 26%;
-    --primary-foreground: 0 0% 100%;
-    --secondary: 200 37% 97%;
-    --secondary-foreground: 209 36% 14%;
-    --muted: 208 30% 92%;
-    --muted-foreground: 208 18% 40%;
-    /* Nav bar control resting background (fq-nav-tab, globals.css) — light/gold
-       keep the original translucent-muted look; dark gets an explicit opaque
-       hex per user request instead (see the dark blocks below). */
+    --background: 215 21% 88.6%;
+    --foreground: 214 22% 11%;
+    --card: 210 20% 96.5%;
+    --card-foreground: 214 22% 11%;
+    --popover: 210 20% 96.5%;
+    --popover-foreground: 214 22% 11%;
+    --primary: 168 62% 24%;
+    --primary-foreground: 210 25% 98%;
+    --secondary: 214 21% 91.5%;
+    --secondary-foreground: 214 22% 11%;
+    --muted: 214 19% 85%;
+    --muted-foreground: 213 15% 33%;
     --nav-tab-bg: hsl(var(--muted) / 0.5);
-    /* Icon-chip background (logo, recitation play button) — a translucent
-       primary tint reads fine against dark's near-black nav but washes out
-       to near-invisible against light/gold's pale background, so those two
-       get a solid fill instead (same reasoning as --nav-tab-bg above). */
     --nav-icon-chip-bg: hsl(var(--primary));
-    --accent: 165 53% 93%;
-    --accent-foreground: 169 88% 26%;
-    /* 56% measured 4.26:1 against white — under AA on every destructive button.
-       50% measures 4.91:1 and keeps the hue. (Handed over from 2.1: the pair
-       needs a foreground and a background co-designed, so it belongs here.) */
-    --destructive: 0 72% 50%;
+    --accent: 162 28% 84%;
+    --accent-foreground: 166 56% 19%;
+    --destructive: 0 70% 48%;
     --destructive-foreground: 0 0% 100%;
-    --border: 210 31% 90%;
-    --input: 210 31% 90%;
-    --ring: 169 88% 26%;
+    --border: 214 18% 79%;
+    --input: 214 18% 79%;
+    --ring: 168 62% 24%;
     --radius: 0.5rem;
-    /* Warning. Added in subtask 4.4, the last colour in the app that was
-       still painted with raw `amber-*` utilities plus a `dark:` variant —
-       the exact per-theme forking the language forbids. Neither accent may
-       carry "something is wrong", and --destructive is too strong for a
-       recoverable notice, so warning is its own pair. */
-    --warning: 32 74% 29%;
+    --warning: 32 74% 27%;
     --warning-foreground: 40 84% 95%;
-    /* Heart Map graphical fill for `needs_review` — matches QuranHeartMap SVG
-       golden yellow (`#facc15` -> `#ca8a04`) so legend/donut/brush stay 1:1
-       with the map while `--warning` remains calibrated for text contrast. */
-    --heart-review: 45 90% 47%;
+    --heart-review: 45 90% 45%;
     --heart-review-foreground: 30 45% 10%;
-    /* Cool slate rather than pure black: the scrim should read as the room
-       dimming, not as a hole. */
-    --overlay: 213 30% 25%;
-    /* Light theme — a cool-neutral reading interface.
-       Ornament and metadata are emerald green. */
-    --mushaf-paper: #fdfdfc;
-    --mushaf-paper-highlight: rgba(255, 255, 255, 0.72);
-    --mushaf-paper-shadow: rgba(36, 48, 60, 0.05);
-    --mushaf-paper-dip: rgba(38, 50, 62, 0.018);
-    --mushaf-edge: rgba(42, 54, 66, 0.1);
-    --mushaf-gutter-dark: rgba(28, 38, 48, 0.2);
-    --mushaf-gutter-soft: rgba(28, 38, 48, 0.065);
-    --mushaf-gutter-highlight: rgba(255, 255, 255, 0.4);
-    --mushaf-text: #17191c;
-    --mushaf-ornament: #13755a;
-    --mushaf-metadata: #0f766e;
-    --viewer-background: #e3e8ef;
-    /* Reading-desk depth (ADR 0032, extended to all themes). Same token contract
-       and same gradient direction as dark — lit core, darkening to the edge — only
-       the amplitude and hue differ. On near-white paper the ramp is a ~17-point
-       fall rather than dark's rise out of near-black, and the rim reads as a white
-       top highlight over faint edge shading rather than a warm catch-light. */
-    --mushaf-rim-top: rgba(255, 255, 255, 0.95);
-    --mushaf-rim-side: rgba(40, 50, 62, 0.07);
-    --mushaf-rim-foot: rgba(40, 50, 62, 0.11);
-    --mushaf-sheet-face: #f6f6f3;
-    --mushaf-sheet-edge: rgba(42, 54, 66, 0.18);
-    --mushaf-crease: rgba(28, 38, 48, 0.17);
-    --mushaf-crease-soft: rgba(28, 38, 48, 0.06);
-    --reader-chrome-face: hsl(var(--card));
-    --reader-chrome-rim: hsl(var(--border));
-    --reader-chrome-rim-hover: hsl(var(--border));
-    --reader-chrome-shadow: 0 1px 2px 0 rgb(0 0 0 / 0.05);
-    --reader-chrome-bar-shadow: 0 2px 8px rgba(0, 0, 0, 0.06),
-      0 16px 48px -16px rgba(0, 0, 0, 0.14);
-    --mushaf-page-cast: 0 20px 44px -20px rgba(30, 41, 59, 0.4),
-      0 5px 14px -7px rgba(30, 41, 59, 0.2);
+    --overlay: 214 26% 22%;
+    --mushaf-paper: #f6f7f8;
+    --mushaf-paper-highlight: rgba(255, 255, 255, 0.7);
+    --mushaf-paper-shadow: rgba(24, 34, 48, 0.1);
+    --mushaf-paper-dip: rgba(24, 34, 48, 0.025);
+    --mushaf-edge: rgba(28, 38, 52, 0.18);
+    --mushaf-gutter-dark: rgba(24, 34, 48, 0.24);
+    --mushaf-gutter-soft: rgba(24, 34, 48, 0.09);
+    --mushaf-gutter-highlight: rgba(255, 255, 255, 0.34);
+    --mushaf-text: #161b22;
+    --mushaf-ornament: #1d6450;
+    --mushaf-metadata: #216252;
+    --viewer-background: #dce1e8;
+    /* Reading-desk depth (ADR 0032 / ADR 0083) — Classic Book Neutral family
+       mirroring Gold's exact perceptual L* steps: desk (#DCE1E8) -> chrome
+       (#E7EBF0) -> uncoated matte book paper (#F6F7F8) with crisp top/side/foot
+       paper edges and matching 3-leaf book stack & center spine fold. */
+    --mushaf-rim-top: rgba(28, 38, 52, 0.18);
+    --mushaf-rim-side: rgba(28, 38, 52, 0.11);
+    --mushaf-rim-foot: rgba(28, 38, 52, 0.17);
+    --mushaf-sheet-face: #eceff3;
+    --mushaf-sheet-1: #eceff3;
+    --mushaf-sheet-2: #e0e5ec;
+    --mushaf-sheet-3: #d3dae3;
+    --mushaf-sheet-edge: rgba(28, 38, 52, 0.28);
+    --mushaf-sheet-edge-1: rgba(28, 38, 52, 0.28);
+    --mushaf-sheet-edge-2: rgba(28, 38, 52, 0.24);
+    --mushaf-sheet-edge-3: rgba(28, 38, 52, 0.2);
+    --mushaf-crease: rgba(24, 34, 48, 0.2);
+    --mushaf-crease-soft: rgba(24, 34, 48, 0.07);
+    --reader-chrome-face: hsl(var(--chrome));
+    --reader-chrome-rim: hsl(var(--chrome-hairline));
+    --reader-chrome-rim-hover: rgba(28, 38, 52, 0.26);
+    --reader-chrome-shadow: 0 2px 6px 0 rgb(24 34 48 / 0.07);
+    --reader-chrome-bar-shadow: 0 2px 8px rgba(24, 34, 48, 0.08),
+      0 16px 48px -16px rgba(24, 34, 48, 0.14);
+    --mushaf-page-cast: 0 20px 44px -20px rgba(24, 34, 48, 0.34),
+      0 5px 14px -7px rgba(24, 34, 48, 0.18);
     /* Search bar: reads as recessed into the nav via an inset shadow, no border. */
-    --search-input-shadow: inset 0 1px 3px rgba(36, 48, 60, 0.08);
+    --search-input-shadow: inset 0 1px 3px rgba(28, 38, 52, 0.09);
   
     /* ==== Design-language families (subtask 2.1, ADR 0047) ================
        Four roles the shadcn token set has no name for. Every one is declared
@@ -100,31 +80,29 @@
        gradient or a shadow *rule* — only the values a rule reads, so a screen
        opts in by consuming the token, and these are inert until it does. */
 
-    /* 1. Atmosphere. The lamp's carrier channel belongs to the medium: this
-       desk has ~10 points of upward headroom and is COOL, so its lamp works in
-       temperature — a warm near-white at matched lightness. Measured +28 R-B
-       centre vs edge and ~0 lightness. The extent is wide and weak because the
-       pool centres under the folio; a tight pool measured exactly zero here. */
-    --lamp: 42 70% 94%;
-    --lamp-core: 0.55;
-    --lamp-mid: 0.34;
-    --lamp-extent: 98% 92%;
+    /* 1. Atmosphere — subtle neutral book-desk lift matching Gold's depth. */
+    --lamp: 210 30% 97%;
+    --lamp-core: 0.28;
+    --lamp-mid: 0.14;
+    --lamp-extent: 94% 88%;
     --lamp-origin: 50% 45%;
-    /* Never the lamp's hue. On light this is the load-bearing half — the desk
-       has the downward headroom dark lacks. Measured 13-point fall to corner. */
-    --vignette: 213 30% 52%;
-    --vignette-alpha: 0.3;
+    --vignette: 214 26% 28%;
+    --vignette-alpha: 0.13;
 
-    /* 2. Control treatment. Chrome sits ABOVE the desk here and below it on
-       dark; the token carries the difference so the rule stays one rule. */
-    --chrome: 210 30% 95%;
-    --chrome-base: 0 0% 100%;
-    /* A well is recessed, which on a near-white bar means darker. */
-    --well: 212 20% 91%;
+    /* 2. Control treatment — Book-calibrated Material 3 tonal chrome (ADR 0083). */
+    --chrome: 213 24% 92.4%;
+    --chrome-base: 210 20% 96.5%;
+    --chrome-tonal: 214 20% 86%;
+    --chrome-primary-container: 162 28% 84%;
+    --chrome-on-primary-container: 166 56% 19%;
+    --chrome-hairline: 214 26% 16% / 0.12;
+    --chrome-tray-shadow-top: 0 6px 18px -12px hsl(214 28% 14% / 0.18);
+    --chrome-tray-shadow-bottom: 0 -6px 20px -12px hsl(214 28% 14% / 0.16);
+    /* A well is recessed, which on a light bar means darker. */
+    --well: 214 20% 86%;
     --well-alpha: 0.85;
-    /* 44% measured 4.48:1 on --chrome — under AA by 0.02. 42% measures 4.87:1. */
-    --control-inert: 209 16% 42%;
-    --control-live: 209 22% 30%;
+    --control-inert: 212 16% 28%;
+    --control-live: 214 22% 11%;
 
     /* 3. Elevation. Same rule as dark — the folio sits on a surface — with the
        amplitude the medium allows. Light has real shadow headroom, so the cast
@@ -135,7 +113,7 @@
       0 22px 48px -20px hsl(213 30% 25% / 0.34),
       0 52px 100px -40px hsl(213 30% 25% / 0.26);
     --surface-rim: 0 0% 100%;
-    --surface-rim-alpha: 0.95;
+    --surface-rim-alpha: 0.7;
     --panel-cast: 0 10px 28px -8px hsl(213 30% 25% / 0.14);
     --card-cast: 0 1px 2px hsl(213 30% 25% / 0.05);
 
@@ -149,116 +127,101 @@
 }
 
   .theme-gold {
-    --background: 43 48% 87%;
-    --foreground: 39 25% 13%;
-    --card: 46 52% 96%;
-    --card-foreground: 39 25% 13%;
-    --popover: 46 52% 96%;
-    --popover-foreground: 39 25% 13%;
-    /* Primary live-state and identity unified accent. Measures 6.7:1 against white. */
-    --primary: 168 72% 24%;
-    --primary-foreground: 0 0% 100%;
-    --secondary: 44 49% 91%;
-    --secondary-foreground: 39 25% 13%;
-    --muted: 43 38% 84%;
-    --muted-foreground: 39 18% 31%;
+    --background: 38 35% 81%;
+    --foreground: 30 30% 11%;
+    --card: 39 46% 90%;
+    --card-foreground: 30 30% 11%;
+    --popover: 39 46% 90%;
+    --popover-foreground: 30 30% 11%;
+    --primary: 152 45% 24%;
+    --primary-foreground: 40 50% 96%;
+    --secondary: 38 36% 85%;
+    --secondary-foreground: 30 30% 11%;
+    --muted: 38 30% 78%;
+    --muted-foreground: 32 22% 29%;
     --nav-tab-bg: hsl(var(--muted) / 0.5);
-    /* See matching comment in .theme-light above. */
     --nav-icon-chip-bg: hsl(var(--primary));
-    /* Follows --primary onto emerald; the old pair measured 2.74:1. */
-    --accent: 165 42% 88%;
-    --accent-foreground: 168 72% 24%;
-    /* 55% measured 4.27:1 against white; 50% measures 4.86:1. See .theme-light. */
-    --destructive: 3 66% 50%;
+    --accent: 131 24% 84%;
+    --accent-foreground: 152 49% 19%;
+    --destructive: 3 66% 46%;
     --destructive-foreground: 0 0% 100%;
-    --border: 43 40% 81%;
-    --input: 43 40% 81%;
-    --ring: 168 72% 24%;
+    --border: 36 26% 73%;
+    --input: 36 26% 73%;
+    --ring: 152 45% 24%;
     --radius: 0.5rem;
-    /* Identity accent — see .theme-light. Gold-on-parchment was the single most
-       likely failure of this language, and it survives, but not as metal: on a
-       warm light surface identity can only separate by LIGHTNESS, so it is a
-       deep bronze ~50 points below the paper. Measured 6.42:1 on the group
-       surface and 134 degrees of hue from --primary. A bright gold here does
-       collapse into the surface — that prediction was correct. */
-    --warning: 30 72% 27%;
+    --warning: 30 72% 25%;
     --warning-foreground: 42 80% 96%;
-    --heart-review: 43 86% 45%;
+    --heart-review: 43 86% 44%;
     --heart-review-foreground: 30 45% 10%;
-    --overlay: 36 34% 24%;
-    /* Gold theme — richer warm ivory paper (the deeper, more golden variant that
-       distinguishes it from the light theme). */
-    --mushaf-paper: #fdf9ee;
-    --mushaf-paper-highlight: rgba(255, 253, 247, 0.8);
-    --mushaf-paper-shadow: rgba(70, 52, 24, 0.1);
-    --mushaf-paper-dip: rgba(70, 52, 24, 0.025);
-    --mushaf-edge: rgba(70, 52, 24, 0.16);
-    --mushaf-gutter-dark: rgba(45, 32, 14, 0.26);
-    --mushaf-gutter-soft: rgba(45, 32, 14, 0.1);
-    --mushaf-gutter-highlight: rgba(255, 251, 244, 0.38);
-    --mushaf-text: #2a2420;
-    --mushaf-ornament: #116850;
-    --mushaf-metadata: #0f766e;
-    --viewer-background: #e8ddc0;
-    /* Reading-desk depth (ADR 0032, extended to all themes) — light's ramp carried
-       onto warm paper. The crease lands ~10% below the page face, matching the
-       depth gold's tablet band already had, so unifying the two bands is close to
-       a no-op for gold rather than a silent restyle. */
-    --mushaf-rim-top: rgba(255, 253, 247, 0.95);
-    --mushaf-rim-side: rgba(70, 52, 24, 0.08);
-    --mushaf-rim-foot: rgba(70, 52, 24, 0.13);
-    --mushaf-sheet-face: #f1e9d7;
-    --mushaf-sheet-edge: rgba(70, 52, 24, 0.24);
-    --mushaf-crease: rgba(45, 32, 14, 0.2);
-    --mushaf-crease-soft: rgba(45, 32, 14, 0.07);
-    --reader-chrome-face: hsl(var(--card));
-    --reader-chrome-rim: hsl(var(--border));
-    --reader-chrome-rim-hover: hsl(var(--border));
-    --reader-chrome-shadow: 0 1px 2px 0 rgb(0 0 0 / 0.05);
-    --reader-chrome-bar-shadow: 0 2px 8px rgba(0, 0, 0, 0.06),
-      0 16px 48px -16px rgba(0, 0, 0, 0.14);
-    --mushaf-page-cast: 0 20px 44px -20px rgba(70, 52, 24, 0.44),
-      0 5px 14px -7px rgba(70, 52, 24, 0.24);
-    /* Search bar: reads as recessed into the nav via an inset shadow, no border. */
-    --search-input-shadow: inset 0 1px 3px rgba(70, 52, 24, 0.1);
+    --overlay: 34 30% 20%;
+    --mushaf-paper: #f2e8d5;
+    --mushaf-paper-highlight: rgba(255, 249, 236, 0.72);
+    --mushaf-paper-shadow: rgba(72, 50, 22, 0.11);
+    --mushaf-paper-dip: rgba(72, 50, 22, 0.025);
+    --mushaf-edge: rgba(62, 44, 20, 0.18);
+    --mushaf-gutter-dark: rgba(54, 38, 16, 0.24);
+    --mushaf-gutter-soft: rgba(54, 38, 16, 0.09);
+    --mushaf-gutter-highlight: rgba(255, 249, 236, 0.34);
+    --mushaf-text: #231b13;
+    --mushaf-ornament: #225a40;
+    --mushaf-metadata: #256246;
+    --viewer-background: #dfd2ba;
+    /* Reading-desk depth (ADR 0032 / ADR 0083) — Classic Book Sepia family:
+       desk (#DFD2BA) -> chrome (#E8DCC6) -> mushaf paper (#F2E8D5) with rich
+       espresso ink (#231B13, 13.2:1 contrast) and zero white glare. */
+    --mushaf-rim-top: rgba(62, 44, 20, 0.2);
+    --mushaf-rim-side: rgba(62, 44, 20, 0.12);
+    --mushaf-rim-foot: rgba(62, 44, 20, 0.18);
+    --mushaf-sheet-face: #e9dec8;
+    --mushaf-sheet-1: #e9dec8;
+    --mushaf-sheet-2: #dfd2b8;
+    --mushaf-sheet-3: #d4c5a8;
+    --mushaf-sheet-edge: rgba(62, 44, 20, 0.28);
+    --mushaf-sheet-edge-1: rgba(62, 44, 20, 0.28);
+    --mushaf-sheet-edge-2: rgba(62, 44, 20, 0.24);
+    --mushaf-sheet-edge-3: rgba(62, 44, 20, 0.2);
+    --mushaf-crease: rgba(52, 36, 16, 0.2);
+    --mushaf-crease-soft: rgba(52, 36, 16, 0.07);
+    --reader-chrome-face: hsl(var(--chrome));
+    --reader-chrome-rim: hsl(var(--chrome-hairline));
+    --reader-chrome-rim-hover: rgba(58, 42, 20, 0.28);
+    --reader-chrome-shadow: 0 2px 6px 0 rgb(45 32 14 / 0.08);
+    --reader-chrome-bar-shadow: 0 2px 8px rgba(45, 32, 14, 0.08),
+      0 16px 48px -16px rgba(45, 32, 14, 0.14);
+    --mushaf-page-cast: 0 20px 44px -20px rgba(48, 32, 14, 0.36),
+      0 5px 14px -7px rgba(48, 32, 14, 0.18);
+    --search-input-shadow: inset 0 1px 3px rgba(62, 44, 20, 0.1);
   
-    /* ==== Design-language families (subtask 2.1, ADR 0047) ================
-       Four roles the shadcn token set has no name for. Every one is declared
-       in all three theme blocks — a token missing from one block silently
-       inherits nothing and flattens that theme (ADR 0032).
-       Values are derived and pixel-verified in the reader lab; the rules that
-       consume them live in docs/design/design-language.md. Nothing here is a
-       gradient or a shadow *rule* — only the values a rule reads, so a screen
-       opts in by consuming the token, and these are inert until it does. */
-
-    /* 1. Atmosphere. Parchment is already warm, so a warmer warm says nothing:
-       this lamp goes back to LIGHTNESS, using the ~12 points of headroom the
-       desk has. Measured +15 points centre vs edge. */
-    --lamp: 46 82% 99%;
-    --lamp-core: 0.5;
-    --lamp-mid: 0.3;
+    /* 1. Atmosphere — subtle warm book-desk lift without glaring highlights. */
+    --lamp: 42 70% 94%;
+    --lamp-core: 0.28;
+    --lamp-mid: 0.14;
     --lamp-extent: 94% 88%;
     --lamp-origin: 50% 45%;
-    --vignette: 34 38% 40%;
-    --vignette-alpha: 0.32;
+    --vignette: 34 42% 24%;
+    --vignette-alpha: 0.14;
 
-    /* 2. Control treatment. */
-    --chrome: 45 50% 93%;
-    --chrome-base: 46 56% 97%;
-    --well: 42 34% 86%;
+    /* 2. Control treatment — Classic Book Sepia tonal chrome (ADR 0083). */
+    --chrome: 39 42.5% 84.3%;
+    --chrome-base: 39 46% 90%;
+    --chrome-tonal: 38 33% 79%;
+    --chrome-primary-container: 131 24% 84%;
+    --chrome-on-primary-container: 152 49% 19%;
+    --chrome-hairline: 35 48% 15% / 0.13;
+    --chrome-tray-shadow-top: 0 6px 18px -12px hsl(34 38% 14% / 0.2);
+    --chrome-tray-shadow-bottom: 0 -6px 20px -12px hsl(34 38% 14% / 0.18);
+    --well: 38 33% 79%;
     --well-alpha: 0.85;
-    /* 43% measured 4.29:1 on the group surface; parchment is warm and light, so
-       muted has to sit lower here than on the cool light desk to clear AA. */
-    --control-inert: 38 17% 37%;
-    --control-live: 38 20% 29%;
+    --control-inert: 32 24% 24%;
+    --control-live: 30 30% 11%;
 
     /* 3. Elevation. Measured 9-point fall under the folio. */
     --surface-cast:
       0 2px 6px hsl(36 40% 20% / 0.12),
       0 22px 48px -20px hsl(36 42% 18% / 0.38),
       0 52px 100px -40px hsl(36 42% 18% / 0.28);
-    --surface-rim: 44 60% 99%;
-    --surface-rim-alpha: 0.95;
+    --surface-rim: 44 50% 98%;
+    --surface-rim-alpha: 0.75;
     --panel-cast: 0 10px 28px -8px hsl(36 42% 18% / 0.16);
     --card-cast: 0 1px 2px hsl(36 42% 18% / 0.06);
 
@@ -277,163 +240,110 @@
      blocks", not four. Tailwind's `dark:` variant still keys off `.dark`,
      which is untouched. */
   .theme-dark {
-    /* Printed-Mushaf-inspired unified palette (docs/plans/dark-theme-mushaf-unification.md).
-       Backgrounds share one navy hue family (~210-212°), darkening in 4 steps:
-       --background (app shell) < --mushaf-paper (reader page) < --card (drawers/
-       dialogs/player) < --secondary/--muted (raised nested chips). The Mushaf page
-       is deliberately NOT the brightest surface — see ADR 0031. */
-    --background: 213 31% 7%;
-    --foreground: 45 18% 91%;
-    --card: 213 21% 10%; /* #151A20 — unified with --nav-tab-bg so sidebars/dialogs/popovers match nav items */
-    --card-foreground: 45 18% 91%;
-    --popover: 213 21% 10%; /* #151A20 — see --card */
-    --popover-foreground: 45 18% 91%;
-    /* EXPERIMENTAL — retinted to match the app logo mark's emerald (#087F69,
-       docs/plans/brand-mark-icons.md), 2026-08-13. Was 162 88% 41%, the vibrant
-       teal-emerald reverted to on purpose after a muted 166/170-hue version read
-       "dirty and lifeless" here (Correction Round 1). This value sits in that
-       same rejected hue range (169°) — watch closely against (7,15,23); revert
-       to 162 88% 41% if it repeats the problem. */
-    --primary: 169 88% 26%;
-    --primary-foreground: 0 0% 100%; /* EXPERIMENTAL - was 210 42% 9%, switched to white for contrast against the darker retinted primary (5.09:1 vs 3.55:1) */
-    --secondary: 213 21% 10%; /* #151A20 — see --card */
-    --secondary-foreground: 45 18% 91%;
-    --muted: 213 21% 10%; /* #151A20 — see --card */
-    --nav-tab-bg: #151A20;
-    /* Translucent here — dark's near-black nav gives it enough contrast, unlike light/gold. */
+    /* Unified Deep Harmonized Ink family (ADR 0083):
+       Deep quiet dark desk (#090B0E) -> chrome (#101318) -> mushaf paper
+       (#15191F) with crisp #ECEFF3 ink (15.8:1 contrast), receding dark book
+       leaves with quiet muted-graphite edge steps, and a seamless curved spine. */
+    --background: 216 22% 4.5%;
+    --foreground: 214 22% 94%;
+    --card: 216 19% 10.5%;
+    --card-foreground: 214 22% 94%;
+    --popover: 216 19% 10.5%;
+    --popover-foreground: 214 22% 94%;
+    --primary: 165 60% 27%;
+    --primary-foreground: 0 0% 100%;
+    --secondary: 216 18% 13%;
+    --secondary-foreground: 214 22% 94%;
+    --muted: 216 18% 12%;
+    --nav-tab-bg: #13171D;
     --nav-icon-chip-bg: hsl(var(--primary) / 23%);
-    /* Bumped 50% -> 56% (2026-08-13, docs/plans/home-page-design-fixes.md):
-       50% measured 4.1:1 against --card, below WCAG AA 4.5:1. 56% measures 5.0:1. */
-    --muted-foreground: 206 9% 56%;
-    --accent: 161 58% 15%;
-    /* Deliberately NOT --primary here, unlike every other theme (2026-08-13,
-       docs/plans/home-page-design-fixes.md). --primary stayed at 26% lightness
-       today's brand retint (see EXPERIMENTAL comment above) for the sake of
-       --primary-foreground's white-on-primary button contrast (5.09:1) — but
-       that same 26% only measures 2.4:1 against --accent's 15%-lightness
-       background, below WCAG AA 4.5:1. Bumping --primary itself to fix that
-       drops the button contrast to ~2.7:1 instead (checked: no single lightness
-       satisfies both). 39% is the lowest value that clears 4.5:1 against
-       --accent (measures 5.0:1) without touching --primary or its button
-       contrast. Keep this decoupled from --primary in dark theme; do not
-       "simplify" it back to mirroring --primary without re-deriving both
-       contrast pairs. */
-    --accent-foreground: 169 88% 39%;
-    /* Dark cannot darken --destructive the way light and gold do: it doubles as
-       `text-destructive` on near-black cards, where dropping it to 50% falls to
-       3.65:1. So the FOREGROUND moves instead — white on this red measured
-       3.50:1, the theme's own near-black measures 4.96:1 — and the red stays
-       bright enough to read as error text. Same shape as the --primary /
-       --accent-foreground split above: when one lightness cannot serve both
-       pairs, move the other side of the pair. */
-    --destructive: 0 76% 63%;
-    --destructive-foreground: 213 31% 7%;
-    --border: 210 26% 19%;
-    --input: 210 26% 19%;
-    --ring: 169 88% 26%;
+    --muted-foreground: 214 11% 60%;
+    --accent: 164 40% 15%;
+    --accent-foreground: 160 54% 72%;
+    --destructive: 0 72% 63%;
+    --destructive-foreground: 216 22% 4.5%;
+    --border: 215 16% 17%;
+    --input: 215 16% 17%;
+    --ring: 164 50% 42%;
     --radius: 0.5rem;
-    /* Identity accent. ADR 0031 reserved gold strictly for the reader page with
-       "no chrome exceptions"; ADR 0047 supersedes that — identity and live state
-       are different roles and chrome needs both. Measured 4.67:1 on --card. */
-    --warning: 38 78% 62%;
+    --warning: 38 74% 62%;
     --warning-foreground: 30 45% 8%;
     --heart-review: 45 86% 54%;
     --heart-review-foreground: 30 45% 10%;
-    --overlay: 213 31% 7%;
-    /* Printed-mushaf reader palette — deep warm blue-black paper, emerald green ornament,
-       off-white text. */
-    --mushaf-paper: #111820;
+    --overlay: 216 24% 3%;
+    /* Printed-mushaf reader palette — deep harmonized ink paper (#15191F) with
+       crisp #ECEFF3 ink and calm harmonized sage-emerald ornaments. */
+    --mushaf-paper: #15191f;
     --mushaf-paper-highlight: rgb(0, 0, 0);
-    --mushaf-paper-shadow: rgba(0, 0, 0, 0.35);
-    --mushaf-paper-dip: rgba(0, 0, 0, 0.06);
+    --mushaf-paper-shadow: rgba(0, 0, 0, 0.34);
+    --mushaf-paper-dip: rgba(0, 0, 0, 0.05);
     --mushaf-edge: rgba(0, 0, 0, 0.45);
-    --mushaf-gutter-dark: #04070a;
-    --mushaf-gutter-soft: rgba(0, 0, 0, 0.09);
-    --mushaf-gutter-highlight: rgba(210, 220, 235, 0.12);
-    --mushaf-text: #f2efe7;
-    --mushaf-ornament: #10b981;
-    --mushaf-metadata: #059669;
-    --viewer-background: #0D1217;
-    /* Desktop reading-desk depth (>=1367px, dark only) — ADR 0032. These carry the
-       page's lit face, its edge rim, the sheet stack and the binding crease. Defined
-       in the dark blocks only, unlike the rest of the --mushaf-* family: on a
-       (7,15,23) background depth has to come from light rather than shadow, and
-       light/gold keep conventional shadows, so they have no use for these. The four
-       -lit- stops form the page gradient from centre to edge; --mushaf-paper
-       (#0C131A) sits mid-ramp between -fade and -edge, so it stays the reference
-       tone rather than a flat fill. Rim alphas are graded (top > side > foot) — a
-       uniform stroke on all four sides reads as a drawn frame (Correction Round 1).
-       Pass 2 lowered the four -lit- stops (page centre 29,42,56 → 22,32,42) and
-       dropped the ambient desk pool entirely, on review. */
-    --mushaf-rim-top: rgba(205, 173, 128, 0.28);
-    --mushaf-rim-side: rgba(205, 173, 128, 0.13);
-    --mushaf-rim-foot: rgba(205, 173, 128, 0.05);
-    --mushaf-sheet-edge: rgba(205, 173, 128, 0.38);
-    --mushaf-sheet-face: #0C1117;
-    --mushaf-crease: rgba(2, 5, 8, 0.95);
-    --mushaf-crease-soft: rgba(0, 0, 0, 0.4);
-    /* Floating reader chrome (recitation bar, nav arrows) at >=1367px. Same
-       ADR 0032 rule as the page: a raised face plus a warm rim, never a shadow. */
-    --reader-chrome-face: #0C1117;
-    --reader-chrome-rim: rgba(205, 173, 128, 0.16);
-    /* Dark carries chrome lift with a raised face and warm rim, never a shadow:
-       black has ~7 points of headroom on (7,15,23) and measures ~1 point beside
-       the book (ADR 0032). The other themes set these to a real shadow. */
-    --reader-chrome-rim-hover: var(--mushaf-rim-top);
+    --mushaf-gutter-dark: #040507;
+    --mushaf-gutter-soft: rgba(0, 0, 0, 0.14);
+    --mushaf-gutter-highlight: rgba(185, 198, 214, 0.05);
+    --mushaf-text: #eceff3;
+    --mushaf-ornament: #5ac09f;
+    --mushaf-metadata: #4ead8e;
+    --viewer-background: #090b0e;
+    /* Desktop reading-desk depth (>=1367px, dark) — 3 receding dark paper
+       leaves stepping down from #15191F into #090B0E with gradual muted
+       graphite edge lines and a seamless curved center spine fold. */
+    --mushaf-rim-top: rgba(172, 179, 188, 0.16);
+    --mushaf-rim-side: rgba(172, 179, 188, 0.14);
+    --mushaf-rim-foot: rgba(172, 179, 188, 0.15);
+    --mushaf-sheet-edge: rgba(175, 182, 192, 0.24);
+    --mushaf-sheet-edge-1: rgba(175, 182, 192, 0.24);
+    --mushaf-sheet-edge-2: rgba(170, 177, 186, 0.19);
+    --mushaf-sheet-edge-3: rgba(165, 172, 182, 0.14);
+    --mushaf-sheet-face: #12161c;
+    --mushaf-sheet-1: #1c2129;
+    --mushaf-sheet-2: #161b22;
+    --mushaf-sheet-3: #11151b;
+    --mushaf-crease: rgba(3, 4, 6, 0.56);
+    --mushaf-crease-soft: rgba(3, 4, 6, 0.16);
+    /* Floating reader chrome (nav arrows) at >=1367px — matches --chrome. */
+    --reader-chrome-face: #101318;
+    --reader-chrome-rim: rgba(190, 202, 218, 0.1);
+    --reader-chrome-rim-hover: rgba(190, 202, 218, 0.22);
     --reader-chrome-shadow: none;
     --reader-chrome-bar-shadow: none;
-    /* A cast shadow under the book measures nothing on (7,15,23) — dark seats the
-       page by sitting brighter than its desk instead. The slot is still declared so
-       the shared rule resolves in every theme (ADR 0032 supersede). */
     --mushaf-page-cast: 0 0 0 0 transparent;
-    /* Search bar recess: a black inset shadow measures ~1 point on (7,15,23)
-       (ADR 0032). A single faint top line wasn't enough contrast either
-       (Correction Round 1, user-flagged as undetectable) — this is a full
-       recessed frame instead, graded like --mushaf-rim-* (bright top, dim
-       sides, dark foot), strong enough to read against the near-black nav. */
-    --search-input-shadow: inset 0 1px 0 rgba(205, 173, 128, 0.4),
-      inset 0 -1px 0 rgba(0, 0, 0, 0.6), inset 1px 0 0 rgba(205, 173, 128, 0.14),
-      inset -1px 0 0 rgba(205, 173, 128, 0.14);
-  
-    /* ==== Design-language families (subtask 2.1, ADR 0047) ================
-       Four roles the shadcn token set has no name for. Every one is declared
-       in all three theme blocks — a token missing from one block silently
-       inherits nothing and flattens that theme (ADR 0032).
-       Values are derived and pixel-verified in the reader lab; the rules that
-       consume them live in docs/design/design-language.md. Nothing here is a
-       gradient or a shadow *rule* — only the values a rule reads, so a screen
-       opts in by consuming the token, and these are inert until it does. */
+    --search-input-shadow: inset 0 1px 0 rgba(190, 202, 218, 0.07),
+      inset 0 -1px 0 rgba(0, 0, 0, 0.5);
 
-    /* 1. Atmosphere. ~95 points of upward headroom, so this is the one desk
-       whose lamp is a hot, tight core — and the reference the other two were
-       derived AGAINST, never inverted from. */
-    --lamp: 39 44% 58%;
-    --lamp-core: 0.075;
-    --lamp-mid: 0.024;
-    --lamp-extent: 58% 62%;
+    /* 1. Atmosphere — subtle neutral-slate pool, zero blue glare. */
+    --lamp: 215 18% 32%;
+    --lamp-core: 0.04;
+    --lamp-mid: 0.015;
+    --lamp-extent: 64% 68%;
     --lamp-origin: 50% 45%;
-    --vignette: 211 39% 5%;
-    --vignette-alpha: 0.62;
+    --vignette: 216 24% 2%;
+    --vignette-alpha: 0.35;
 
-    /* 2. Control treatment. Chrome sits BELOW the desk here; a well is recessed
-       and therefore *lighter* than its bar. Same word, opposite direction. */
-    --chrome: 211 31% 8%;
-    --chrome-base: 211 39% 5%;
-    --well: 210 28% 12%;
-    --well-alpha: 0.5;
-    --control-inert: 207 13% 61%;
-    --control-live: 207 15% 73%;
+    /* 2. Control treatment — Deep Harmonized Ink tonal chrome (ADR 0083).
+       Sits cleanly between desk (#090B0E) and mushaf paper (#15191F). */
+    --chrome: 218 20% 7.8%;
+    --chrome-base: 216 22% 4.5%;
+    --chrome-tonal: 216 18% 13%;
+    --chrome-primary-container: 164 40% 15%;
+    --chrome-on-primary-container: 160 54% 72%;
+    --chrome-hairline: 214 20% 90% / 0.08;
+    --chrome-tray-shadow-top: none;
+    --chrome-tray-shadow-bottom: none;
+    --well: 216 18% 13%;
+    --well-alpha: 0.92;
+    --control-inert: 214 11% 62%;
+    --control-live: 214 22% 94%;
 
     /* 3. Elevation. A cast measures ~1 point on this desk (ADR 0032), so the
-       lift is carried by the rim — measured 19 points — with the cast spread
-       wide and soft underneath rather than dropped tight. Do NOT read the cast
-       value below as doing the work; it is the shared rule's slot, filled. */
+       lift is carried by stepped luminance and a subtle neutral rim — never a
+       warm/brown border on chrome. */
     --surface-cast:
       0 2px 6px hsl(211 45% 2% / 0.5),
       0 26px 64px -18px hsl(211 45% 2% / 0.72),
       0 64px 128px -44px hsl(211 45% 2% / 0.6);
-    --surface-rim: 39 44% 58%;
-    --surface-rim-alpha: 0.32;
+    --surface-rim: 0 0% 100%;
+    --surface-rim-alpha: 0.06;
     --panel-cast: 0 12px 32px -8px hsl(211 39% 2% / 0.36);
     --card-cast: 0 1px 2px hsl(211 39% 2% / 0.22);
 
@@ -772,10 +682,10 @@ body,
       --fq-stack-shadow: rgba(70, 52, 24, 0.14);
     }
     :root.theme-dark .fq-spread .fq-safha-card::after {
-      --fq-stack-casing: rgba(0, 0, 0, 0.85);
-      --fq-stack-groove: rgba(0, 0, 0, 0.65);
-      --fq-stack-highlight: rgba(255, 255, 255, 0.12);
-      --fq-stack-shadow: rgba(0, 0, 0, 0.45);
+      --fq-stack-casing: rgba(8, 11, 16, 0.85);
+      --fq-stack-groove: rgba(6, 9, 13, 0.72);
+      --fq-stack-highlight: rgba(188, 206, 228, 0.08);
+      --fq-stack-shadow: rgba(4, 6, 10, 0.36);
     }
     .fq-spread .fq-compensate-r > .fq-safha-card::after {
       right: 0;
@@ -1117,9 +1027,9 @@ body,
        per-breakpoint override rather than folded away, in case the two bands
        need to diverge again later. Rule shared, values per theme — same pattern
        as the tablet ramp below. */
-    :root.theme-light { --viewer-background: #e3e8ef; }
-    :root.theme-gold { --viewer-background: #e8ddc0; }
-    :root.theme-dark { --viewer-background: #0D1217; }
+    :root.theme-light { --viewer-background: #dce1e8; }
+    :root.theme-gold { --viewer-background: #dfd2ba; }
+    :root.theme-dark { --viewer-background: #090b0e; }
     .fq-reader-outer {
       background-color: var(--viewer-background) !important;
       /* Contains the two atmosphere layers below and keeps their z-index
@@ -1190,23 +1100,61 @@ body,
         var(--mushaf-page-cast) !important;
     }
 
-    /* Outer corners round, spine-side corners stay square — facing pages meet flat
-       at the binding, so rounding all four reads wrong at the seam. */
-    .fq-spread .fq-compensate-r .fq-safha-card {
+    /* In double-page view, drop the spine-facing inset rim on each facing card
+       so no vertical line cuts through the curved center spine crease. */
+    :root[data-safha-view="double"] .fq-spread .fq-compensate-r > .fq-safha-card {
+      box-shadow:
+        inset 0 1px 0 var(--mushaf-rim-top),
+        inset -1px 0 0 var(--mushaf-rim-side),
+        inset 0 -1px 0 var(--mushaf-rim-foot),
+        var(--mushaf-page-cast) !important;
+    }
+    :root[data-safha-view="double"] .fq-spread .fq-compensate-l > .fq-safha-card {
+      box-shadow:
+        inset 0 1px 0 var(--mushaf-rim-top),
+        inset 1px 0 0 var(--mushaf-rim-side),
+        inset 0 -1px 0 var(--mushaf-rim-foot),
+        var(--mushaf-page-cast) !important;
+    }
+
+    /* Outer corners round, spine-side corners stay square — facing pages and
+       their stacked leaves share the same subtle outer corner curve. */
+    .fq-spread .fq-compensate-r .fq-safha-card,
+    .fq-spread .fq-compensate-r .fq-stack-layer {
       border-radius: 0 5px 5px 0;
     }
-    .fq-spread .fq-compensate-l .fq-safha-card {
+    .fq-spread .fq-compensate-l .fq-safha-card,
+    .fq-spread .fq-compensate-l .fq-stack-layer {
       border-radius: 5px 0 0 5px;
     }
 
-    /* Sheet stack: 4 sheets at desktop (2 elsewhere — the 2-layer decision still
-       stands below this breakpoint). The deep pair is hidden by a `hidden` utility
-       in the TSX and revealed only here, so tablet and mobile are untouched. Faces
-       stay at or below the paper; the stack is defined by its edge. */
+    /* Sheet stack: 3 stepped solid paper leaves with receding edge borders
+       so the edge reads as physical book pages in every theme. */
     .fq-spread .fq-stack-layer {
       border-color: var(--mushaf-sheet-edge) !important;
       background-color: var(--mushaf-sheet-face) !important;
       box-shadow: none !important;
+    }
+    .fq-spread .fq-stack-leaf-1 {
+      background-color: var(--mushaf-sheet-1) !important;
+      border-color: var(--mushaf-sheet-edge-1) !important;
+    }
+    .fq-spread .fq-stack-leaf-2 {
+      background-color: var(--mushaf-sheet-2) !important;
+      border-color: var(--mushaf-sheet-edge-2) !important;
+    }
+    .fq-spread .fq-stack-leaf-3 {
+      background-color: var(--mushaf-sheet-3) !important;
+      border-color: var(--mushaf-sheet-edge-3) !important;
+    }
+    /* Crisp hairline separation between the active page card and leaf 1. */
+    .fq-spread .fq-compensate-r > .fq-safha-card {
+      border-right: 1px solid var(--mushaf-sheet-edge-1);
+      border-bottom: 1px solid var(--mushaf-sheet-edge-1);
+    }
+    .fq-spread .fq-compensate-l > .fq-safha-card {
+      border-left: 1px solid var(--mushaf-sheet-edge-1);
+      border-bottom: 1px solid var(--mushaf-sheet-edge-1);
     }
     .fq-spread .fq-stack-deep {
       display: block;
@@ -1224,7 +1172,7 @@ body,
       top: 0;
       bottom: 0;
       left: 50%;
-      width: 40px;
+      width: 36px;
       transform: translateX(-50%);
       pointer-events: none;
       z-index: 5;
@@ -1252,22 +1200,40 @@ body,
       height: 52px;
       margin-inline: 24px;
       border-radius: 9999px;
-      /* Face, rim and shadow come from the --reader-chrome-* triple rather than a
-         theme-scoped override pair. Light and gold resolve them to the ordinary
-         card/border/shadow they always had; dark resolves the shadow to `none` and
-         carries the lift with a raised face and warm rim, because a shadow there
-         measures ~1 point on (7,15,23) (ADR 0032). */
       border: 1px solid var(--reader-chrome-rim);
       background-color: var(--reader-chrome-face);
       box-shadow: var(--reader-chrome-shadow);
+      transition:
+        color 150ms ease,
+        border-color 150ms ease,
+        background-color 150ms ease,
+        transform 150ms cubic-bezier(0.23, 1, 0.32, 1);
     }
-    .fq-nav-arrow:hover {
-      border-color: var(--reader-chrome-rim-hover);
+    @media (hover: hover) and (pointer: fine) {
+      .fq-nav-arrow:hover {
+        border-color: var(--reader-chrome-rim-hover);
+      }
+    }
+    .fq-nav-arrow:active {
+      transform: scale(0.95);
+    }
+    @media (prefers-reduced-motion: reduce) {
+      .fq-nav-arrow {
+        transition: none;
+      }
+      .fq-nav-arrow:active {
+        transform: none;
+      }
     }
     .fq-nav-arrow svg {
       width: 18px;
       height: 18px;
     }
+  }
+
+  /* Desktop-only rail audio wave is hidden on mobile & tablet (<1367px). */
+  .fq-rail-audio-wave {
+    display: none;
   }
 
   /* Reading group: vertical rail beside the spread at all desktop heights (>=1367px).
@@ -1316,32 +1282,13 @@ body,
       padding: 0 !important;
       border-width: 0 !important;
       border-radius: 0;
-      backdrop-filter: blur(14px);
     }
-    /* The surface fades out at both ends so the column has no hard corners
-       against the desk, and the divider is a hairline that never reaches one.
-       A full-height column is a ZONE, not a bar: it wants neither the flat
-       opaque face nor the top rim catch-light that `.fq-chrome-bar` gives a
-       horizontal strip — a rim drawn across the top of a column reads as a
-       stray line.
-
-       Doubled selector, deliberately. `.fq-chrome-bar` is declared ~600 lines
-       LATER in this file at the same (0,1,0) specificity, so it won the tie on
-       source order: measured, the rail still had `background-color:
-       rgb(14,20,27)` sitting opaque behind this gradient (so the ends faded to
-       chrome, not to the desk) and still carried the rim plus `--panel-cast`,
-       while both `background` and `box-shadow: none` sat in the file looking
-       applied. Raising specificity here beats it outright; moving the block
-       would reorder everything else in the band. */
+    /* Solid opaque Material tonal rail column (ADR 0083): no backdrop-blur
+       glass, no horizontal tray shadow. Doubled selector beats `.fq-chrome-bar`
+       declared later in this file at (0,1,0) specificity without reordering
+       the surrounding desktop band rules. */
     .fq-chrome-bar.fq-recitation-bar-rail {
-      background:
-        linear-gradient(
-          to bottom,
-          hsl(var(--chrome) / 0) 0%,
-          hsl(var(--chrome) / 0.92) 12%,
-          hsl(var(--chrome) / 0.92) 88%,
-          hsl(var(--chrome) / 0) 100%
-        );
+      background: hsl(var(--chrome));
       box-shadow: none;
     }
     .fq-recitation-bar-rail::before {
@@ -1355,8 +1302,8 @@ body,
       background: linear-gradient(
         to bottom,
         transparent,
-        hsl(var(--border)) 10%,
-        hsl(var(--border)) 90%,
+        hsl(var(--chrome-hairline)) 10%,
+        hsl(var(--chrome-hairline)) 90%,
         transparent
       );
     }
@@ -1364,20 +1311,30 @@ body,
     .fq-recitation-bar-rail::after {
       display: none;
     }
-    /* CSS Grid (`1fr auto 1fr`) keeps the transport cluster centred while
-       preventing collisions with lead/utils on short windows. Explicit grid-row
-       is load-bearing because `.fq-rail-utils` precedes `.fq-rail-transport` in
-       the DOM. */
+    /* Calm vertical audio wave running along the rail's inner left hairline
+       while recitation is active on desktop (>=1367px). */
+    .fq-recitation-bar-rail .fq-rail-audio-wave {
+      display: block;
+      position: absolute;
+      inset-block: 0;
+      left: -46px;
+      width: 48px;
+      pointer-events: none;
+      z-index: 6;
+    }
+    /* Centered cohesive vertical stack (ADR 0083): keeps Reciter, Transport,
+       and Utilities grouped together at eye level instead of scattered to
+       opposite ends of the viewport. Explicit flex `order` keeps the visual
+       sequence stable even though `.fq-rail-utils` precedes `.fq-rail-transport`
+       in the DOM; `safe center` prevents clipping on short laptop windows. */
     .fq-recitation-bar-rail > div {
-      display: grid !important;
-      grid-template-columns: minmax(0, 1fr);
-      grid-template-rows: 1fr auto 1fr;
-      justify-content: center !important;
-      justify-items: center !important;
-      align-items: stretch !important;
-      gap: 0 !important;
+      display: flex !important;
+      flex-direction: column !important;
+      align-items: center !important;
+      justify-content: safe center !important;
+      gap: 0.625rem !important;
       max-width: none !important;
-      padding: clamp(12px, 3dvh, 28px) 0 !important;
+      padding: 1rem 0 !important;
       height: 100%;
       overflow-y: auto;
     }
@@ -1386,25 +1343,27 @@ body,
     }
     .fq-recitation-bar-rail .fq-rail-zone {
       position: static;
-      display: flex;
+      display: flex !important;
+      flex: 0 0 auto !important;
       flex-direction: column;
       align-items: center;
-      gap: 0.25rem;
+      gap: 0.5rem;
     }
     .fq-recitation-bar-rail .fq-rail-lead {
-      grid-row: 1;
-      align-self: start;
+      order: 1 !important;
+      padding-bottom: 0.5rem;
+      border-bottom: 1px solid hsl(var(--chrome-hairline));
     }
     .fq-recitation-bar-rail .fq-rail-transport {
-      grid-row: 2;
-      align-self: center;
+      order: 2 !important;
       padding-block: 0 !important;
     }
     .fq-recitation-bar-rail .fq-rail-utils {
-      grid-row: 3;
-      align-self: end;
+      order: 3 !important;
       justify-content: center !important;
       padding-inline-start: 0 !important;
+      padding-top: 0.5rem;
+      border-top: 1px solid hsl(var(--chrome-hairline));
     }
     /* Icons only: the verse key, the inline reciter name and the offline notice
        are all text, and none of them survives a 56px column. Every one is still
@@ -1412,8 +1371,17 @@ body,
     .fq-recitation-bar-rail .fq-recitation-info {
       display: none;
     }
+    .fq-recitation-bar-rail .fq-tray-grip {
+      display: none;
+    }
     .fq-recitation-bar-rail .fq-recitation-rail-reciter {
       display: flex;
+    }
+    .fq-recitation-bar-rail .fq-recitation-stop-bar {
+      display: none !important;
+    }
+    .fq-recitation-bar-rail .fq-recitation-stop-rail {
+      display: flex !important;
     }
   }
 
@@ -1478,7 +1446,7 @@ body,
 
   /* Sidebar drawer & backdrop overlay top offset, CSS-gated (ADR 0043, #841):
      - Mobile (<768px): full-height from top: 0 (matching SettingsSidebar) so
-       there is no top gap below the h-11 (44px) mobile navbar and no extra
+       there is no top gap below the h-12 (48px) mobile navbar and no extra
        chrome stacked above the drawer's own header.
      - Tablet/Desktop (>=768px): starts flush below the h-14 (3.5rem) navbar
        so the start-aligned surah trigger stays visible directly above it.
@@ -1711,14 +1679,14 @@ body,
       gap: 0 !important;
     }
 
-    /* Stack protrusion clearance: 14px outer margin matches the 6-layer stack peek
-       (translate-x up to 14px) exactly, so the stack meets the viewport edge without
+    /* Stack protrusion clearance: 9px outer margin matches the 3-leaf stack peek
+       (translate-x up to 9px) exactly, so the stack meets the viewport edge without
        being clipped at rest, leaving zero desk gap beyond the book. */
     .fq-compensate-r {
-      margin-right: 14px !important;
+      margin-right: 9px !important;
     }
     .fq-compensate-l {
-      margin-left: 14px !important;
+      margin-left: 9px !important;
     }
 
     /* Nav arrows are hidden on tablet — swipe handles navigation. */
@@ -1753,21 +1721,25 @@ body,
       background-color: var(--mushaf-paper) !important;
     }
 
-    /* Paper-stack: 2 thin, soft, low-contrast page edges peeking toward each
-       page's OUTER (spine-away) edge (stackPeekSide). Reads as a real printed
-       block resting open — restrained, no thick exposed block.
-
-       One rule for every theme. The stack is defined by its EDGE, never a shadow:
-       --mushaf-sheet-edge resolves to a warm catch-light on dark's near-black
-       paper and to a fine dark line on light/gold's near-white paper, which is the
-       same idea expressed in each theme's own values. Layer COUNT is unchanged:
-       tablet renders 2 sheets, the deep pair stays desktop-only. The `!important`
-       terms beat the min-width:768 rule's own. */
+    /* Paper-stack (ADR 0083): slim 3-leaf tonal stack (`fq-stack-leaf-1/2/3`,
+       hidden below lg <1024px) peeking toward each page's OUTER (spine-away)
+       edge (`stackPeekSide`). Defined by per-leaf tonal steps and crisp edge
+       lines rather than drop shadows. The `!important` terms beat the
+       min-width:768 rule's own. */
     .fq-spread .fq-stack-layer {
       background-color: var(--mushaf-sheet-face) !important;
       background-image: none !important;
       border-color: var(--mushaf-sheet-edge) !important;
       box-shadow: none;
+    }
+    .fq-spread .fq-stack-leaf-1 {
+      background-color: var(--mushaf-sheet-1) !important;
+    }
+    .fq-spread .fq-stack-leaf-2 {
+      background-color: var(--mushaf-sheet-2) !important;
+    }
+    .fq-spread .fq-stack-leaf-3 {
+      background-color: var(--mushaf-sheet-3) !important;
     }
 
     /* Tablet page face — the same treatment desktop uses, one rule, per-theme
@@ -2318,46 +2290,33 @@ body,
   }
 
   /* ========================================================================
-     Shared chrome rules (subtask 3.2). The navigation strip, the recitation
-     bar and its rail form. One treatment, three themes, values only.
+     Shared chrome rules (ADR 0083 — Material 3 calm tonal chrome).
+     Opaque surface in every theme, seamless with OS status bar & bottom safe
+     area, zero brown rims or heavy closing hairlines. On <1367px, top nav and
+     bottom transport adopt gentle curved tray geometry.
      ======================================================================== */
-
-  /* An app chrome bar is an OPAQUE surface, never glass. Over a (7,15,23)
-     desk `bg-background/75 backdrop-blur-md` reads as a hole with the mushaf
-     showing through, which is why dark needed a `color: white !important`
-     override on every nav descendant just to stay legible. An opaque face
-     puts chrome back on the brightness ladder (creases < desk <= chrome <
-     page face) and lets the semantic text tokens work unassisted.
-     Lift is the §4 rule applied literally: a rim catch-light along the top
-     edge plus a cast. On light and gold the cast does the work; on dark it
-     measures ~1 point and the warm rim carries it. Same rule, different
-     token values — never a theme-scoped copy. */
   .fq-chrome-bar {
     position: relative;
     background-color: hsl(var(--chrome));
-    box-shadow:
-      inset 0 1px 0 hsl(var(--surface-rim) / var(--surface-rim-alpha));
+    border-bottom: 1px solid hsl(var(--chrome-hairline));
   }
-  /* Closing hairline that fades at both ends, so a full-bleed bar has no hard
-     corners against the desk. */
-  .fq-chrome-bar::after {
-    content: "";
-    position: absolute;
-    inset: auto 0 0;
-    height: 1px;
-    pointer-events: none;
-    background: linear-gradient(
-      to right,
-      transparent,
-      hsl(var(--border)) 8%,
-      hsl(var(--border)) 92%,
-      transparent
-    );
+  .fq-chrome-bar-bottom {
+    border-bottom: 0;
+    border-top: 1px solid hsl(var(--chrome-hairline));
   }
-  /* The recitation bar sits at the bottom, so its closing hairline belongs on
-     the edge that faces the page. */
-  .fq-chrome-bar-bottom::after {
-    inset: 0 0 auto;
+  @media (max-width: 1366px) {
+    .fq-chrome-bar {
+      border-bottom-left-radius: 20px;
+      border-bottom-right-radius: 20px;
+      box-shadow: var(--chrome-tray-shadow-top);
+    }
+    .fq-chrome-bar-bottom {
+      border-bottom-left-radius: 0;
+      border-bottom-right-radius: 0;
+      border-top-left-radius: 24px;
+      border-top-right-radius: 24px;
+      box-shadow: var(--chrome-tray-shadow-bottom);
+    }
   }
 
   /* ADR 0050 — the "return to recitation" strip, a second row of the nav shown
@@ -2385,7 +2344,7 @@ body,
 
   /* The recitation transport's rail identity zone: `display: contents` in
      bar form so the hidden rail trigger wrapper adds no box; the desk
-     band turns the zones into grid-positioned zones of the rail. */
+     band turns the zones into flex-ordered centered stack zones of the rail. */
   .fq-rail-lead {
     display: contents;
   }
@@ -2406,8 +2365,9 @@ body,
     color: hsl(var(--medallion-ink));
   }
 
-  /* Inert vs live chrome controls. The whole point of the pair: a bar full of
-     identically-weighted icons tells you nothing about which of them act. */
+  /* Integrated borderless chrome controls (ADR 0083). Hover is gated behind
+     fine pointer so touch taps never leave a stuck highlight; tactile press
+     compression applies everywhere unless prefers-reduced-motion is set. */
   .fq-chrome-btn,
   .fq-chrome-btn-live {
     display: flex;
@@ -2416,8 +2376,9 @@ body,
     flex: none;
     border-radius: 9999px;
     transition:
-      color 160ms ease,
-      background-color 160ms ease;
+      color 150ms ease,
+      background-color 150ms ease,
+      transform 140ms cubic-bezier(0.23, 1, 0.32, 1);
   }
   .fq-chrome-btn {
     color: hsl(var(--control-inert));
@@ -2425,28 +2386,99 @@ body,
   .fq-chrome-btn-live {
     color: hsl(var(--control-live));
   }
-  /* Hover is a recess, so it follows the well's direction rather than a fixed
-     "darker" or "lighter" — see §4. Hover refines; it never reveals. */
-  .fq-chrome-btn:hover,
-  .fq-chrome-btn-live:hover {
-    background: hsl(var(--well) / var(--well-alpha));
+  .fq-chrome-btn:active,
+  .fq-chrome-btn-live:active {
+    transform: scale(0.94);
+    background: hsl(var(--chrome-tonal));
   }
-  .fq-chrome-btn:hover {
-    color: hsl(var(--control-live));
+  @media (hover: hover) and (pointer: fine) {
+    .fq-chrome-btn:hover,
+    .fq-chrome-btn-live:hover {
+      background: hsl(var(--chrome-tonal));
+    }
+    .fq-chrome-btn:hover {
+      color: hsl(var(--control-live));
+    }
+    .fq-chrome-btn-live:hover {
+      color: hsl(var(--foreground));
+    }
   }
-  .fq-chrome-btn-live:hover {
-    color: hsl(var(--foreground));
+  @media (prefers-reduced-motion: reduce) {
+    .fq-chrome-btn,
+    .fq-chrome-btn-live {
+      transition: none;
+    }
+    .fq-chrome-btn:active,
+    .fq-chrome-btn-live:active {
+      transform: none;
+    }
   }
 
-  /* Chrome sheds information as the viewport narrows, and the well's grouping
-     is information. Below the compact boundary its members have already
-     relocated into the account menu, leaving one control — and a lone icon in
-     a pill outline is noise. The control survives; the grouping does not. */
-  @media (max-width: 767px) {
-    .fq-chrome-well {
-      border-color: transparent;
-      background: none;
+  /* Tonal active pill highlight for integrated icons (Play, Show text, Repeat, Speed). */
+  .fq-chrome-tonal-active {
+    background: hsl(var(--chrome-primary-container));
+    color: hsl(var(--chrome-on-primary-container));
+  }
+  .fq-chrome-btn.fq-chrome-tonal-active:active,
+  .fq-chrome-btn-live.fq-chrome-tonal-active:active {
+    background: hsl(var(--chrome-primary-container) / 0.85);
+    color: hsl(var(--chrome-on-primary-container));
+  }
+  @media (hover: hover) and (pointer: fine) {
+    .fq-chrome-tonal-active:hover {
+      background: hsl(var(--chrome-primary-container) / 0.85);
+      color: hsl(var(--chrome-on-primary-container));
     }
+  }
+
+  /* Reader navbar responsive composition (ADR 0043 + ADR 0083):
+     - <1367px: symmetric mobile/tablet layout with Surah+Juz centered between
+       Logo+Search (start) and Settings+User (end), two-line compact stack.
+     - >=1367px: desktop flow bar with Surah start-aligned directly above the
+       Sidebar and Search grouped in the trailing utilities cluster. */
+  .fq-nav-search-reader {
+    order: 2;
+  }
+  .fq-nav-center-spacer {
+    display: block;
+  }
+  .fq-surah-trigger-stack {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 2px;
+  }
+  .fq-surah-trigger-sep {
+    display: none;
+  }
+  @media (min-width: 1367px) {
+    .fq-nav-search-reader {
+      order: 6;
+    }
+    .fq-nav-center-spacer {
+      display: none;
+    }
+    .fq-surah-trigger-stack {
+      flex-direction: row;
+      gap: 0.5rem;
+    }
+    .fq-surah-trigger-sep {
+      display: block;
+    }
+    .fq-surah-chevron-compact {
+      display: none;
+    }
+    .fq-surah-chevron-desktop {
+      display: block !important;
+    }
+  }
+
+  /* Borderless navbar cluster — grouping dropped for integrated icons (ADR 0083). */
+  .fq-chrome-well {
+    border-color: transparent;
+    background: none;
+    padding: 0;
   }
 
   /* ========================================================================
@@ -2553,26 +2585,36 @@ body,
     background: hsl(var(--card));
   }
 
-  /* Recitation play button — compact 28px mobile / 32px tablet+rail (#649) */
+  /* Recitation play button — calm Material tonal container (ADR 0083).
+     36px circular footprint matching harmonized bottom bar and desktop rail proportions. */
   .fq-recitation-play {
     position: relative;
-    width: 28px;
-    height: 28px;
+    width: 36px;
+    height: 36px;
     border-radius: 9999px;
-    border: 1px solid hsl(var(--primary) / 0.85);
-    background: hsl(var(--accent) / 0.35);
-    color: hsl(var(--primary));
-    transition: color 160ms ease, background-color 160ms ease, border-color 160ms ease, box-shadow 160ms ease;
+    border: none;
+    background: hsl(var(--chrome-primary-container));
+    color: hsl(var(--chrome-on-primary-container));
+    transition:
+      color 150ms ease,
+      background-color 150ms ease,
+      transform 140ms cubic-bezier(0.23, 1, 0.32, 1);
   }
-  @media (min-width: 768px) {
-    .fq-recitation-play {
-      width: 32px;
-      height: 32px;
+  .fq-recitation-play:active {
+    transform: scale(0.94);
+  }
+  @media (hover: hover) and (pointer: fine) {
+    .fq-recitation-play:hover {
+      background: hsl(var(--chrome-primary-container) / 0.85);
     }
   }
-  .fq-recitation-play:hover {
-    background: hsl(var(--accent) / 0.65);
-    border-color: hsl(var(--primary));
+  @media (prefers-reduced-motion: reduce) {
+    .fq-recitation-play {
+      transition: none;
+    }
+    .fq-recitation-play:active {
+      transform: none;
+    }
   }
   .fq-recitation-play-ring {
     position: absolute;
@@ -2581,52 +2623,55 @@ body,
     pointer-events: none;
     transition: opacity 160ms ease;
   }
-  .fq-recitation-play[data-state="playing"] {
-    box-shadow: 0 0 0 1px hsl(var(--primary) / 0.28), 0 0 22px -4px hsl(var(--primary) / 0.45);
-  }
   .fq-recitation-play[data-state="playing"] .fq-recitation-play-ring {
     background: conic-gradient(
       from -90deg,
-      hsl(var(--primary)) 0deg,
-      hsl(var(--primary)) 132deg,
-      hsl(var(--border)) 132deg,
-      hsl(var(--border)) 360deg
+      hsl(var(--chrome-on-primary-container) / 0.45) 0deg,
+      hsl(var(--chrome-on-primary-container) / 0.45) 132deg,
+      hsl(var(--chrome-hairline)) 132deg,
+      hsl(var(--chrome-hairline)) 360deg
     );
     mask: radial-gradient(farthest-side, transparent calc(100% - 2px), #000 calc(100% - 2px));
     -webkit-mask: radial-gradient(farthest-side, transparent calc(100% - 2px), #000 calc(100% - 2px));
   }
   .fq-recitation-play[data-state="error"] {
-    border-color: hsl(var(--destructive) / 0.8);
-    background: hsl(var(--destructive) / 0.2);
+    background: hsl(var(--destructive) / 0.16);
     color: hsl(var(--destructive));
   }
   .fq-recitation-play[data-state="loading"] .fq-recitation-play-ring {
     background: conic-gradient(
       from -90deg,
-      hsl(var(--primary)) 0deg,
-      hsl(var(--primary) / 0) 120deg,
-      hsl(var(--primary) / 0) 360deg
+      hsl(var(--chrome-on-primary-container)) 0deg,
+      hsl(var(--chrome-on-primary-container) / 0) 120deg,
+      hsl(var(--chrome-on-primary-container) / 0) 360deg
     );
     mask: radial-gradient(farthest-side, transparent calc(100% - 2px), #000 calc(100% - 2px));
     -webkit-mask: radial-gradient(farthest-side, transparent calc(100% - 2px), #000 calc(100% - 2px));
     animation: fq-spin 1.1s linear infinite;
   }
 
-  /* Recitation lead (reciter dropdown button) — matching play button treatment */
+  /* Recitation lead (reciter dropdown button in desktop rail) — calm borderless tonal circle */
   .fq-recitation-lead-btn {
-    width: 36px;
-    height: 36px;
+    width: 34px;
+    height: 34px;
     overflow: hidden;
     padding: 0;
     border-radius: 9999px;
-    border: 1px solid hsl(var(--primary) / 0.85);
-    background: hsl(var(--accent) / 0.35);
-    color: hsl(var(--primary));
-    transition: color 160ms ease, background-color 160ms ease, border-color 160ms ease;
+    border: none;
+    background: hsl(var(--chrome-tonal));
+    color: hsl(var(--control-live));
+    transition:
+      color 150ms ease,
+      background-color 150ms ease,
+      transform 140ms cubic-bezier(0.23, 1, 0.32, 1);
   }
-  .fq-recitation-lead-btn:hover {
-    background: hsl(var(--accent) / 0.65);
-    border-color: hsl(var(--primary));
+  .fq-recitation-lead-btn:active {
+    transform: scale(0.94);
+  }
+  @media (hover: hover) and (pointer: fine) {
+    .fq-recitation-lead-btn:hover {
+      background: hsl(var(--chrome-tonal) / 0.8);
+    }
   }
   .fq-mem-download-progress {
     position: absolute;
@@ -2674,12 +2719,12 @@ body,
   }
   @media (min-width: 1367px) {
     .fq-recitation-bar-rail .fq-recitation-play {
-      width: 32px !important;
-      height: 32px !important;
+      width: 36px !important;
+      height: 36px !important;
     }
     .fq-recitation-bar-rail .fq-recitation-play svg {
-      width: 14px !important;
-      height: 14px !important;
+      width: 16px !important;
+      height: 16px !important;
     }
     .fq-recitation-bar-rail .fq-recitation-play-ring {
       inset: -3px;
@@ -2688,16 +2733,16 @@ body,
       display: none;
     }
     .fq-recitation-bar-rail .fq-memorization-trigger {
-      width: 28px !important;
-      height: 28px !important;
-      min-width: 28px !important;
+      width: 36px !important;
+      height: 36px !important;
+      min-width: 36px !important;
       padding: 0 !important;
       justify-content: center !important;
       gap: 0 !important;
     }
     .fq-recitation-bar-rail .fq-memorization-trigger svg {
-      width: 14px !important;
-      height: 14px !important;
+      width: 17px !important;
+      height: 17px !important;
     }
     .fq-recitation-bar-rail .fq-mem-download-progress {
       left: 0;
@@ -2714,21 +2759,25 @@ body,
     }
     .fq-recitation-bar-rail .fq-chrome-btn,
     .fq-recitation-bar-rail .fq-chrome-btn-live {
-      width: 28px !important;
-      height: 28px !important;
-      min-width: 28px !important;
+      width: 36px !important;
+      height: 36px !important;
+      min-width: 36px !important;
     }
     .fq-recitation-bar-rail .fq-chrome-btn svg,
     .fq-recitation-bar-rail .fq-chrome-btn-live svg {
-      width: 14px !important;
-      height: 14px !important;
+      width: 17px !important;
+      height: 17px !important;
     }
     .fq-recitation-bar-rail .fq-recitation-speed-btn {
       font-size: 11px !important;
     }
     .fq-recitation-bar-rail .fq-recitation-lead-btn {
-      width: 34px !important;
-      height: 34px !important;
+      width: 36px !important;
+      height: 36px !important;
+      background: transparent !important;
+    }
+    .fq-recitation-bar-rail .fq-recitation-lead-btn:hover {
+      background: hsl(var(--chrome-tonal)) !important;
     }
     .fq-recitation-bar-rail .fq-recitation-lead-btn svg {
       width: 16px !important;

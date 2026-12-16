@@ -1,8 +1,17 @@
 import { describe, expect, it, beforeEach, afterEach, vi } from "vitest";
-import { isNativePlatform, isStandaloneDisplayMode, isAndroid, setStatusBarVisible, syncShellTheme } from "./platform";
+import {
+  isNativePlatform,
+  isStandaloneDisplayMode,
+  isAndroid,
+  setStatusBarVisible,
+  syncShellTheme,
+  syncMetaThemeColor,
+  SYSTEM_BAR_COLORS,
+} from "./platform";
 
 let originalWindowDescriptor: PropertyDescriptor | undefined;
 let originalNavigatorDescriptor: PropertyDescriptor | undefined;
+let originalDocumentDescriptor: PropertyDescriptor | undefined;
 
 const stubBrowser = (opts: {
   standaloneMedia?: boolean;
@@ -45,6 +54,7 @@ const stubBrowser = (opts: {
 beforeEach(() => {
   originalWindowDescriptor = Object.getOwnPropertyDescriptor(globalThis, "window");
   originalNavigatorDescriptor = Object.getOwnPropertyDescriptor(globalThis, "navigator");
+  originalDocumentDescriptor = Object.getOwnPropertyDescriptor(globalThis, "document");
 });
 
 afterEach(() => {
@@ -60,6 +70,13 @@ afterEach(() => {
   } else {
     delete (globalThis as Record<string, unknown>).navigator;
   }
+  if (originalDocumentDescriptor) {
+    Object.defineProperty(globalThis, "document", originalDocumentDescriptor);
+  } else {
+    delete (globalThis as Record<string, unknown>).document;
+  }
+  // Reset module-level activeSystemBarSurface between tests so assertions are order-independent.
+  syncShellTheme("light", "chrome");
 });
 
 describe("isNativePlatform", () => {
@@ -111,69 +128,128 @@ describe("isAndroid", () => {
 
 describe("setStatusBarVisible", () => {
   const stubTheme = (name: string) => {
+    const meta = { setAttribute: vi.fn() };
     Object.defineProperty(globalThis, "document", {
       value: {
         documentElement: { classList: { contains: (c: string) => c === `theme-${name}` } },
+        querySelector: vi.fn(() => meta),
       },
       writable: true,
       configurable: true,
     });
+    return meta;
   };
 
-  it("calls the native hide method when the overlay hides the chrome", () => {
+  it("calls the native hide method with paper surface and syncs meta theme-color when overlay hides", () => {
     const toNative = vi.fn();
     stubBrowser({ capacitorNative: true, toNative });
-    stubTheme("dark");
+    const meta = stubTheme("dark");
     setStatusBarVisible(false);
-    expect(toNative).toHaveBeenCalledWith("StatusBarToggle", "hide", { theme: "dark" }, null);
+    expect(toNative).toHaveBeenCalledWith(
+      "StatusBarToggle",
+      "hide",
+      { theme: "dark", surface: "paper" },
+      null,
+    );
+    expect(meta.setAttribute).toHaveBeenCalledWith("content", SYSTEM_BAR_COLORS.dark.paper);
   });
 
-  it("calls the native show method when the overlay reveals the chrome", () => {
+  it("calls the native show method with chrome surface and syncs meta theme-color when overlay reveals", () => {
     const toNative = vi.fn();
     stubBrowser({ capacitorNative: true, toNative });
-    stubTheme("gold");
+    const meta = stubTheme("gold");
     setStatusBarVisible(true);
-    expect(toNative).toHaveBeenCalledWith("StatusBarToggle", "show", { theme: "gold" }, null);
+    expect(toNative).toHaveBeenCalledWith(
+      "StatusBarToggle",
+      "show",
+      { theme: "gold", surface: "chrome" },
+      null,
+    );
+    expect(meta.setAttribute).toHaveBeenCalledWith("content", SYSTEM_BAR_COLORS.gold.chrome);
   });
 
-  it("is a silent no-op in a plain browser tab", () => {
+  it("is a silent no-op in a plain browser tab for native calls while still syncing meta theme-color", () => {
     stubBrowser({});
+    const meta = stubTheme("light");
     expect(() => setStatusBarVisible(false)).not.toThrow();
+    expect(meta.setAttribute).toHaveBeenCalledWith("content", SYSTEM_BAR_COLORS.light.paper);
+    setStatusBarVisible(true);
+    expect(meta.setAttribute).toHaveBeenCalledWith("content", SYSTEM_BAR_COLORS.light.chrome);
   });
 
   it("is a silent no-op when the bridge has no callable surface", () => {
     stubBrowser({ capacitorNative: true });
+    stubTheme("dark");
     expect(() => setStatusBarVisible(false)).not.toThrow();
+    setStatusBarVisible(true);
   });
 });
 
 describe("syncShellTheme", () => {
-  it("sends the current document theme to the native shell", () => {
+  it("sends the current document theme and active surface to the native shell", () => {
     const toNative = vi.fn();
     stubBrowser({ capacitorNative: true, toNative });
+    const meta = { setAttribute: vi.fn() };
     Object.defineProperty(globalThis, "document", {
       value: {
         documentElement: { classList: { contains: (c: string) => c === "theme-light" } },
+        querySelector: vi.fn(() => meta),
       },
       writable: true,
       configurable: true,
     });
-    syncShellTheme();
-    expect(toNative).toHaveBeenCalledWith("StatusBarToggle", "applyTheme", { theme: "light" }, null);
+    syncShellTheme(undefined, "chrome");
+    expect(toNative).toHaveBeenCalledWith(
+      "StatusBarToggle",
+      "applyTheme",
+      { theme: "light", surface: "chrome" },
+      null,
+    );
+    expect(meta.setAttribute).toHaveBeenCalledWith("content", SYSTEM_BAR_COLORS.light.chrome);
   });
 
-  it("sends an explicit theme when provided, bypassing document classes", () => {
+  it("sends an explicit theme when provided and preserves paper surface if overlay is hidden", () => {
     const toNative = vi.fn();
     stubBrowser({ capacitorNative: true, toNative });
+    const meta = { setAttribute: vi.fn() };
     Object.defineProperty(globalThis, "document", {
       value: {
         documentElement: { classList: { contains: (c: string) => c === "theme-light" } },
+        querySelector: vi.fn(() => meta),
       },
       writable: true,
       configurable: true,
     });
+    setStatusBarVisible(false);
+    toNative.mockClear();
     syncShellTheme("gold");
-    expect(toNative).toHaveBeenCalledWith("StatusBarToggle", "applyTheme", { theme: "gold" }, null);
+    expect(toNative).toHaveBeenCalledWith(
+      "StatusBarToggle",
+      "applyTheme",
+      { theme: "gold", surface: "paper" },
+      null,
+    );
+    expect(meta.setAttribute).toHaveBeenCalledWith("content", SYSTEM_BAR_COLORS.gold.paper);
+    // Restore default chrome surface for subsequent tests
+    setStatusBarVisible(true);
+  });
+
+  it("syncMetaThemeColor updates meta theme-color directly across themes", () => {
+    const meta = { setAttribute: vi.fn() };
+    Object.defineProperty(globalThis, "document", {
+      value: {
+        documentElement: { classList: { contains: () => false } },
+        querySelector: vi.fn(() => meta),
+      },
+      writable: true,
+      configurable: true,
+    });
+    syncMetaThemeColor("dark", "chrome");
+    expect(meta.setAttribute).toHaveBeenCalledWith("content", "#101318");
+    syncMetaThemeColor("gold", "chrome");
+    expect(meta.setAttribute).toHaveBeenCalledWith("content", "#E8DCC6");
+    syncMetaThemeColor("light", "chrome");
+    expect(meta.setAttribute).toHaveBeenCalledWith("content", "#E7EBF0");
   });
 
   it("is a silent no-op outside the shell", () => {

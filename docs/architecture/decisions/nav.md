@@ -76,3 +76,15 @@ Active decisions for nav chrome & overlays — sidebar loading/trigger, sheet si
 3. **In-Sheet Sub-Layers:** Expandable nested sub-layers inside sheets (such as `AyahPicker`'s inline surah picker list) integrate with `useCloseOnBackGesture`, ensuring back swipes collapse the sub-layer before the parent sheet can close.
 
 **Rationale:** Independent overlay and popover layers mounted in separate Radix contexts cannot rely solely on DOM hierarchy or uncoordinated `popstate` listeners. Explicit LIFO stacking prevents multi-layer tearing, accidental parent closure, or unexpected reader exit toasts. See ADR 0055 and issue #472.
+
+---
+
+## System-Bar & Notch Surface Continuity
+
+**Status:** active (2026-12-14, #741 — [ADR 0083](../adr/0083-material-tonal-chrome-and-system-bar-continuity.md))
+
+**Decision:** Both web/PWA (`<meta name="theme-color">`, initialized pre-paint in `app/layout.tsx` and synced via `syncMetaThemeColor` / `syncShellTheme`) and Capacitor Android (`StatusBarTogglePlugin.java` via `surface: "chrome" | "paper"`) paint the top status bar and bottom system navigation bar with the active theme's `--chrome` color whenever app chrome is visible (all non-reader routes — synced on mount by `useTheme` — desktop reader routes, and mobile/tablet reader routes while `!isOverlayMode || overlayVisible`), switching to `--mushaf-paper` when mobile/tablet reader chrome hides (`isOverlayMode && !overlayVisible`).
+
+**Constraints:**
+- Keep `SYSTEM_BAR_COLORS` in `app/utils/platform.ts`, the pre-paint `<script>` in `app/layout.tsx`, and `StatusBarTogglePlugin.java` numerically identical to each theme's `--chrome` and `--mushaf-paper` values in `app/globals.css`.
+- Always restore `surface: "chrome"` on reader unmount and on non-reader routes so leaving a hidden-overlay reader never leaves a paper-colored status bar above the navbar.
