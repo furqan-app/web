@@ -91,6 +91,33 @@ test.describe("Boundary Recovery & Error Routes", () => {
       await expect(page.getByText("404", { exact: true })).toBeVisible();
     });
 
+    test("non-canonical page IDs and gated /pages/vertical render localized branded 404", async ({
+      page,
+    }) => {
+      const cases: Array<{ path: string; dir: "ltr" | "rtl" }> = [
+        { path: "/en/pages/01", dir: "ltr" },
+        { path: "/en/pages/1.5", dir: "ltr" },
+        { path: "/en/pages/1e2", dir: "ltr" },
+        { path: "/en/pages/%31", dir: "ltr" },
+        { path: "/en/pages/vertical", dir: "ltr" },
+        { path: "/ar/pages/vertical", dir: "rtl" },
+      ];
+      for (const { path, dir } of cases) {
+        const res = await page.goto(path);
+        expect(res, path).not.toBeNull();
+        expect(res!.status(), path).toBe(404);
+        await expect(page.getByText("404", { exact: true })).toBeVisible();
+        // Clean context: ReturnToReadingLink falls back to default-locale page 1.
+        await expect(page.locator('a[href="/ar/pages/1"]')).toBeVisible();
+        expect(
+          await page.evaluate(
+            () => document.querySelector("div[dir]")?.getAttribute("dir"),
+          ),
+          path,
+        ).toBe(dir);
+      }
+    });
+
     test("fresh 404 falls back to page 1 and recovery lands valid reader state", async ({
       page,
     }) => {

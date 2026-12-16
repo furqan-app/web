@@ -1,1 +1,3 @@
-export type Locale = 'en' | 'ar';
+import type { SupportedLocale } from "@/i18n/locales.mjs";
+
+export type Locale = SupportedLocale;

@@ -57,7 +57,7 @@ A static, highest-risk-first list (last reconciled against the decisions 2026-08
 - The reader mounts a **window** (visible page/spread ±1), never the full page list.
 - Recitation word-highlighting is DOM-direct (`querySelectorAll` + class toggle) — never React state per recited word (fires ~4×/sec).
 - Font-loading (`ensurePageFonts`) is scoped to genuinely-visible ids only, never "everything in the window."
-- Quran page routes stay statically generated — never add server-side dynamic rendering to them.
+- Quran page routes never get uncached dynamic SSR — default locale (`ar`) stays fully static (604 pages), non-default locales use page-1 SSG + bounded ISR (`revalidate = 300`) behind the mandatory middleware canonical-ID gate (`withReaderPageGate` rewriting invalid IDs to `/{locale}/reader-not-found` with `X-NEXT-INTL-LOCALE` and `x-request-id` forwarded, ADR 0084).
 - Search stays capped (`take: 10`) with a 2+ char gate enforced server-side, not just client-side.
 - Prisma URLs keep `connection_limit=1`; never construct `PrismaClient` with an explicit `new URL()` datasource at module scope.
 

@@ -15,7 +15,7 @@ already uses for `docs/standards/`. Do not read every domain file. See
 Cross-cutting rules a task in any domain can violate. One line each here; full text and
 rationale in the linked domain file.
 
-- **Quran page routes never get server-side dynamic rendering.** All 604 pages are statically generated; user state is client-only. → [`decisions/rendering.md`](decisions/rendering.md)
+- **Quran page routes never get uncached dynamic SSR.** Default locale (`ar`) pre-renders all 604 pages at build time; non-default locales pre-render page 1 + on-demand ISR (`revalidate = 300`) behind a mandatory middleware canonical-ID gate (ADR 0084); user state is client-only. → [`decisions/rendering.md`](decisions/rendering.md)
 - **Keep Quran content in static JSON (`public/quran/`) and store only scalar Quran references in `furqan_app`.** Never add Quran content tables or Prisma relations to content into `furqan_app`. ADR 0078. → [`decisions/db.md`](decisions/db.md)
 - **Never mutate the text of a live `<style>` element carrying `@font-face` rules.** Add fonts only as new immutable units (registry `FontFace`, keyed `<style>`, adopted `CSSStyleSheet`). ADR 0029. → [`decisions/rendering.md`](decisions/rendering.md)
 - **`commitTo` is the only in-reader navigation primitive.** Never `router.push` for swipe / arrows / recitation-follow; never read `usePathname()` for the current page. ADR 0028. → [`decisions/reader.md`](decisions/reader.md)
