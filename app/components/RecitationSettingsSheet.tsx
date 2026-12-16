@@ -124,7 +124,7 @@ const ReciterTrigger = forwardRef<
       ref={ref}
       type="button"
       aria-expanded={open}
-      className="fq-section-row fq-focus-ring w-full rounded-xl border border-border bg-card text-start transition-colors hover:bg-muted/30"
+      className="fq-section-row fq-focus-ring w-full rounded-xl border border-border bg-card py-2 px-3 text-start transition-colors hover:bg-muted/30"
       {...props}
     >
       <div className="flex items-center gap-2.5 flex-1 min-w-0">
@@ -134,7 +134,7 @@ const ReciterTrigger = forwardRef<
           iconClassName="size-3.5"
         />
         <div className="flex-1 min-w-0">
-          <span className="text-[13px] font-medium text-foreground leading-tight block truncate">
+          <span className="text-xs font-medium text-foreground leading-tight block truncate">
             {selected ? selected.translatedName : t("recitation.reciterPlaceholder", "Choose a reciter")}
           </span>
           {selected?.style ? (
@@ -450,12 +450,12 @@ const RepeatStepper = ({
   onChange: (value: RepeatCount) => void;
   disabled?: boolean;
 }) => (
-  <div className="fq-section-row py-2.5 px-4">
-    <div className="flex items-center gap-2.5 min-w-0">
+  <div className="fq-section-row py-2 px-3.5">
+    <div className="flex items-center gap-2 min-w-0">
       {Icon && (
-        <Icon className="size-4 text-muted-foreground shrink-0" strokeWidth={1.8} />
+        <Icon className="size-3.5 text-muted-foreground shrink-0" strokeWidth={1.8} />
       )}
-      <span className="text-[13px] font-medium text-foreground leading-tight truncate">
+      <span className="text-[11px] font-medium text-foreground leading-tight truncate">
         {label}
       </span>
     </div>
@@ -463,23 +463,23 @@ const RepeatStepper = ({
       <button
         type="button"
         aria-label="Decrease"
-        className="size-7 rounded-lg border border-border bg-card grid place-items-center text-foreground hover:bg-muted/60 active:scale-95 disabled:opacity-40 disabled:pointer-events-none transition-all"
+        className="size-6 rounded-lg border border-border bg-card grid place-items-center text-foreground hover:bg-muted/60 active:scale-95 disabled:opacity-40 disabled:pointer-events-none transition-all"
         disabled={disabled}
         onClick={() => onChange(nextRepeatCount(value, -1))}
       >
-        <Minus className="size-3.5" />
+        <Minus className="size-3" />
       </button>
-      <span className="w-8 text-center text-[13px] font-semibold tabular-nums text-foreground">
+      <span className="w-8 text-center text-[11px] font-semibold tabular-nums text-foreground">
         {value === "infinite" ? "∞" : value}
       </span>
       <button
         type="button"
         aria-label="Increase"
-        className="size-7 rounded-lg border border-border bg-card grid place-items-center text-foreground hover:bg-muted/60 active:scale-95 disabled:opacity-40 disabled:pointer-events-none transition-all"
+        className="size-6 rounded-lg border border-border bg-card grid place-items-center text-foreground hover:bg-muted/60 active:scale-95 disabled:opacity-40 disabled:pointer-events-none transition-all"
         disabled={disabled}
         onClick={() => onChange(nextRepeatCount(value, 1))}
       >
-        <Plus className="size-3.5" />
+        <Plus className="size-3" />
       </button>
     </div>
   </div>
@@ -769,15 +769,16 @@ export const RecitationSettingsSheet = () => {
       <SheetContent
         ref={setSheetContentEl}
         side={isRTL ? "left" : "right"}
+        mobileBottom
         dir={getLanguageDirection(locale)}
         closeLabel={t("common.close", "Close")}
-        className="w-full sm:max-w-[408px] gap-0 p-0 flex flex-col"
+        className="w-full md:max-w-[408px] md:rounded-s-[24px] gap-0 p-0 flex flex-col overflow-hidden"
       >
-        <SheetHeader className="relative shrink-0 px-5 pb-3.5 pt-[max(1.25rem,calc(0.75rem+env(safe-area-inset-top,0px)))] border-b border-border/70 text-start">
-          <SheetTitle className="text-[15px] font-semibold leading-none text-foreground">
+        <SheetHeader className="fq-sheet-header-safe relative shrink-0 px-12 pb-3 pt-[max(1rem,calc(0.75rem+env(safe-area-inset-top,0px)))] border-b fq-chrome-divider text-center">
+          <SheetTitle className="text-sm font-semibold leading-snug text-foreground">
             {t("recitation.settingsTitle", "Recitation settings")}
           </SheetTitle>
-          <SheetDescription className="mt-1 text-[11px] leading-relaxed text-muted-foreground">
+          <SheetDescription className="mt-0.5 text-[11px] leading-relaxed text-muted-foreground">
             {t(
               "recitation.settingsDescription",
               "Choose a reciter and configure playback.",
@@ -785,7 +786,7 @@ export const RecitationSettingsSheet = () => {
           </SheetDescription>
         </SheetHeader>
 
-        <div className="min-h-0 flex-1 space-y-5 overflow-y-auto fq-scroll-nice px-5 pt-4 pb-[calc(1rem+env(safe-area-inset-bottom,0px))]">
+        <div className="min-h-0 flex-1 space-y-4 overflow-y-auto fq-scroll-nice px-4 pt-3.5 pb-[calc(1rem+env(safe-area-inset-bottom,0px))]">
           {activeOverride ? (
             <div className="flex items-center gap-2 rounded-xl bg-primary/10 px-3 py-2.5 text-xs text-primary">
               <Headphones className="size-4 shrink-0" strokeWidth={1.8} />
@@ -813,6 +814,7 @@ export const RecitationSettingsSheet = () => {
           <div>
             <SectionHeader label={t("recitation.startFrom", "Start from")} />
             <RadioGroup
+              dir={getLanguageDirection(locale)}
               value={
                 startPoint.type === "verse" || startPoint.type === "page"
                   ? "custom-start"
@@ -842,7 +844,7 @@ export const RecitationSettingsSheet = () => {
                     key={value}
                     htmlFor={`start-${value}`}
                     className={cn(
-                      "flex cursor-pointer items-center gap-2.5 rounded-xl border px-3.5 py-2.5 text-xs transition-all",
+                      "flex cursor-pointer items-center gap-2 rounded-xl border px-3 py-2 text-[11px] transition-all",
                       isSelected
                         ? "border-primary bg-primary/10 text-primary font-medium shadow-sm"
                         : "border-border bg-card text-foreground hover:bg-[hsl(var(--well)/var(--well-alpha))]"
@@ -946,6 +948,7 @@ export const RecitationSettingsSheet = () => {
           <div>
             <SectionHeader label={t("recitation.stopPoint", "Stop at")} />
             <RadioGroup
+              dir={getLanguageDirection(locale)}
               value={draft.stopPoint}
               onValueChange={(value) => setDraftStopPoint(value as StopPoint)}
               disabled={activeOverride != null}
@@ -959,7 +962,7 @@ export const RecitationSettingsSheet = () => {
                     key={value}
                     htmlFor={`stop-${value}`}
                     className={cn(
-                      "flex items-center gap-2.5 rounded-xl border px-3.5 py-2.5 text-xs transition-all",
+                      "flex items-center gap-2 rounded-xl border px-3 py-2 text-[11px] transition-all",
                       isDisabled
                         ? "cursor-not-allowed opacity-50 border-border bg-card"
                         : "cursor-pointer",
@@ -971,7 +974,7 @@ export const RecitationSettingsSheet = () => {
                     <RadioGroupItem value={value} id={`stop-${value}`} className="sr-only" />
                     <Icon
                       className={cn(
-                        "size-4 shrink-0 transition-colors",
+                        "size-3.5 shrink-0 transition-colors",
                         isSelected ? "text-primary" : "text-muted-foreground"
                       )}
                       strokeWidth={1.8}
@@ -1015,10 +1018,10 @@ export const RecitationSettingsSheet = () => {
                 />
               ) : null}
 
-              <div className="fq-section-row py-2.5 px-4">
-                <div className="flex items-center gap-2.5 min-w-0">
-                  <Gauge className="size-4 text-muted-foreground shrink-0" strokeWidth={1.8} />
-                  <span className="text-[13px] font-medium text-foreground leading-tight truncate">
+              <div className="fq-section-row py-2 px-3.5">
+                <div className="flex items-center gap-2 min-w-0">
+                  <Gauge className="size-3.5 text-muted-foreground shrink-0" strokeWidth={1.8} />
+                  <span className="text-[11px] font-medium text-foreground leading-tight truncate">
                     {t("recitation.playbackSpeed", "Playback speed")}
                   </span>
                 </div>
@@ -1026,7 +1029,7 @@ export const RecitationSettingsSheet = () => {
                   <button
                     type="button"
                     aria-label="Decrease speed"
-                    className="size-7 rounded-lg border border-border bg-card grid place-items-center text-foreground hover:bg-muted/60 active:scale-95 transition-all"
+                    className="size-6 rounded-lg border border-border bg-card grid place-items-center text-foreground hover:bg-muted/60 active:scale-95 transition-all"
                     onClick={() =>
                       patchDraft({
                         playbackSpeed: Math.max(
@@ -1036,15 +1039,15 @@ export const RecitationSettingsSheet = () => {
                       })
                     }
                   >
-                    <Minus className="size-3.5" />
+                    <Minus className="size-3" />
                   </button>
-                  <span className="w-10 text-center text-[13px] font-semibold tabular-nums text-foreground">
+                  <span className="w-10 text-center text-[11px] font-semibold tabular-nums text-foreground">
                     {draft.playbackSpeed}x
                   </span>
                   <button
                     type="button"
                     aria-label="Increase speed"
-                    className="size-7 rounded-lg border border-border bg-card grid place-items-center text-foreground hover:bg-muted/60 active:scale-95 transition-all"
+                    className="size-6 rounded-lg border border-border bg-card grid place-items-center text-foreground hover:bg-muted/60 active:scale-95 transition-all"
                     onClick={() =>
                       patchDraft({
                         playbackSpeed: Math.min(
@@ -1054,15 +1057,15 @@ export const RecitationSettingsSheet = () => {
                       })
                     }
                   >
-                    <Plus className="size-3.5" />
+                    <Plus className="size-3" />
                   </button>
                 </div>
               </div>
 
-              <div className="fq-section-row py-2.5 px-4">
-                <div className="flex items-center gap-2.5 min-w-0">
-                  <Timer className="size-4 text-muted-foreground shrink-0" strokeWidth={1.8} />
-                  <span className="text-[13px] font-medium text-foreground leading-tight truncate">
+              <div className="fq-section-row py-2 px-3.5">
+                <div className="flex items-center gap-2 min-w-0">
+                  <Timer className="size-3.5 text-muted-foreground shrink-0" strokeWidth={1.8} />
+                  <span className="text-[11px] font-medium text-foreground leading-tight truncate">
                     {t("recitation.pauseBetweenRepeats", "Pause between repeats")}
                   </span>
                 </div>
@@ -1070,7 +1073,7 @@ export const RecitationSettingsSheet = () => {
                   <button
                     type="button"
                     aria-label="Decrease pause"
-                    className="size-7 rounded-lg border border-border bg-card grid place-items-center text-foreground hover:bg-muted/60 active:scale-95 transition-all"
+                    className="size-6 rounded-lg border border-border bg-card grid place-items-center text-foreground hover:bg-muted/60 active:scale-95 transition-all"
                     onClick={() =>
                       patchDraft({
                         pauseBetweenRepeatsMs: Math.max(
@@ -1080,15 +1083,15 @@ export const RecitationSettingsSheet = () => {
                       })
                     }
                   >
-                    <Minus className="size-3.5" />
+                    <Minus className="size-3" />
                   </button>
-                  <span className="w-10 text-center text-[13px] font-semibold tabular-nums text-foreground">
+                  <span className="w-10 text-center text-[11px] font-semibold tabular-nums text-foreground">
                     {draft.pauseBetweenRepeatsMs / 1000}s
                   </span>
                   <button
                     type="button"
                     aria-label="Increase pause"
-                    className="size-7 rounded-lg border border-border bg-card grid place-items-center text-foreground hover:bg-muted/60 active:scale-95 transition-all"
+                    className="size-6 rounded-lg border border-border bg-card grid place-items-center text-foreground hover:bg-muted/60 active:scale-95 transition-all"
                     onClick={() =>
                       patchDraft({
                         pauseBetweenRepeatsMs: Math.min(
@@ -1098,7 +1101,7 @@ export const RecitationSettingsSheet = () => {
                       })
                     }
                   >
-                    <Plus className="size-3.5" />
+                    <Plus className="size-3" />
                   </button>
                 </div>
               </div>
@@ -1115,7 +1118,7 @@ export const RecitationSettingsSheet = () => {
             starts a session from the drafted start; active commits the draft
             and seeks to the drafted start when it moved. Compact height per
             user feedback — full-width primary buttons here read oversized. */}
-        <div className="shrink-0 border-t border-border/70 bg-card px-5 py-2.5 flex justify-end">
+        <div className="shrink-0 border-t fq-chrome-divider px-5 pt-2.5 pb-[max(0.75rem,env(safe-area-inset-bottom,0px))] sm:pb-3 flex justify-end">
           <button
             type="button"
             onClick={handleApply}

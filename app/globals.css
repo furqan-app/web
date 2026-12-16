@@ -98,6 +98,12 @@
     --chrome-hairline: 214 26% 16% / 0.12;
     --chrome-tray-shadow-top: 0 6px 18px -12px hsl(214 28% 14% / 0.18);
     --chrome-tray-shadow-bottom: 0 -6px 20px -12px hsl(214 28% 14% / 0.16);
+    /* Material tonal overlay surfaces (#742, continuing ADR 0083). */
+    --sheet-shadow: 0 -10px 32px -10px hsl(214 28% 14% / 0.18);
+    --side-sheet-shadow: 0 12px 36px -12px hsl(214 28% 14% / 0.18);
+    --dialog-shadow: 0 18px 46px -14px hsl(214 28% 14% / 0.22);
+    --sheet-handle: 214 20% 24% / 0.24;
+    --overlay-scrim-alpha: 0.46;
     /* A well is recessed, which on a light bar means darker. */
     --well: 214 20% 86%;
     --well-alpha: 0.85;
@@ -210,6 +216,12 @@
     --chrome-hairline: 35 48% 15% / 0.13;
     --chrome-tray-shadow-top: 0 6px 18px -12px hsl(34 38% 14% / 0.2);
     --chrome-tray-shadow-bottom: 0 -6px 20px -12px hsl(34 38% 14% / 0.18);
+    /* Material tonal overlay surfaces (#742, continuing ADR 0083). */
+    --sheet-shadow: 0 -10px 32px -10px hsl(34 38% 14% / 0.2);
+    --side-sheet-shadow: 0 12px 36px -12px hsl(34 38% 14% / 0.2);
+    --dialog-shadow: 0 18px 46px -14px hsl(34 38% 14% / 0.24);
+    --sheet-handle: 34 32% 22% / 0.26;
+    --overlay-scrim-alpha: 0.48;
     --well: 38 33% 79%;
     --well-alpha: 0.85;
     --control-inert: 32 24% 24%;
@@ -330,6 +342,13 @@
     --chrome-hairline: 214 20% 90% / 0.08;
     --chrome-tray-shadow-top: none;
     --chrome-tray-shadow-bottom: none;
+    /* Material tonal overlay surfaces (#742): box-shadow: none per ADR 0032;
+       separation comes from luminance step (--chrome) + --chrome-hairline. */
+    --sheet-shadow: none;
+    --side-sheet-shadow: none;
+    --dialog-shadow: none;
+    --sheet-handle: 214 20% 90% / 0.24;
+    --overlay-scrim-alpha: 0.66;
     --well: 216 18% 13%;
     --well-alpha: 0.92;
     --control-inert: 214 11% 62%;
@@ -2080,6 +2099,153 @@ body,
     box-shadow: var(--panel-cast);
   }
 
+  /* ========================================================================
+     Material Tonal Overlay Surfaces & Responsive Bottom Sheets (#742)
+     Carries ADR 0083's calm tonal palette into SheetContent & DialogContent.
+     Breakpoint presentation is CSS @media-gated (ADR 0043); heights are
+     ICB-anchored percentages or height:auto (never dvh, ADR 0044); dark theme
+     keeps cast box-shadows strictly `none` (ADR 0032).
+     ======================================================================== */
+  .fq-overlay-scrim {
+    background-color: hsl(var(--overlay) / var(--overlay-scrim-alpha, 0.5));
+  }
+
+  .fq-sheet-surface {
+    background-color: hsl(var(--chrome));
+    border-color: hsl(var(--chrome-hairline));
+  }
+
+  .fq-sheet-bottom-surface {
+    box-shadow: var(--sheet-shadow);
+  }
+
+  .fq-sheet-side-surface {
+    box-shadow: var(--side-sheet-shadow);
+  }
+
+  .fq-dialog-surface {
+    background-color: hsl(var(--chrome));
+    border-color: hsl(var(--chrome-hairline));
+    box-shadow: var(--dialog-shadow);
+  }
+
+  .fq-sheet-dragging {
+    transition: none !important;
+  }
+
+  .fq-sheet-bottom-draggable[data-state="open"] {
+    transform: translateY(var(--fq-sheet-drag-y, 0px)) !important;
+  }
+
+  .fq-sheet-bottom-draggable [data-sheet-drag-header="true"],
+  .fq-sheet-mobile-bottom [data-sheet-drag-header="true"],
+  .fq-dialog-mobile-bottom [data-sheet-drag-header="true"] {
+    touch-action: none;
+  }
+
+  .fq-sheet-drag-handle-zone {
+    display: flex;
+    width: 100%;
+    flex-shrink: 0;
+    justify-content: center;
+    padding-top: 10px;
+    padding-bottom: 4px;
+    touch-action: none;
+    cursor: grab;
+  }
+  .fq-sheet-drag-handle-zone:active {
+    cursor: grabbing;
+  }
+  .fq-sheet-drag-handle {
+    width: 36px;
+    height: 4px;
+    border-radius: 9999px;
+    background-color: hsl(var(--sheet-handle));
+    transition: width 150ms ease;
+  }
+  @media (hover: hover) and (pointer: fine) {
+    .fq-sheet-drag-handle-zone:hover .fq-sheet-drag-handle {
+      width: 44px;
+    }
+  }
+
+  /* Responsive bottom sheet for SheetContent with `mobileBottom` (<768px). */
+  .fq-sheet-mobile-bottom-handle {
+    display: none;
+  }
+  @media (max-width: 767px) {
+    .fq-sheet-mobile-bottom {
+      left: 0 !important;
+      right: 0 !important;
+      top: auto !important;
+      bottom: 0 !important;
+      width: 100% !important;
+      max-width: none !important;
+      height: auto !important;
+      max-height: 86% !important;
+      border-inline-width: 0 !important;
+      border-bottom-width: 0 !important;
+      border-top: 1px solid hsl(var(--chrome-hairline)) !important;
+      border-radius: 24px 24px 0 0 !important;
+      box-shadow: var(--sheet-shadow) !important;
+    }
+    .fq-sheet-mobile-bottom[data-state="closed"] {
+      transform: translateY(100%) !important;
+    }
+    .fq-sheet-mobile-bottom[data-state="open"] {
+      transform: translateY(var(--fq-sheet-drag-y, 0px)) !important;
+    }
+    .fq-sheet-mobile-bottom-handle {
+      display: flex;
+    }
+    .fq-sheet-mobile-bottom .fq-sheet-close-btn {
+      top: 1.5rem !important;
+    }
+    .fq-sheet-mobile-bottom .fq-sheet-header-safe {
+      padding-top: 0.375rem !important;
+    }
+  }
+
+  /* Responsive bottom sheet for DialogContent (<640px). */
+  .fq-dialog-mobile-bottom-handle {
+    display: none;
+  }
+  @media (max-width: 639px) {
+    .fq-dialog-mobile-bottom {
+      left: 0 !important;
+      right: 0 !important;
+      top: auto !important;
+      bottom: 0 !important;
+      width: 100% !important;
+      max-width: none !important;
+      max-height: 90% !important;
+      border-inline-width: 0 !important;
+      border-bottom-width: 0 !important;
+      border-top: 1px solid hsl(var(--chrome-hairline)) !important;
+      border-radius: 24px 24px 0 0 !important;
+      box-shadow: var(--sheet-shadow) !important;
+    }
+    .fq-dialog-mobile-bottom[data-state="closed"] {
+      transform: translateY(100%) !important;
+      opacity: 0 !important;
+    }
+    .fq-dialog-mobile-bottom[data-state="open"] {
+      transform: translateY(var(--fq-sheet-drag-y, 0px)) !important;
+      opacity: 1 !important;
+    }
+    .fq-dialog-mobile-bottom-handle {
+      display: flex;
+    }
+    .fq-dialog-mobile-bottom .fq-dialog-close-btn {
+      top: 1.5rem !important;
+    }
+  }
+
+  /* Calm hairline separator for overlay headers/footers */
+  .fq-chrome-divider {
+    border-color: hsl(var(--chrome-hairline));
+  }
+
   /* Canonical card surface for non-reader routes and panels (ADR 0081). */
   .fq-card {
     border-radius: 1rem;
@@ -2948,11 +3114,11 @@ body,
 
     /* MarkModal in mobile landscape: compact & scrollable to fit short viewports */
     .fq-mark-modal-dialog {
-      max-height: 94dvh !important;
+      max-height: 94% !important;
       max-width: min(540px, 92vw) !important;
       overflow: hidden !important;
-      border-radius: 1rem !important;
-      border: 1px solid hsl(var(--border)) !important;
+      border-radius: 1.25rem !important;
+      border: 1px solid hsl(var(--chrome-hairline)) !important;
       top: 50% !important;
       left: 50% !important;
       bottom: auto !important;
@@ -2960,6 +3126,9 @@ body,
       transform: translate(-50%, -50%) !important;
       display: flex !important;
       flex-direction: column !important;
+    }
+    .fq-mark-modal-dialog .fq-dialog-mobile-bottom-handle {
+      display: none !important;
     }
 
     .fq-mark-modal-body {

@@ -88,3 +88,23 @@ Active decisions for nav chrome & overlays — sidebar loading/trigger, sheet si
 **Constraints:**
 - Keep `SYSTEM_BAR_COLORS` in `app/utils/platform.ts`, the pre-paint `<script>` in `app/layout.tsx`, and `StatusBarTogglePlugin.java` numerically identical to each theme's `--chrome` and `--mushaf-paper` values in `app/globals.css`.
 - Always restore `surface: "chrome"` on reader unmount and on non-reader routes so leaving a hidden-overlay reader never leaves a paper-colored status bar above the navbar.
+
+---
+
+## Per-Overlay Sheet & Dialog Presentation + Zero-Dep Drag-to-Dismiss
+
+**Status:** active (2026-12-16, #742)
+
+**Decision:** Overlays inherit ADR 0083's calm Material 3 tonal surface (`--chrome` shell with `--chrome-hairline` dividers, centered iOS-style titles, borderless `36px` `.fq-chrome-btn` close controls, and zero cast `box-shadow` in `.theme-dark` per ADR 0032), with presentation chosen per overlay rather than forced uniformly into bottom sheets:
+- **Bottom sheets with interactive drag-to-dismiss:** `TafsirSheet` (`side="bottom"`, wide centered `lg:max-w-3xl` on desktop), `PlansWidget` / `QuranHeartMapTab` (`side="bottom"`), `RecitationSettingsSheet` (`mobileBottom` on `<768px`, curved side drawer on `md+`), and `DialogContent` (`MarkModal`, `PlansBrowseDialog`, `HeartPulsePlanDialog`, `MemorizationConsentDialog` — mobile bottom sheet `<640px`, centered `rounded-[24px]` modal on `sm+`).
+- **Side drawers across all breakpoints:** `Sidebar` (`.fq-sidebar-below-nav`, `height: auto`), `SettingsSidebar`, `OfflineRecitationSheet`, `OfflineTafsirSheet`.
+- **Compact top-floating search sheet:** `SearchBar` (`side="top"`, `bottom-auto h-auto max-h-[80%]` with centered floating layout on `sm+` for soft-keyboard stability and zero blank void).
+- **Centered blocking gate:** `OfflineSetupGate` (`mobileBottom={false}`, `disableDragToDismiss`).
+
+Interactive drag-to-dismiss lives in `app/hooks/use-sheet-drag-to-dismiss.ts` (zero-dependency Pointer Events writing directly to `--fq-sheet-drag-y` with 25% height / `0.5px/ms` flick thresholds, upward rubber-band resistance on the handle, scroll-top guard, and `prefers-reduced-motion` support).
+
+**Constraints:**
+- Responsive mobile-bottom presentation (`.fq-sheet-mobile-bottom`, `.fq-dialog-mobile-bottom`) must remain CSS `@media`-gated (ADR 0043); never branch overlay positioning on a JS viewport hook during render.
+- Bottom-sheet heights must be ICB-anchored percentages or `height: auto`, never `dvh` (ADR 0044).
+- `useSheetDragToDismiss` must never register `popstate` or `navigate` listeners — mobile back-gesture dismissal stays exclusively owned by `useCloseOnBackGesture` + `overlay-back-guard.ts`.
+- Keep `PopoverContent container` / `portalContainer` forwarding on every sheet/dialog hosting a nested Popover (`MarkModal`, `TafsirSheet`, `RecitationSettingsSheet`, `OfflineRecitationSheet`).
