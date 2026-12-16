@@ -38,7 +38,7 @@ import { Locale } from "../types/config";
 import SessionProvider from "@/app/providers/SessionProvider";
 
 export function generateStaticParams() {
-  return [{ locale: "en" }, { locale: "ar" }];
+  return routing.locales.map((locale) => ({ locale }));
 }
 
 export default async function LocaleLayout({

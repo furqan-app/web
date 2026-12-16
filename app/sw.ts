@@ -78,8 +78,11 @@ const precacheManifest = self.__SW_MANIFEST;
 const READER_HTML_CACHE_PREFIX = "reader-html-";
 const READER_HTML_CACHE_NAME = `${READER_HTML_CACHE_PREFIX}${hashString(JSON.stringify(precacheManifest ?? []))}`;
 
-const isSelfReaderPage = (url: URL) =>
-  /^\/(ar|en)\/pages\/[0-9]+$/.test(url.pathname);
+const LOCALE_PATTERN = FALLBACK_LOCALES.join("|");
+const SELF_READER_PAGE_RE = new RegExp(`^\\/(${LOCALE_PATTERN})\\/pages\\/[0-9]+$`);
+const APP_SHELL_PAGE_RE = new RegExp(`^\\/(${LOCALE_PATTERN})(\\/(marks|search))?$`);
+
+const isSelfReaderPage = (url: URL) => SELF_READER_PAGE_RE.test(url.pathname);
 
 // Offline app-shell pages (ADR 0014 Addendum 10, #591; home roots added by
 // Addendum 11, #720). Self /marks, /search, and the bare /{locale} home are
@@ -88,8 +91,7 @@ const isSelfReaderPage = (url: URL) =>
 // construction: /api/* starts with /api, grant paths live under
 // /{locale}/mushaf/, reader pages live under /{locale}/pages/, and bare "/"
 // (a middleware redirect, not a document) matches neither alternative.
-const isAppShellPage = (url: URL) =>
-  /^\/(ar|en)(\/(marks|search))?$/.test(url.pathname);
+const isAppShellPage = (url: URL) => APP_SHELL_PAGE_RE.test(url.pathname);
 
 // ADR 0014 Addendum 6: a cache miss on a slow-but-alive connection must not
 // stall a cold launch for the full SSR document fetch — the catch handler only

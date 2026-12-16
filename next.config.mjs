@@ -3,6 +3,7 @@ import { fileURLToPath } from 'node:url';
 import createNextIntlPlugin from 'next-intl/plugin';
 import withSerwistInit from '@serwist/next';
 import { withSentryConfig } from '@sentry/nextjs';
+import { LOCALES } from './i18n/locales.mjs';
 
 const withNextIntl = createNextIntlPlugin();
 
@@ -27,12 +28,9 @@ const withNextIntl = createNextIntlPlugin();
 // network — a hydratable Next document must carry the current build's chunk
 // URLs, so it can only be fetched from the build that produced it.
 //
-// Must stay in sync with FALLBACK_LOCALES in app/constants/offline.ts, which
-// is what app/sw.ts passes to matchPrecache. It cannot be imported here — this
-// file is plain ESM evaluated by Node before any TS compilation, and that
-// module is TS behind a path alias — so it is duplicated for the same reason
-// FALLBACK_LOCALES itself hardcodes the locales rather than importing routing.
-const READER_FALLBACK_SHELL_LOCALES = ['ar', 'en'];
+// Derived from zero-dependency i18n/locales.mjs (ADR 0084) so next.config.mjs,
+// app/constants/offline.ts, and app/sw.ts share a single locale list.
+const READER_FALLBACK_SHELL_LOCALES = [...LOCALES];
 
 // Offline app-shell pages (ADR 0014 Addendum 10, #591; home roots added by
 // Addendum 11, #720): self /marks, /search, and the bare /{locale} home roots
@@ -128,11 +126,9 @@ const withSerwist = withSerwistInit({
     'quran/chapters.json',
     'quran/search-index.json',
     'quran/verse-pages/*.json',
-    'quran/reciters-ar.json',
-    'quran/reciters-en.json',
+    ...LOCALES.map((locale) => `quran/reciters-${locale}.json`),
     'launch.html',
-    'offline-ar.html',
-    'offline-en.html',
+    ...LOCALES.map((locale) => `offline-${locale}.html`),
   ],
   manifestTransforms: [appendReaderFallbackShells],
 });

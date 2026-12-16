@@ -91,6 +91,32 @@ test.describe("Boundary Recovery & Error Routes", () => {
       await expect(page.getByText("404", { exact: true })).toBeVisible();
     });
 
+    test("non-canonical page IDs and gated /pages/vertical render localized branded 404", async ({
+      page,
+    }) => {
+      const cases: Array<{ path: string; dir: "ltr" | "rtl"; recoveryHref: string }> = [
+        { path: "/en/pages/01", dir: "ltr", recoveryHref: "/en/pages/1" },
+        { path: "/en/pages/1.5", dir: "ltr", recoveryHref: "/en/pages/1" },
+        { path: "/en/pages/1e2", dir: "ltr", recoveryHref: "/en/pages/1" },
+        { path: "/en/pages/%31", dir: "ltr", recoveryHref: "/en/pages/1" },
+        { path: "/en/pages/vertical", dir: "ltr", recoveryHref: "/en/pages/1" },
+        { path: "/ar/pages/vertical", dir: "rtl", recoveryHref: "/ar/pages/1" },
+      ];
+      for (const { path, dir, recoveryHref } of cases) {
+        const res = await page.goto(path);
+        expect(res, path).not.toBeNull();
+        expect(res!.status(), path).toBe(404);
+        await expect(page.getByText("404", { exact: true })).toBeVisible();
+        await expect(page.locator(`a[href="${recoveryHref}"]`)).toBeVisible();
+        expect(
+          await page.evaluate(
+            () => document.querySelector("div[dir]")?.getAttribute("dir"),
+          ),
+          path,
+        ).toBe(dir);
+      }
+    });
+
     test("fresh 404 falls back to page 1 and recovery lands valid reader state", async ({
       page,
     }) => {

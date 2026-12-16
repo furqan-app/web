@@ -9,12 +9,13 @@
  */
 const fs = require("fs");
 const path = require("path");
+const { pathToFileURL } = require("url");
 
 const ROOT_DIR = path.join(__dirname, "../..");
 const MANIFEST_PATH = path.join(ROOT_DIR, "data/reciters-manifest.json");
 const TIMINGS_DIR = path.join(ROOT_DIR, "data/recitation-timings");
 const PUBLIC_DIR = path.join(ROOT_DIR, "public");
-const LOCALES = ["ar", "en"];
+const LOCALES_MODULE_URL = pathToFileURL(path.join(ROOT_DIR, "i18n/locales.mjs")).href;
 
 function resolveAvatar(avatarPath) {
   if (!avatarPath) return null;
@@ -82,7 +83,8 @@ function generateForLocale(readyEntries, locale) {
   console.log(`Done — wrote ${mapped.length} reciters → public/quran/reciters-${locale}.json`);
 }
 
-function main() {
+async function main() {
+  const { LOCALES } = await import(LOCALES_MODULE_URL);
   const manifest = JSON.parse(fs.readFileSync(MANIFEST_PATH, "utf8"));
   assertEntriesReady(manifest);
   for (const locale of LOCALES) {
@@ -90,4 +92,7 @@ function main() {
   }
 }
 
-main();
+main().catch((err) => {
+  console.error(err);
+  process.exit(1);
+});
