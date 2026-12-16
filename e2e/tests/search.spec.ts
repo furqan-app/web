@@ -316,7 +316,7 @@ test.describe("Mobile Search Interaction", () => {
 
     await searchInput.fill("يس");
 
-    const yasinLink = searchDialog.getByRole("link", { name: /يس|Ya-Sin/ });
+    const yasinLink = searchDialog.locator('a[href="/ar/pages/440"]');
     await expect(yasinLink).toBeVisible({ timeout: DEBOUNCE_TIMEOUT });
 
     await yasinLink.click();
