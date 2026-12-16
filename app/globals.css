@@ -2298,19 +2298,21 @@ body,
   .fq-chrome-bar {
     position: relative;
     background-color: hsl(var(--chrome));
-    border-bottom: 1px solid hsl(var(--chrome-hairline));
+    box-shadow: inset 0 -1px 0 hsl(var(--chrome-hairline));
   }
   .fq-chrome-bar-bottom {
-    border-bottom: 0;
-    border-top: 1px solid hsl(var(--chrome-hairline));
+    box-shadow: inset 0 1px 0 hsl(var(--chrome-hairline));
   }
   @media (max-width: 1366px) {
     .fq-chrome-bar {
+      border-bottom: 1px solid hsl(var(--chrome-hairline));
       border-bottom-left-radius: 20px;
       border-bottom-right-radius: 20px;
       box-shadow: var(--chrome-tray-shadow-top);
     }
     .fq-chrome-bar-bottom {
+      border-bottom: 0;
+      border-top: 1px solid hsl(var(--chrome-hairline));
       border-bottom-left-radius: 0;
       border-bottom-right-radius: 0;
       border-top-left-radius: 24px;
