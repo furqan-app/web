@@ -11,4 +11,5 @@ Generates Furqan's static reciter rosters (`public/quran/reciters-{ar,en}.json`)
 
 - **Quran.com / QDC (`api.qurancdn.com`, `download.quranicaudio.com`):** live chapter audio & word-level segments for the 13 curated QDC reciters, plus full-surah MP3 audio for Maher Al-Muaiqly (`1001`) and Saad Al-Ghamdi (`1002`).
 - **Tarteel QUL (`qul.tarteel.ai`):** word-level gapless segment datasets for Maher Al-Muaiqly (`1001`) and Saad Al-Ghamdi (`1002`).
-- **`muslimappuz/quran-word-timings`** (https://github.com/muslimappuz/quran-word-timings): word-level timestamps for reciters `1003`–`1009`, used under **Creative Commons Attribution 4.0 International (CC BY 4.0)**. Audio streams from `cdn.mp3quran.net`.
+- **`muslimappuz/quran-word-timings`** (https://github.com/muslimappuz/quran-word-timings): word-level timestamps for reciters `1003`–`1007` and `1009`, used under **Creative Commons Attribution 4.0 International (CC BY 4.0)**. Audio streams from `cdn.mp3quran.net`.
+- **Offline Meta `MMS_FA` forced alignment (`source: "mms-fa"`):** word-level timestamps for Ahmad Al-Nufais (`1008`) aligned directly against `public/quran/words.json` and `cdn.mp3quran.net` full-surah MP3s using `torchaudio.pipelines.MMS_FA` (`quran-word-aligner`). `build-timings.js` preserves `mms-fa` files and never overwrites them from `muslimappuz`.
