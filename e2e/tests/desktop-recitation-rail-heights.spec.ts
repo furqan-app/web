@@ -179,8 +179,11 @@ test.describe("Desktop recitation rail at all viewport heights", () => {
           cy: b.y + b.height / 2,
         };
       };
+      const barEl = document.querySelector(".fq-recitation-bar");
       return {
-        bar: rect(document.querySelector(".fq-recitation-bar")),
+        bar: rect(barEl),
+        barTopRadius: barEl ? getComputedStyle(barEl).borderTopLeftRadius : null,
+        memLabelCount: document.querySelectorAll(".fq-recitation-mem-label").length,
         info: rect(document.querySelector(".fq-recitation-info")),
         transport: rect(document.querySelector(".fq-rail-transport")),
         utils: rect(document.querySelector(".fq-rail-utils")),
@@ -192,6 +195,8 @@ test.describe("Desktop recitation rail at all viewport heights", () => {
     expect(metrics.bar!.bottom).toBe(700);
     expect(metrics.bar!.x).toBe(0);
     expect(metrics.bar!.h).toBeLessThanOrEqual(60);
+    expect(metrics.barTopRadius).toBe("24px");
+    expect(metrics.memLabelCount).toBe(0);
 
     // Info, transport, and utilities sit on the same horizontal row without overlapping.
     expect(Math.abs(metrics.info!.cy - metrics.transport!.cy)).toBeLessThanOrEqual(4);

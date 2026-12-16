@@ -48,10 +48,10 @@ public class MainActivity extends BridgeActivity implements ModifiedMainActivity
             getWindow().setAttributes(lp);
         }
 
-        // Ensure window decor carries the brand navy background (#16232F)
-        getWindow().getDecorView().setBackgroundColor(0xFF16232F);
+        // Ensure window decor carries the dark chrome background (#101318, ADR 0083)
+        getWindow().getDecorView().setBackgroundColor(0xFF101318);
 
-        // Ensure light (white) text and icons on the dark navy status bar and navigation bar
+        // Ensure light (white) text and icons on the dark chrome status bar and navigation bar until web theme syncs
         WindowInsetsControllerCompat controller = WindowCompat.getInsetsController(getWindow(), getWindow().getDecorView());
         if (controller != null) {
             controller.setAppearanceLightStatusBars(false);

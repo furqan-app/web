@@ -84,11 +84,11 @@ export const SearchBar = () => {
                 grouped-control treatment rather than its own background. It
                 previously had no focus style at all. */}
             <button
-                className="fq-chrome-btn fq-focus-ring size-7"
+                className="fq-chrome-btn fq-focus-ring size-10 md:size-9"
                 onClick={() => setOpen(true)}
                 aria-label={t("search.placeholder", "Search the Quran...")}
             >
-                <Search className="size-4" strokeWidth={1.8} />
+                <Search className="size-[19px] md:size-[18px]" strokeWidth={1.75} />
             </button>
 
             {/* Full-screen search overlay. ICB-anchored sizing

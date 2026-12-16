@@ -15,10 +15,11 @@ import com.getcapacitor.annotation.CapacitorPlugin;
 // bridge (see setStatusBarVisible in app/utils/platform.ts). Sticky behavior:
 // a hidden bar reappears only as a transient edge-swipe, never pinned by an
 // ordinary tap — the behavior the installed PWA cannot get from the web. Only
-// the status bar is ever touched; the navigation bar and the insets-consumption
-// contract (systemBars/displayCutout dispatched as Insets.NONE so the WebView
-// sees zero insets) are unchanged, as is the light-icon configuration in
-// MainActivity.
+// the status bar's visibility is toggled; both status and navigation bar colors
+// (plus decor/content background and light/dark system-bar icons) track the
+// active theme and surface ("chrome" | "paper", ADR 0083), while the
+// insets-consumption contract (systemBars/displayCutout dispatched as
+// Insets.NONE so the WebView sees zero insets) stays unchanged.
 @CapacitorPlugin(name = "StatusBarToggle")
 public class StatusBarTogglePlugin extends Plugin {
 
@@ -32,23 +33,24 @@ public class StatusBarTogglePlugin extends Plugin {
         return statusBarVisible;
     }
 
-    // Band + icon colors follow the MUSHF PAPER itself (spike #766), not the app
-    // background — any contrast between the reserved zones and the page reads
-    // as a slab. Values mirror the web --mushaf-paper tokens exactly
-    // (light/gold/dark) so the seam disappears. Every layer that can paint these zones is themed
-    // together (decor, window bar colors, contrast enforcement) because the
-    // visible owner differs per device/OS (window background vs system scrim).
-    private void applyColors(String theme, WindowInsetsControllerCompat controller, View decorView, android.view.Window window) {
+    // Band + icon colors track the active surface (ADR 0083):
+    // - "chrome" (chrome visible / non-reader routes) mirrors web --chrome so the
+    //   status bar and bottom gesture/nav bar flow seamlessly into the navbar and
+    //   recitation tray.
+    // - "paper" (reader focus mode, overlay hidden) mirrors web --mushaf-paper so
+    //   clean reading has zero seam.
+    private void applyColors(String theme, String surface, WindowInsetsControllerCompat controller, View decorView, android.view.Window window) {
         int bg;
         boolean lightBars;
+        boolean useChrome = "chrome".equals(surface);
         if ("gold".equals(theme)) {
-            bg = 0xFFFDF9EE;
+            bg = useChrome ? 0xFFE8DCC6 : 0xFFF2E8D5;
             lightBars = true;
         } else if ("light".equals(theme)) {
-            bg = 0xFFFDFDFC;
+            bg = useChrome ? 0xFFE7EBF0 : 0xFFF6F7F8;
             lightBars = true;
         } else {
-            bg = 0xFF111820;
+            bg = useChrome ? 0xFF101318 : 0xFF15191F;
             lightBars = false;
         }
         decorView.setBackgroundColor(bg);
@@ -79,6 +81,14 @@ public class StatusBarTogglePlugin extends Plugin {
         return theme;
     }
 
+    private String optSurface(PluginCall call, boolean fallbackVisible) {
+        String surface = call.getString("surface");
+        if ("chrome".equals(surface) || "paper".equals(surface)) {
+            return surface;
+        }
+        return fallbackVisible ? "chrome" : "paper";
+    }
+
     private void apply(final boolean visible, final PluginCall call) {
         final Activity activity = getActivity();
         if (activity == null) {
@@ -94,7 +104,7 @@ public class StatusBarTogglePlugin extends Plugin {
                 return;
             }
             statusBarVisible = visible;
-            applyColors(optTheme(call), controller, decorView, activity.getWindow());
+            applyColors(optTheme(call), optSurface(call, visible), controller, decorView, activity.getWindow());
             if (visible) {
                 controller.show(WindowInsetsCompat.Type.statusBars());
             } else {
@@ -139,7 +149,7 @@ public class StatusBarTogglePlugin extends Plugin {
             View decorView = activity.getWindow().getDecorView();
             WindowInsetsControllerCompat controller =
                 WindowCompat.getInsetsController(activity.getWindow(), decorView);
-            applyColors(optTheme(call), controller, decorView, activity.getWindow());
+            applyColors(optTheme(call), optSurface(call, statusBarVisible), controller, decorView, activity.getWindow());
             call.resolve();
         });
     }
