@@ -56,7 +56,7 @@ export const metadata: Metadata = {
 };
 
 export const viewport: Viewport = {
-  themeColor: "#16232F",
+  themeColor: "#E7EBF0",
   viewportFit: "cover",
   interactiveWidget: "resizes-content",
 };
@@ -98,7 +98,7 @@ export default function RootLayout({
         <meta name="mobile-web-app-capable" content="yes" />
         <script
           dangerouslySetInnerHTML={{
-            __html: `try{var el=document.documentElement;var t=JSON.parse(localStorage.getItem('theme'));if(t==='dark'||(t==null&&window.matchMedia('(prefers-color-scheme: dark)').matches)){el.classList.add('dark','theme-dark')}else if(t==='gold'){el.classList.add('theme-gold')}else{el.classList.add('theme-light')}var v=JSON.parse(localStorage.getItem('quranSafhaView'));el.setAttribute('data-safha-view',v==='single'?'single':'double')}catch(e){document.documentElement.setAttribute('data-safha-view','double')}`,
+            __html: `try{var el=document.documentElement;var t=JSON.parse(localStorage.getItem('theme'));var tc='#E7EBF0';if(t==='dark'||(t==null&&window.matchMedia('(prefers-color-scheme: dark)').matches)){el.classList.add('dark','theme-dark');tc='#101318'}else if(t==='gold'){el.classList.add('theme-gold');tc='#E8DCC6'}else{el.classList.add('theme-light')}var m=document.querySelector('meta[name="theme-color"]');if(m){m.setAttribute('content',tc)}var v=JSON.parse(localStorage.getItem('quranSafhaView'));el.setAttribute('data-safha-view',v==='single'?'single':'double')}catch(e){document.documentElement.setAttribute('data-safha-view','double')}`,
           }}
         />
       </head>

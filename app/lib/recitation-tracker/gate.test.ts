@@ -1771,6 +1771,45 @@ describe("RevealGate", () => {
     expect(gate.hasPendingReveal()).toBe(true);
   });
 
+  it("under quality-gated strategy, does not stage clean low-cost bumps below 60% of the strictness ceiling", () => {
+    const easyGate = new RevealGate({
+      revealStrategy: "quality-gated",
+      strictness: "easy",
+    });
+
+    const w1 = easyGate.handlePosition({
+      state: "locked",
+      word: { surah: 1, ayah: 2, word: 1 },
+      spanStart: { surah: 1, ayah: 2, word: 1 },
+      per: 0,
+      cost: 0.04,
+    });
+    expect(w1).toHaveLength(1);
+
+    // +0.05 bump from 0.04 -> 0.09 stays well below 0.32 * 0.6 (0.192) -> immediate reveal.
+    const w2 = easyGate.handlePosition({
+      state: "locked",
+      word: { surah: 1, ayah: 2, word: 2 },
+      spanStart: { surah: 1, ayah: 2, word: 1 },
+      per: 0,
+      cost: 0.09,
+    });
+    expect(w2).toHaveLength(1);
+    expect(w2[0]).toMatchObject({ type: "reveal", location: "1:2:2" });
+    expect(easyGate.hasPendingReveal()).toBe(false);
+
+    // Rising bump above 0.192 (0.09 -> 0.24) still stages for confirmation.
+    const w3 = easyGate.handlePosition({
+      state: "locked",
+      word: { surah: 1, ayah: 2, word: 3 },
+      spanStart: { surah: 1, ayah: 2, word: 1 },
+      per: 0,
+      cost: 0.24,
+    });
+    expect(w3).toEqual([]);
+    expect(easyGate.hasPendingReveal()).toBe(true);
+  });
+
   it("keeps a red word mistake marked when continuing forward without rewinding or during repeated-clause jumps (4:79), and resolves only after a genuine local rewind", () => {
     const gate = new RevealGate({
       strictness: "medium",

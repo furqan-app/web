@@ -2,7 +2,7 @@
 
 Generated from each plan's YAML frontmatter by `.claude/skills/scripts/gen-plans-index.sh` ([ADR 0059](../architecture/adr/0059-plan-lifecycle-frontmatter-and-index.md)). Do not hand-edit — regenerate after adding or changing a plan.
 
-137 active plans.
+140 active plans.
 
 104 finished plans are archived — see [archive/INDEX.md](archive/INDEX.md). Never load an archived plan for background context; its durable content lives in `docs/architecture/decisions/*.md` + ADRs.
 
@@ -60,6 +60,8 @@ Generated from each plan's YAML frontmatter by `.claude/skills/scripts/gen-plans
 | nav | [Desktop Navbar Redesign: Icon-Chip Theming, Spacing, Search Consolidation](desktop-navbar-font-bg.md) | implemented | feature |
 | nav | [Fix Sidebar Bottom Clip](fix-sidebar-bottom-clip.md) | implemented | bug |
 | nav | [Mobile Navigation UX](mobile-nav-ux.md) | implemented | feature |
+| nav | [Native-Like Nav & Reader Transport with Material Tonal Chrome](native-nav-reader-transport.md) | implemented | feature |
+| nav | [Native-Like Sheets, Dialogs, and Tonal Overlay Surfaces](native-sheets-dialogs.md) | implemented | feature |
 | nav | [Reader Nav Overlay (mobile + tablet)](tablet-nav-overlay.md) | implemented | feature |
 | nav | [Restructure Navigation for Clean UX](restructure-navigation.md) | implemented | feature |
 | nav | [Save Last Read Page + Navbar Link to Resume](save-last-read-page.md) | implemented | feature |
@@ -102,7 +104,7 @@ Generated from each plan's YAML frontmatter by `.claude/skills/scripts/gen-plans
 | recitation | [Fix Recitation Start Point Overwrite on Custom Stop Point Selection](fix-recitation-custom-stop-start-point.md) | implemented | bug |
 | recitation | [Fix untranslated surah list in Offline Recitation settings](fix-offline-recitation-surah-i18n.md) | implemented | bug |
 | recitation | [Listening Wird: Inline Playback on Assignment Rows](listening-wird-inline-playback.md) | implemented | feature |
-| recitation | [Memorization Performance, Worker Offloading, Fast Far-Page Follow & Full Model Option](memorization-perf-and-accuracy.md) | implemented | feature |
+| recitation | [Memorization Performance, Worker Offloading, Fast Far-Page Follow & Full Model Option](memorization-perf-and-accuracy.md) | implemented | bug |
 | recitation | [Play Audio for Individual Words](word-audio-playback.md) | implemented | feature |
 | recitation | [Reader Integration: Memorization Toolbar Trigger, Hint Button & End-to-End Flow](649-memorization-reader-integration.md) | implemented | feature |
 | recitation | [Reader UI: Memorization Mode Styling & Zero-Reflow Word Masking/Revealing](648-memorization-reader-ui.md) | implemented | feature |
@@ -119,6 +121,7 @@ Generated from each plan's YAML frontmatter by `.claude/skills/scripts/gen-plans
 | rendering | [Fix ViewingChip IntlError: missing {name} interpolation variable](fix-viewing-chip-intl-interpolation.md) | implemented | bug |
 | rendering | [Fix: Garbled Quran Text on Page Navigation + PWA Precache Bandwidth Throttle](fix-quran-page-font-loading.md) | implemented | bug |
 | rendering | [Mobile Safha Orientation & Page Affordances](safha-ribbon-indicator.md) | implemented | feature |
+| rendering | [Scale Reader Static Pages Across Locales (Default-Locale SSG + Non-Default ISR + Unified Locale Config)](scale-reader-static-pages-across-locales.md) | implemented | feature |
 | search | [Dedicated Search Results Page with Infinite Scroll](search-results-page.md) | implemented | feature |
 | search | [Fix Search Debounce Lag](fix-search-debounce-lag.md) | implemented | bug |
 | search | [Fix search sheet blank space with soft keyboard in the native shell](fix-search-sheet-keyboard-geometry.md) | implemented | bug |

@@ -1,5 +1,14 @@
 import type { PreparedMicrophone } from "@tilawa/core/web";
-import { createTrackedError, mapUnknownError } from "@/app/lib/recitation-tracker/tilawa-mappers";
+import {
+  FastAudioResampler,
+  TRACKER_SAMPLE_RATE,
+} from "@/app/lib/recitation-tracker/resampler";
+import {
+  createTrackedError,
+  mapUnknownError,
+} from "@/app/lib/recitation-tracker/tilawa-mappers";
+
+export { TRACKER_SAMPLE_RATE };
 
 export const MIC_CONSTRAINTS: MediaStreamConstraints = {
   audio: {
@@ -10,10 +19,12 @@ export const MIC_CONSTRAINTS: MediaStreamConstraints = {
   },
 };
 
+// ~16 ms batch target (256 samples = 2 render quanta at 16 kHz) minimizes capture
+// latency while keeping Worker postMessage traffic light (ADR 0080 Addendum 2).
 const BATCHED_TAP_WORKLET = `registerProcessor("tilawa-batched-tap", class extends AudioWorkletProcessor {
   constructor() {
     super();
-    this._target = Math.max(128, Math.round(sampleRate * 0.04));
+    this._target = Math.max(128, Math.round(sampleRate * 0.016));
     this._buf = new Float32Array(this._target);
     this._offset = 0;
     this.port.onmessage = (ev) => {
@@ -44,9 +55,27 @@ const BATCHED_TAP_WORKLET = `registerProcessor("tilawa-batched-tap", class exten
   }
 });`;
 
+function createPreferredAudioContext(
+  AudioCtx: typeof AudioContext,
+): AudioContext {
+  try {
+    return new AudioCtx({
+      sampleRate: TRACKER_SAMPLE_RATE,
+      latencyHint: "interactive",
+    });
+  } catch {
+    try {
+      return new AudioCtx({ sampleRate: TRACKER_SAMPLE_RATE });
+    } catch {
+      return new AudioCtx();
+    }
+  }
+}
+
 /**
- * Acquires AudioContext + getUserMedia synchronously inside the caller's tap
- * handler before any `await`, preserving iOS Safari user-gesture activation.
+ * Acquires AudioContext (preferring native 16 kHz to skip JS resampling) +
+ * getUserMedia synchronously inside the caller's tap handler before any `await`,
+ * preserving iOS Safari user-gesture activation.
  */
 export function acquirePreparedMicrophoneSync(
   prepareFromModule?: () => PreparedMicrophone,
@@ -77,7 +106,7 @@ export function acquirePreparedMicrophoneSync(
     );
   }
 
-  const context = new AudioCtx();
+  const context = createPreferredAudioContext(AudioCtx);
   void context.resume().catch(() => {});
   const stream = nav.mediaDevices.getUserMedia(MIC_CONSTRAINTS);
   stream.catch(() => {});
@@ -100,18 +129,24 @@ export function acquirePreparedMicrophoneSync(
 
 export type BatchedMicCapture = {
   sampleRate: number;
+  setPaused: (paused: boolean) => void;
+  /** Disconnects worklet nodes without releasing `MediaStream` / `AudioContext` (for fallback handoff). */
+  detach: () => void;
   stop: () => Promise<void>;
 };
 
 export type StartBatchedMicCaptureOptions = {
   prepared: PreparedMicrophone;
+  startPaused?: boolean;
   onLevel?: (db: number) => void;
   onChunk: (samples: Float32Array, sampleRate: number) => void;
 };
 
 /**
  * Connects a prepared microphone stream through an AudioWorklet and emits
- * ~40 ms Float32Array PCM batches so Worker postMessage traffic stays light.
+ * ~16 ms 16 kHz Float32Array PCM batches (downsampling once via a precomputed
+ * FIR/polyphase filter whenever the hardware rate is not 16 kHz) so the Worker
+ * bypasses `@tilawa/core`'s double internal windowed-sinc resampler.
  */
 export async function startBatchedMicCapture(
   options: StartBatchedMicCaptureOptions,
@@ -122,6 +157,17 @@ export async function startBatchedMicCapture(
   let source: MediaStreamAudioSourceNode;
   let tap: AudioWorkletNode;
   let mute: GainNode;
+  let paused = options.startPaused === true;
+  let connected = false;
+  let detached = false;
+  let resampler: FastAudioResampler | null = null;
+
+  const ensureConnected = () => {
+    if (connected || detached) return;
+    source.connect(tap);
+    tap.connect(mute).connect(ctx.destination);
+    connected = true;
+  };
 
   try {
     stream = await prepared.stream;
@@ -137,6 +183,15 @@ export async function startBatchedMicCapture(
       URL.revokeObjectURL(url);
     }
 
+    const inputRate =
+      typeof ctx.sampleRate === "number" && ctx.sampleRate > 0
+        ? ctx.sampleRate
+        : TRACKER_SAMPLE_RATE;
+    resampler =
+      inputRate !== TRACKER_SAMPLE_RATE
+        ? new FastAudioResampler(inputRate, TRACKER_SAMPLE_RATE)
+        : null;
+
     source = ctx.createMediaStreamSource(stream);
     tap = new AudioWorkletNode(ctx, "tilawa-batched-tap");
     mute = ctx.createGain();
@@ -146,6 +201,7 @@ export async function startBatchedMicCapture(
     let levelN = 0;
 
     tap.port.onmessage = (ev: MessageEvent<Float32Array>) => {
+      if (paused || detached) return;
       const chunk = ev.data;
       if (!chunk || chunk.length === 0) return;
 
@@ -154,32 +210,41 @@ export async function startBatchedMicCapture(
           levelAcc += chunk[i] * chunk[i];
         }
         levelN += chunk.length;
-        if (levelN >= ctx.sampleRate / 50) {
+        if (levelN >= inputRate / 50) {
           onLevel(10 * Math.log10(levelAcc / levelN + 1e-12));
           levelAcc = 0;
           levelN = 0;
         }
       }
 
-      onChunk(chunk, ctx.sampleRate);
+      if (resampler) {
+        const pcm16k = resampler.push(chunk);
+        if (pcm16k.length > 0) {
+          onChunk(pcm16k, TRACKER_SAMPLE_RATE);
+        }
+        return;
+      }
+
+      onChunk(chunk, TRACKER_SAMPLE_RATE);
     };
 
-    source.connect(tap);
-    tap.connect(mute).connect(ctx.destination);
+    // Defer wiring the audio graph when starting paused so the audio render
+    // thread does not run process() while the Worker compiles WASM / loads weights.
+    if (!paused) {
+      ensureConnected();
+    }
   } catch (err) {
     prepared.release();
     throw mapUnknownError(err);
   }
 
-  let stopping: Promise<void> | null = null;
-  const stop = () => {
-    stopping ??= (async () => {
-      try {
-        tap.port.postMessage("flush");
-      } catch {
-        // Ignore if port is already closed.
-      }
-      tap.port.onmessage = null;
+  const detach = () => {
+    if (detached) return;
+    detached = true;
+    paused = true;
+    tap.port.onmessage = null;
+    if (connected) {
+      connected = false;
       try {
         source.disconnect();
         tap.disconnect();
@@ -187,6 +252,25 @@ export async function startBatchedMicCapture(
       } catch {
         // Ignore disconnect errors if nodes were already torn down.
       }
+    }
+  };
+
+  let stopping: Promise<void> | null = null;
+  const stop = () => {
+    stopping ??= (async () => {
+      const wasActive = !paused && !detached;
+      try {
+        tap.port.postMessage("flush");
+      } catch {
+        // Ignore if port is already closed.
+      }
+      if (wasActive && resampler) {
+        const tail = resampler.flush();
+        if (tail.length > 0) {
+          onChunk(tail, TRACKER_SAMPLE_RATE);
+        }
+      }
+      detach();
       stream.getTracks().forEach((t) => t.stop());
       await ctx.close().catch(() => {});
     })();
@@ -194,7 +278,15 @@ export async function startBatchedMicCapture(
   };
 
   return {
-    sampleRate: ctx.sampleRate,
+    sampleRate: TRACKER_SAMPLE_RATE,
+    setPaused(nextPaused: boolean) {
+      if (detached) return;
+      paused = nextPaused;
+      if (!nextPaused) {
+        ensureConnected();
+      }
+    },
+    detach,
     stop,
   };
 }

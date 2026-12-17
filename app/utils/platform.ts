@@ -42,6 +42,23 @@ export const isAndroid = () => /Android/i.test(navigator.userAgent);
 // bridge failure, so a missing/unreachable bridge can never break the reader:
 // the bar simply stays shown, which is today's behavior.
 export type ShellTheme = "light" | "dark" | "gold";
+export type SystemBarSurface = "chrome" | "paper";
+
+// Exact hex mirrors of each theme's `--chrome` and `--mushaf-paper` tokens in
+// app/globals.css (ADR 0083). Keep in sync with app/layout.tsx's pre-paint
+// script and android/.../StatusBarTogglePlugin.java.
+export const SYSTEM_BAR_COLORS: Record<
+  ShellTheme,
+  Record<SystemBarSurface, string>
+> = {
+  light: { chrome: "#E7EBF0", paper: "#F6F7F8" },
+  gold: { chrome: "#E8DCC6", paper: "#F2E8D5" },
+  dark: { chrome: "#101318", paper: "#15191F" },
+};
+
+// Track the last requested system-bar surface so a mid-session theme switch
+// preserves whether reader chrome is currently shown ("chrome") or hidden ("paper").
+let activeSystemBarSurface: SystemBarSurface = "chrome";
 
 // Read from the document classes (set pre-paint by layout.tsx, kept current by
 // useTheme) rather than a subscription — the caller needs the value at call
@@ -52,6 +69,27 @@ const readShellTheme = (): ShellTheme => {
   if (classes.contains("theme-gold")) return "gold";
   if (classes.contains("theme-dark")) return "dark";
   return "light";
+};
+
+export const syncMetaThemeColor = (
+  explicitTheme?: ShellTheme,
+  explicitSurface?: SystemBarSurface,
+): void => {
+  if (typeof document === "undefined") return;
+  const theme = explicitTheme ?? readShellTheme();
+  const surface = explicitSurface ?? activeSystemBarSurface;
+  const color = SYSTEM_BAR_COLORS[theme][surface];
+  let meta = document.querySelector?.<HTMLMetaElement>(
+    'meta[name="theme-color"]',
+  );
+  if (!meta && document.head?.appendChild) {
+    meta = document.createElement("meta");
+    meta.name = "theme-color";
+    document.head.appendChild(meta);
+  }
+  if (meta) {
+    meta.setAttribute("content", color);
+  }
 };
 
 const getCapacitorBridge = () => {
@@ -71,12 +109,16 @@ const getCapacitorBridge = () => {
 };
 
 export const setStatusBarVisible = (visible: boolean): void => {
+  const theme = readShellTheme();
+  const surface: SystemBarSurface = visible ? "chrome" : "paper";
+  activeSystemBarSurface = surface;
+  syncMetaThemeColor(theme, surface);
   const bridge = getCapacitorBridge();
   try {
     bridge?.toNative?.(
       "StatusBarToggle",
       visible ? "show" : "hide",
-      { theme: readShellTheme() },
+      { theme, surface },
       null,
     );
   } catch {
@@ -86,14 +128,23 @@ export const setStatusBarVisible = (visible: boolean): void => {
 
 // Theme-only sync for mid-session theme switches (no visibility change).
 // Called from useTheme's setter, which runs exactly when the user picks a
-// theme; startup is covered by the pager effect above.
-export const syncShellTheme = (explicitTheme?: ShellTheme): void => {
+// theme; startup is covered by the pager effect and pre-paint script.
+export const syncShellTheme = (
+  explicitTheme?: ShellTheme,
+  explicitSurface?: SystemBarSurface,
+): void => {
+  const theme = explicitTheme ?? readShellTheme();
+  const surface = explicitSurface ?? activeSystemBarSurface;
+  if (explicitSurface) {
+    activeSystemBarSurface = explicitSurface;
+  }
+  syncMetaThemeColor(theme, surface);
   const bridge = getCapacitorBridge();
   try {
     bridge?.toNative?.(
       "StatusBarToggle",
       "applyTheme",
-      { theme: explicitTheme ?? readShellTheme() },
+      { theme, surface },
       null,
     );
   } catch {

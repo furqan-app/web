@@ -172,4 +172,30 @@ describe("Nav ContinueReadingLink visibility & unified surah trigger", () => {
       renderer!.root.findAllByProps({ "aria-label": "Open navigation" }),
     ).toHaveLength(0);
   });
+
+  it("preserves relative z-10 nav stacking and wires CSS-gated centered reader layout classes (ADR 0083)", async () => {
+    mockPathname = "/ar/pages/2";
+
+    let renderer: ReturnType<typeof create> | undefined;
+    await act(async () => {
+      renderer = create(<Nav />);
+    });
+
+    const navEl = renderer!.root.findByType("nav");
+    expect(navEl.props.className).toContain("relative");
+    expect(navEl.props.className).toContain("z-10");
+    expect(navEl.props.className).toContain("fq-chrome-bar");
+
+    const json = JSON.stringify(renderer!.toJSON());
+    expect(json).toContain("fq-nav-center-spacer");
+    expect(json).toContain("fq-nav-search-reader");
+    expect(json).toContain("fq-surah-trigger-stack");
+
+    const surahTrigger = renderer!.root.findByProps({ "aria-label": "Open navigation" });
+    mockSetSidebarOpen.mockClear();
+    await act(async () => {
+      surahTrigger.props.onClick();
+    });
+    expect(mockSetSidebarOpen).toHaveBeenCalledWith(true);
+  });
 });

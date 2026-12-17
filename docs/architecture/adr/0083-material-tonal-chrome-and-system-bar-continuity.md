@@ -1,0 +1,48 @@
+# ADR 0083: Material Tonal Chrome, Book-Calibrated Palettes, and System-Bar Continuity
+
+- **Date:** 2026-12-14
+- **Status:** Accepted
+- **Issue:** #741 (part of #740)
+- **Plan:** `docs/plans/native-nav-reader-transport.md`
+
+## Context
+
+Furqan's navigation bar and reader transport bar (`Nav`, `RecitationPlayerBar`, `MemorizationControlsBar`) exhibited four compounding mobile/tablet UX issues across web, PWA, and the Capacitor Android shell:
+
+1. **System-bar & notch color seams:** `app/layout.tsx` hardcoded `viewport.themeColor = "#16232F"` statically across all themes and overlay states, and `StatusBarTogglePlugin.java` always painted both Android system bars with `--mushaf-paper`, producing visible top status-bar and bottom home-indicator bands mismatched from the navbar and recitation bar (`--chrome`).
+2. **Visual noise & brown border artifacts:** `.theme-dark` carried a warm gold/brown `--surface-rim` (`39 44% 58%`) on `.fq-chrome-bar`, `.theme-gold` painted a beige-brown closing hairline via `.fq-chrome-bar::after`, and navbar controls sat inside bordered wells/pills with small `28px` (`size-7`) mobile hit areas.
+3. **Mismatched recitation bar icon grammar:** In `RecitationPlayerBar` and `MemorizationControlsBar`, the reciter avatar (bordered green-tinted circle), Listen trigger (green circle), Memorize trigger (outlined text pill), and Memorization Stop action (prominent destructive styling) spoke competing visual languages.
+4. **Cross-theme visual cohesion:** Light, Gold, and Dark themes had drifted across unrelated hues between desk, chrome, paper, and book-edge stack while needing one calm tonal identity across all breakpoints without altering Mushaf fonts, 15-slot line rhythm, or page JSON.
+
+## Decision
+
+1. **Book-calibrated Material 3 tonal palettes across all three themes and all breakpoints:**
+   - Every theme block (`.theme-light`, `.theme-gold`, `.theme-dark`) defines the chrome tonal family: `--chrome`, `--chrome-tonal`, `--chrome-primary-container`, `--chrome-on-primary-container`, `--chrome-hairline`, `--chrome-tray-shadow-top`, and `--chrome-tray-shadow-bottom`, alongside recalibrated semantic UI tokens (`--background`, `--foreground`, `--card`, `--popover`, `--primary`, `--secondary`, `--muted`, `--accent`, `--border`, `--input`, `--ring`) so chrome, cards, sheets, and reader share one hue family.
+   - Warm/brown chrome rims (`--surface-rim` in dark, heavy `--border` closing hairlines on `.fq-chrome-bar::after`) and inert rail `backdrop-filter` glass are retired in favor of neutral whisper-soft hairlines (`--chrome-hairline`) and opaque tonal surface separation.
+   - Every theme block follows the strict `desk < chrome < mushaf paper` ladder, including the desktop `--viewer-background` override:
+     - **Light (Classic Book Neutral):** desk `#DCE1E8` → chrome `#E7EBF0` → uncoated matte paper `#F6F7F8` with `#161B22` ink (15.8:1 contrast), `#1D6450` ornaments, `#CBE2DB` active primary container, crisp top/side paper rim, and matching 3-leaf book stack & spine fold.
+     - **Gold (Classic Book Sepia):** desk `#DFD2BA` → chrome `#E8DCC6` → warm sepia paper `#F2E8D5` with `#231B13` espresso ink (13.2:1 contrast), `#225A40` forest-olive ornaments, `#CCE0D0` active primary container, and crisp warm top rim with zero white glare.
+     - **Dark (Deep Harmonized Ink):** desk `#090B0E` → chrome `#101318` → deep ink paper `#15191F` with `#ECEFF3` ink (15.8:1 contrast), `#5AC09F` sage-emerald ornaments, `#17362D` active primary container, `box-shadow: none` for cast shadows per ADR 0032, receding 3-leaf neutral-graphite stack (`#1C2129`/`#161B22`/`#11151B` with graduated borders), mobile edge `--mushaf-sheet-face: #12161C`, and a seamless curved center spine crease (spine-facing inset rims omitted in double-page view).
+   - Desktop reader nav arrows (`.fq-nav-arrow`) adopt `--chrome` (`hsl(var(--chrome))`) and the desktop vertical recitation rail renders as a solid opaque `--chrome` surface (replacing the previous transparent-to-opaque center spotlight gradient and inert `backdrop-filter`).
+   - The desktop/tablet-landscape mushaf book stack (`QuranSafha.tsx` + `globals.css`) is refined to a slim 3-leaf stepped edge (`9px × 6px`) with rounded outer corners and solid theme-calibrated paper edge steps (`--mushaf-sheet-1/2/3`) separated by hairline grooves (`--mushaf-sheet-edge-1/2/3`), while leaving Mushaf fonts, 15-slot line rhythm, and page JSON untouched.
+
+2. **Integrated borderless icon chrome (`Nav`, `RecitationPlayerBar`, `RailAudioWave`):**
+   - Top navbar (`Nav`) adopts a seamless curved-bottom tray on mobile/tablet (`<1367px`, `rounded-b-[20px]`, `h-12 md:h-14`), horizontal + top safe-area padding (`env(safe-area-inset-*)`), borderless integrated icon controls (`size-10` `40px` mobile / `size-9` `36px` `md+`), and on reader routes a centered Surah + Juz/Hizb Sidebar trigger flanked symmetrically by `FurqanLogo` + `SearchBar` on start and `Settings` + `UserMenu` on end. Desktop (`≥1367px`) retains its `56px` height and structure while inheriting the calm Material tonal tokens and integrated icons.
+   - Bottom reader transport (`RecitationPlayerBar` + `MemorizationControlsBar`) adopts a seamless curved-top tray on mobile/tablet (`<1367px`, `rounded-t-[24px]`, matching the compact `~56px` navbar height) with an icons-only single-grammar layout (no text labels under toolbar icons; accessible names preserved via `aria-label`/`title`):
+     - Idle: one evenly spaced 4-icon row (`36px` footprints in 1:2:1 flex zones so `.fq-recitation-info`, `.fq-rail-transport`, and `.fq-rail-utils` remain real non-overlapping layout boxes) — framed `24px` Reciter avatar, bare outline `Headphones` Listen trigger, bare outline `Mic` Memorize trigger, and bare outline `Settings` trigger (all `fq-chrome-btn-live`).
+     - Active playback: quiet Tier 1 (Reciter + verse/reciter metadata on start, bare Settings + Stop on end) + harmonized Tier 2 transport cluster (`Repeat`, `Prev Ayah`, `Prev Word`, calm `--chrome-primary-container` `Play/Pause` circle with progress ring, `Next Word`, `Next Ayah`, `Speed`).
+     - Memorization: dot-only listening indicator (status text only for download/warming-up/check-word/error) + single row of `40px` (`size-10`) bare icons (`Show/Hide`, `Hint` when hidden, `Strictness`, and a calm neutral `Stop` icon — never a prominent red button).
+   - Desktop vertical rail (`≥1367px`) keeps its `56px` fixed-right footprint (ADR 0079) while replacing the old `72px` absolutely-positioned zones with one vertically centered flex stack (`justify-content: safe center`) grouping Reciter, Transport, and Utilities separated by subtle hairlines, with uniform `36px` button footprints, `17px` icons, and a `28px` framed Reciter portrait matching mobile/tablet proportions.
+   - While recitation is active on desktop (`≥1367px`), `RailAudioWave` renders a calm dual-layer silk vertical wave (`48px` canvas, `38px` max excursion, `pointer-events-none`) along the rail's inner left hairline, reading live frequency energy via Web Audio `AnalyserNode` (`crossOrigin="anonymous"` on `<audio>`, only binding a running `AudioContext` so a suspended context can never silence playback) with an organic breathing fallback, smooth decay to 0% CPU when paused, live media-query/theme sync, and a static accent hairline under `prefers-reduced-motion`.
+   - Desktop reader nav arrows (`.fq-nav-arrow`) keep their `commitTo` behavior and visibility gating, gaining tactile press compression (`active:scale-[0.95]`) and `@media (hover: hover) and (pointer: fine)` hover gating.
+
+3. **System-bar & notch surface continuity (Web/PWA + Capacitor Android):**
+   - A shared `SYSTEM_BAR_COLORS` map in `app/utils/platform.ts` defines exact `chrome` and `paper` hex values per theme (`light`: `#E7EBF0`/`#F6F7F8`, `gold`: `#E8DCC6`/`#F2E8D5`, `dark`: `#101318`/`#15191F`), mirrored in `app/layout.tsx`'s pre-paint script and `StatusBarTogglePlugin.java` (`app/layout.tsx`'s static `viewport.themeColor` defaults to light `#E7EBF0`, and `MainActivity.java` initializes dark decor to `0xFF101318`).
+   - `useTheme` calls `syncShellTheme(theme)` on mount and on theme changes so non-reader routes also paint native system bars on cold start; `ReaderPager` calls `setStatusBarVisible(!isOverlayMode || overlayVisible)` so desktop always stays on `"chrome"` and unmount restores `"chrome"`.
+   - Whenever chrome is visible (all non-reader routes, desktop reader, and mobile/tablet reader while `overlayVisible === true`), `<meta name="theme-color">` and `StatusBarTogglePlugin` (`surface: "chrome"`) paint the top status bar and bottom navigation-bar band with the theme's `--chrome` color; when mobile/tablet reader chrome hides (`overlayVisible === false`), both switch to `surface: "paper"` (`--mushaf-paper`).
+
+## Consequences
+
+- **Supersedes** the bordered `.fq-well` navbar pill grouping, brown/gold `--surface-rim` on `.fq-chrome-bar`, the legacy `72px` absolutely-positioned rail description, and the pre-ADR-0083 `--mushaf-paper`/`--mushaf-text` values in `decisions/theming.md`.
+- **Preserves** all non-negotiable invariants: Mushaf fonts, 15-slot line rhythm, and page JSON untouched; `commitTo` sole navigation primitive (ADR 0028); CSS-gated breakpoint positioning (ADR 0043); single Sidebar trigger in `Nav` (decisions/nav.md); ICB-anchored reader height (ADR 0044); dark-theme no-drop-shadow rule (ADR 0032); `z-50` Radix ceiling; and no new animation libraries.
+- Existing Capacitor APKs fall back gracefully because `StatusBarTogglePlugin` ignores unknown keys and defaults `surface` to `visible ? "chrome" : "paper"` on the next native build.

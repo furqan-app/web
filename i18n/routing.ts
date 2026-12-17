@@ -1,9 +1,10 @@
 import { defineRouting } from 'next-intl/routing';
 import { createNavigation } from 'next-intl/navigation';
+import { DEFAULT_LOCALE, LOCALES } from './locales.mjs';
 
 export const routing = defineRouting({
-  locales: ['en', 'ar'],
-  defaultLocale: 'ar',
+  locales: LOCALES,
+  defaultLocale: DEFAULT_LOCALE,
 });
 
 export const { Link, redirect, usePathname, useRouter } = createNavigation(routing);

@@ -31,7 +31,6 @@ import {
   isMemorizationScope,
   isMemorizationStrictness,
   isModelTierPreference,
-  isTilawaModelCached,
   isTilawaOrtRuntimeCached,
   MEMORIZATION_STRICTNESS_ORDER,
   MEMORIZATION_WORD_LOCATION_ATTR,
@@ -273,7 +272,21 @@ const MemorizationContext = createContext<MemorizationContextValue | null>(
  */
 export function MemorizationProvider({ children }: { children: ReactNode }) {
   const hasWord = useCallback((ref: WordRef) => hasDomWordRef(ref), []);
-  const getActiveWordBounds = useCallback(() => getActivePanelWordBounds(), []);
+  const statusRef = useRef<EngineStatus>("idle");
+  const boundsCacheRef = useRef<{
+    valid: boolean;
+    value: ActivePageWordBounds | null;
+  }>({ valid: false, value: null });
+  const getActiveWordBounds = useCallback(() => {
+    if (statusRef.current === "listening" && boundsCacheRef.current.valid) {
+      return boundsCacheRef.current.value;
+    }
+    const computed = getActivePanelWordBounds();
+    if (statusRef.current === "listening") {
+      boundsCacheRef.current = { valid: true, value: computed };
+    }
+    return computed;
+  }, []);
   const [strictness, setStrictnessState] = useState<MemorizationStrictness>(
     DEFAULT_MEMORIZATION_STRICTNESS,
   );
@@ -457,23 +470,86 @@ export function MemorizationProvider({ children }: { children: ReactNode }) {
   // trigger), never from an idle timer — a background ONNX/WASM load made reader
   // swipes slow on mobile (ADR 0080 #833 Addendum). Still gated on both model and
   // ORT runtime being cached so it never causes network traffic (ADR 0049).
-  const statusRef = useRef(status);
   statusRef.current = status;
+
+  // Invalidate cached active-panel word bounds on page transitions, DOM panel
+  // swaps, or viewport resizes so per-position checks avoid forced reflows.
+  useEffect(() => {
+    boundsCacheRef.current = { valid: false, value: null };
+    if (status !== "listening" || typeof document === "undefined") {
+      return;
+    }
+    const invalidate = () => {
+      boundsCacheRef.current.valid = false;
+    };
+    const observeTarget =
+      (typeof document.querySelector === "function"
+        ? document.querySelector(".fq-reader-pager-strip")
+        : null) ?? document.body;
+    let observer: MutationObserver | null = null;
+    if (typeof MutationObserver !== "undefined" && observeTarget) {
+      observer = new MutationObserver(invalidate);
+      observer.observe(observeTarget, { childList: true, subtree: true });
+    }
+    if (
+      typeof window !== "undefined" &&
+      typeof window.addEventListener === "function"
+    ) {
+      window.addEventListener("resize", invalidate);
+    }
+    return () => {
+      observer?.disconnect();
+      if (
+        typeof window !== "undefined" &&
+        typeof window.removeEventListener === "function"
+      ) {
+        window.removeEventListener("resize", invalidate);
+      }
+      boundsCacheRef.current = { valid: false, value: null };
+    };
+  }, [status, trackedPage]);
+
+  // Cache local ORT runtime presence (pure Cache Storage read, zero network)
+  // while idle so `pointerdown` can kick off `prewarm` synchronously before
+  // `click` fires on fast mobile taps (ADR 0080 Addendum 2).
+  const isOrtRuntimeCachedRef = useRef<boolean | null>(null);
+  useEffect(() => {
+    if (!isModelCached) {
+      isOrtRuntimeCachedRef.current = null;
+      return;
+    }
+    if (status !== "idle") return;
+    let active = true;
+    void isTilawaOrtRuntimeCached().then((cached) => {
+      if (active) {
+        isOrtRuntimeCachedRef.current = cached;
+      }
+    });
+    return () => {
+      active = false;
+    };
+  }, [isModelCached, resolvedModelTier, status]);
 
   const prewarmOnIntent = useCallback(() => {
     if (!isModelCached || status !== "idle") return;
     if (resolvedModelTier === "full" && isAppleMobileDevice()) return;
 
+    const hasSwController =
+      typeof navigator !== "undefined" &&
+      Boolean(navigator.serviceWorker?.controller);
+    if (!hasSwController || isOrtRuntimeCachedRef.current === true) {
+      void prewarm(modelTier);
+      return;
+    }
+    if (isOrtRuntimeCachedRef.current === false) {
+      return;
+    }
+
     void (async () => {
-      if (!(await isTilawaModelCached(resolvedModelTier))) return;
-      if (
-        typeof navigator !== "undefined" &&
-        navigator.serviceWorker?.controller &&
-        !(await isTilawaOrtRuntimeCached())
-      ) {
-        return;
-      }
-      // The cache checks are async; a tap may have already started a session.
+      const ortCached = await isTilawaOrtRuntimeCached();
+      isOrtRuntimeCachedRef.current = ortCached;
+      if (!ortCached) return;
+      // The cache check is async; a tap may have already started a session.
       if (statusRef.current !== "idle") return;
       await prewarm(modelTier);
     })();

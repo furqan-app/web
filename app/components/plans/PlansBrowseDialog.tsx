@@ -65,8 +65,8 @@ const ViewHeader = ({
 }) => (
   <>
     {onBack ? <BackButton onClick={onBack} label={backLabel ?? ""} /> : null}
-    <DialogHeader>
-      <DialogTitle className="text-sm font-semibold">{title}</DialogTitle>
+    <DialogHeader className="px-10">
+      <DialogTitle className="text-[15px] font-semibold">{title}</DialogTitle>
       <DialogDescription className="sr-only">{srDescription}</DialogDescription>
     </DialogHeader>
   </>
@@ -438,12 +438,12 @@ export const PlansBrowseDialog = ({
         <DialogContent
           closeLabel={t("common.close", "Close")}
           className={cn(
-            "w-[calc(100vw-2rem)] max-h-[85dvh] grid-cols-[minmax(0,1fr)] overflow-y-auto rounded-[20px] fq-scroll-nice",
+            "max-h-[85%] grid-cols-[minmax(0,1fr)] overflow-y-auto fq-scroll-nice sm:w-[calc(100vw-2rem)]",
             view === "custom"
-              ? "sm:max-w-lg p-5 sm:p-6"
+              ? "sm:max-w-lg px-5 pt-0 sm:p-6"
               : view === "list"
-                ? "sm:max-w-md max-w-[420px] p-5"
-                : "max-w-[360px] p-5"
+                ? "sm:max-w-md px-5 pt-0 sm:p-5"
+                : "sm:max-w-[360px] px-5 pt-0 sm:p-5"
           )}
         >
           {view === "list" && renderList()}

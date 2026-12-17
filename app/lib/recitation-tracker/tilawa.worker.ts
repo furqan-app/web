@@ -9,7 +9,7 @@ import type {
   Tilawa,
   TilawaSession,
 } from "@tilawa/core";
-import { createTilawa } from "@tilawa/core/web";
+import { createFastTilawa } from "@/app/lib/recitation-tracker/tilawa-fast-boot";
 import { isTilawaModelCached } from "@/app/lib/recitation-tracker/model-cache";
 import {
   createTilawaWithFallback,
@@ -42,6 +42,79 @@ let activeSession: TilawaSession | null = null;
 let unsubscribeEvents: (() => void) | null = null;
 let unsubscribeEnded: (() => void) | null = null;
 let sessionStopped = false;
+let pendingAudio: Float32Array[] = [];
+let pendingAudioRate = 16_000;
+let activeDrainToken: symbol | null = null;
+let activeDrainPromise: Promise<void> | null = null;
+
+function mergeAudioChunks(chunks: Float32Array[]): Float32Array {
+  if (chunks.length === 1) return chunks[0];
+  let total = 0;
+  for (let i = 0; i < chunks.length; i++) {
+    total += chunks[i].length;
+  }
+  const merged = new Float32Array(total);
+  let offset = 0;
+  for (let i = 0; i < chunks.length; i++) {
+    merged.set(chunks[i], offset);
+    offset += chunks[i].length;
+  }
+  return merged;
+}
+
+function drainAudioQueue(sessionId: number): Promise<void> {
+  if (activeDrainToken !== null) {
+    return activeDrainPromise ?? Promise.resolve();
+  }
+  const token = Symbol("drain");
+  activeDrainToken = token;
+  const run = (async () => {
+    try {
+      while (
+        pendingAudio.length > 0 &&
+        !sessionStopped &&
+        activeSessionId === sessionId &&
+        activeSession
+      ) {
+        const batch = mergeAudioChunks(pendingAudio);
+        const rate = pendingAudioRate;
+        pendingAudio = [];
+        try {
+          await activeSession.pushAudio(batch, rate);
+        } catch (err) {
+          if (isSessionEndedError(err)) return;
+          if (activeSessionId === sessionId) {
+            post({
+              type: "error",
+              sessionId,
+              error: mapUnknownError(err),
+            });
+            pendingAudio = [];
+          }
+          return;
+        }
+      }
+    } finally {
+      if (activeDrainToken === token) {
+        activeDrainToken = null;
+        activeDrainPromise = null;
+      }
+      if (
+        activeDrainToken === null &&
+        !sessionStopped &&
+        activeSession &&
+        activeSessionId !== null &&
+        pendingAudio.length > 0
+      ) {
+        void drainAudioQueue(activeSessionId);
+      }
+    }
+  })();
+  if (activeDrainToken === token) {
+    activeDrainPromise = run;
+  }
+  return run;
+}
 
 function post(msg: TilawaWorkerResponse) {
   self.postMessage(msg);
@@ -90,7 +163,7 @@ async function ensureTilawa(
   activeProgressReqId = reqId;
   activeProgressSessionId = sessionId;
   loadPromiseTier = tier;
-  loadPromise = createTilawaWithFallback(createTilawa, {
+  loadPromise = createTilawaWithFallback(createFastTilawa, {
     tier,
     signal: controller.signal,
     onProgress: (progress: TilawaLoadProgress) => {
@@ -141,6 +214,7 @@ async function ensureTilawa(
 }
 
 function teardownActiveSession() {
+  pendingAudio = [];
   unsubscribeEvents?.();
   unsubscribeEvents = null;
   unsubscribeEnded?.();
@@ -158,11 +232,14 @@ async function handleStart(
   sessionStopped = false;
   activeSessionId = req.sessionId;
 
-  const cached = await isTilawaModelCached(req.tier);
+  const cached = req.cached ?? (await isTilawaModelCached(req.tier));
   post({
     type: "status",
     sessionId: req.sessionId,
-    status: cached || (tilawaInstance && tilawaTier === req.tier) ? "warming-up" : "downloading",
+    status:
+      cached || (tilawaInstance && tilawaTier === req.tier)
+        ? "warming-up"
+        : "downloading",
   });
 
   const instance = await ensureTilawa(req.tier, req.reqId, req.sessionId);
@@ -230,10 +307,14 @@ async function handleStop(req: Extract<TilawaWorkerRequest, { type: "stop" }>) {
     return;
   }
   sessionStopped = true;
+  pendingAudio = [];
   const session = activeSession;
   unsubscribeEnded?.();
   unsubscribeEnded = null;
   try {
+    if (activeDrainPromise) {
+      await activeDrainPromise.catch(() => {});
+    }
     await session.end().catch(() => {});
   } finally {
     unsubscribeEvents?.();
@@ -306,16 +387,18 @@ self.onmessage = (event: MessageEvent<TilawaWorkerRequest>) => {
       ) {
         return;
       }
-      void activeSession.pushAudio(msg.samples, msg.sampleRate).catch((err) => {
-        if (isSessionEndedError(err)) return;
-        if (activeSessionId === msg.sessionId) {
-          post({
-            type: "error",
-            sessionId: msg.sessionId,
-            error: mapUnknownError(err),
-          });
-        }
-      });
+      if (msg.samples.length === 0) {
+        return;
+      }
+      if (pendingAudio.length > 0 && pendingAudioRate !== msg.sampleRate) {
+        // Rate changes shouldn't occur mid-session (always 16 kHz), drop stale mix safely.
+        pendingAudio = [];
+      }
+      pendingAudioRate = msg.sampleRate;
+      pendingAudio.push(msg.samples);
+      if (activeDrainToken === null) {
+        void drainAudioQueue(msg.sessionId);
+      }
       return;
     }
     case "stop": {

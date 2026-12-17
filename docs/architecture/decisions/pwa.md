@@ -66,6 +66,7 @@ Active decisions for PWA & offline — page caching, Android launch/back nav, ro
 - Progress belongs on the surface that started the download. Settings shows a status row plus a Download button, and renders a progress bar **only while a download is actually in flight** — never the old ambient bar that sat there counting up on every launch regardless of whether the user had asked for anything.
 - Do not add offline write-queueing for **grant-scoped** marks — the shared-mushaf last-author-wins model (ADR 0012) makes queued offline writes a silent data-loss risk against concurrent viewers, and ADR 0061 deliberately left that hazard in place. Self marks are local-first per ADR 0061; `grantId` is the cut-off between the two.
 - The pre-cached JSON/font cache is versioned independently of Serwist's per-deploy build-asset revisioning. Only bump the page-cache version manually when a change actually affects cached page output (content JSON shape, font logic) — bumping it on every deploy would force a full re-download of the page cache for every installed user on every deploy.
+- **Offline locale switching (ADR 0084, #234):** `LanguageToggle` must call `hardNavigateIfOffline` on non-grant paths (`!pathname.startsWith("/mushaf/")`) so offline switches trigger a document navigation served from the target locale's precached shell instead of failing an RSC soft-nav. Grant routes stay online-only soft nav.
 - The pre-cache set is fully locale-independent (slim JSON + base fonts) — do not reintroduce per-locale HTML precaching; the localized app shell comes from the Serwist build manifest.
 - iOS Safari's Cache Storage quota/eviction behavior for installed web apps is stricter and less predictable than Chrome/Android; the page cache may be partially evicted there. This is an accepted platform limitation — the only mitigation is the existing "resume incomplete cache on next launch" behavior, not a guarantee of full offline coverage on iOS. (The JSON+font set is far smaller than the old full-HTML precache, easing this.)
 - The manual `pages-v{N}` version constant lives in `app/constants/offline.ts` (`PAGES_CACHE_VERSION`) — bump it there when reader markup/font logic changes. It must stay in that one module: `app/sw.ts` and `app/hooks/use-pwa-precache.ts` both import it, and the client's dismissed-flag key is derived from it, so a duplicated literal would let the cache and the flag drift onto different versions.
@@ -283,12 +284,12 @@ pair is ready — see [ADR 0065](../adr/0065-launch-splash-continuity-cover.md).
 
 ## On-Device Recitation Tracker Cache Rules (ADR 0080)
 
-**Status:** active (2026-12-02, #647)
+**Status:** active (2026-12-02, #647; updated 2026-12-14, #843)
 
-**Decision:** Register two explicit runtime rules for `TILAWA_ASSET_HOST` (`tilawa.dev`) in `app/sw.ts` ahead of `...defaultCache`: `NetworkOnly` for `/v2/models/` and `/v2/reference/` (which `@tilawa/core` caches directly inside `tilawa-models`), and `CacheFirst` under `TILAWA_ORT_CACHE_NAME` (`tilawa-ort-v1`) for `/v2/runtime/ort/` (`onnxruntime-web@1.30.0` WASM/JS chunks), with stale `TILAWA_ORT_CACHE_PREFIX` caches pruned in `activate`.
+**Decision:** Register explicit runtime rules in `app/sw.ts` ahead of `...defaultCache`: `NetworkOnly` for `TILAWA_ASSET_HOST` (`tilawa.dev`) `/v2/models/` and `/v2/reference/` (which `@tilawa/core` caches directly inside `tilawa-models`), and `CacheFirst` under `TILAWA_ORT_CACHE_NAME` (`tilawa-ort-v2`) for same-origin `/ort/1.30.0/` (`onnxruntime-web@1.30.0` pure-WASM `ort-wasm-simd-threaded.{wasm,mjs}`, plus legacy/mirror `runtime/ort/` matching), with stale `TILAWA_ORT_CACHE_PREFIX` caches (e.g. `tilawa-ort-v1`) pruned in `activate`.
 
 **Constraints:**
 - Keep these rules ahead of `...defaultCache` so large 25–68 MB model downloads never hit the 10s cross-origin `NetworkFirst` timeout or duplicate into the `cross-origin` cache.
-- Leave `globPublicPatterns` in `next.config.mjs` untouched (zero unconditional precache growth).
-- `clearTilawaModelCache()` deletes only `tilawa-models` and preserves `tilawa-ort-v1`.
+- Leave `globPublicPatterns` in `next.config.mjs` untouched (zero unconditional precache growth, and `public/ort/` stays gitignored and build-copied).
+- `clearTilawaModelCache()` deletes `tilawa-models` and the pre-built IndexedDB `tilawa-ref-index-v1`, while preserving `tilawa-ort-v2`.
 

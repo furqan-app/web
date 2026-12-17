@@ -96,18 +96,23 @@ export const Nav = () => {
     <nav
       ref={navRef}
       className={cn(
-        // fq-chrome-bar: opaque face, rim and cast from one rule in every
-        // theme. Replaces `bg-background/75 backdrop-blur-md` plus a hardcoded
-        // rgba shadow — glass over a (7,15,23) desk is a hole, not a bar.
-        "fq-chrome-bar relative z-10 text-foreground px-4",
+        // fq-chrome-bar: opaque Material tonal surface seamless with OS status
+        // bar & safe-area (ADR 0083). Keeps relative z-10 in non-overlay mode.
+        "fq-chrome-bar relative z-10 text-foreground",
         isOnPagesRoute && "fq-nav-overlay-page",
         isOnPagesRoute && overlayVisible && "fq-nav-visible",
       )}
-      style={{ paddingTop: "env(safe-area-inset-top, 0px)" }}
+      style={{
+        paddingTop: "env(safe-area-inset-top, 0px)",
+        paddingLeft: "max(0.75rem, env(safe-area-inset-left, 0px))",
+        paddingRight: "max(0.75rem, env(safe-area-inset-right, 0px))",
+      }}
     >
-      <div className="relative h-11 md:h-14 flex items-center gap-2">
+      <div className="relative h-12 md:h-14 flex items-center gap-0.5 md:gap-1.5">
         <FurqanLogo className="order-1 shrink-0" />
-        <span className="hidden md:block h-4 w-px bg-border shrink-0 order-2 mx-1" aria-hidden="true" />
+        {isOnPagesRoute && (
+          <div className="fq-nav-center-spacer order-3 flex-1 min-w-0" aria-hidden="true" />
+        )}
         {isOnPagesRoute && (
           <button
             type="button"
@@ -115,34 +120,43 @@ export const Nav = () => {
             aria-label={open ? "Close navigation" : "Open navigation"}
             aria-expanded={open}
             className={cn(
-              "fq-focus-ring order-3 min-w-0 max-w-full overflow-hidden shrink md:shrink-0 flex items-center justify-center gap-1.5 md:gap-2.5 h-8 px-2.5 md:h-9 md:px-3 rounded-lg bg-[var(--nav-tab-bg)] border border-border/60 hover:bg-[hsl(var(--well)/var(--well-alpha))] hover:border-border cursor-pointer transition-[color,background-color,border-color,transform] duration-150 active:scale-[0.97] motion-reduce:transition-none motion-reduce:active:scale-100 group",
-              open && "bg-[hsl(var(--well)/var(--well-alpha))] border-primary/50",
+              "fq-focus-ring order-4 min-w-0 max-w-full overflow-hidden shrink md:shrink-0 flex items-center justify-center min-h-10 px-2.5 py-1 rounded-xl bg-transparent cursor-pointer transition-[color,background-color,transform] duration-150 active:scale-[0.96] active:bg-[hsl(var(--chrome-tonal))] motion-reduce:transition-none motion-reduce:active:scale-100 group",
+              open && "bg-[hsl(var(--chrome-tonal))]",
             )}
           >
             {currentSurah ? (
-              <span className="flex items-center gap-1.5 md:gap-2.5 min-w-0">
-                {isRTL ? (
-                  <span
-                    className="font-surahnames text-[19px] md:text-[21px] leading-none whitespace-nowrap text-foreground shrink-0"
-                    translate="no"
-                  >
-                    {String(currentSurah.id).padStart(3, "0")}
-                  </span>
-                ) : (
-                  <span className="text-xs md:text-sm font-semibold leading-none truncate text-foreground min-w-0">
-                    {currentSurah.name_simple}
-                  </span>
-                )}
+              <span className="fq-surah-trigger-stack min-w-0">
+                <span className="flex items-center gap-1 min-w-0">
+                  {isRTL ? (
+                    <span
+                      className="font-surahnames text-[18px] md:text-[22px] leading-none whitespace-nowrap text-foreground shrink-0"
+                      translate="no"
+                    >
+                      {String(currentSurah.id).padStart(3, "0")}
+                    </span>
+                  ) : (
+                    <span className="text-xs md:text-sm font-medium leading-tight truncate text-foreground min-w-0">
+                      {currentSurah.name_simple}
+                    </span>
+                  )}
+                  <ChevronDown
+                    className={cn(
+                      "fq-surah-chevron-compact size-3 shrink-0 text-[hsl(var(--control-inert))] transition-transform duration-200 motion-reduce:transition-none",
+                      open && "rotate-180",
+                    )}
+                    strokeWidth={2}
+                  />
+                </span>
                 {currentJuzHizb && (
                   <>
-                    <span className="h-3 md:h-3.5 w-px bg-border/80 shrink-0" aria-hidden="true" />
-                    <span className="flex items-center gap-1 md:gap-1.5 text-[11px] md:text-xs leading-none font-medium text-muted-foreground whitespace-nowrap shrink-0">
+                    <span
+                      className="fq-surah-trigger-sep h-3.5 w-px bg-[hsl(var(--chrome-hairline))] shrink-0"
+                      aria-hidden="true"
+                    />
+                    <span className="flex items-center gap-1 text-[11px] md:text-xs leading-tight font-normal text-[hsl(var(--control-inert))] whitespace-nowrap shrink-0">
                       {t("juz", "Juz")} {toLocaleNumeral(currentJuzHizb.juz, locale)}
-                      {/* Identity, not state: juz/hizb is the page's own
-                          metadata — where you are — so the separator takes
-                          the warm accent. */}
-                      <span className="hidden min-[390px]:inline text-accent-foreground" aria-hidden="true">•</span>
-                      <span className="hidden min-[390px]:inline">
+                      <span className="hidden min-[360px]:inline opacity-60" aria-hidden="true">·</span>
+                      <span className="hidden min-[360px]:inline">
                         {t("hizb", "Hizb")} {toLocaleNumeral(currentJuzHizb.hizb, locale)}
                       </span>
                     </span>
@@ -150,68 +164,66 @@ export const Nav = () => {
                 )}
                 <ChevronDown
                   className={cn(
-                    "size-3 md:size-3.5 shrink-0 text-muted-foreground group-hover:text-foreground transition-transform duration-200 motion-reduce:transition-none",
+                    "fq-surah-chevron-desktop hidden size-3 shrink-0 text-[hsl(var(--control-inert))] transition-transform duration-200 motion-reduce:transition-none",
                     open && "rotate-180",
                   )}
                   strokeWidth={2}
                 />
               </span>
             ) : (
-              <PanelLeftOpen className={cn("size-4", isRTL && "rotate-180")} strokeWidth={1.8} />
+              <PanelLeftOpen className={cn("size-[19px]", isRTL && "rotate-180")} strokeWidth={1.75} />
             )}
           </button>
         )}
-        {isOnPagesRoute && showContinueReading && (
-          <span className="hidden md:block h-4 w-px bg-border shrink-0 order-4 mx-1" aria-hidden="true" />
-        )}
         {showContinueReading && (
-          <ContinueReadingLink className={cn("order-4 shrink-0", isOnPagesRoute && "hidden md:flex")} />
+          <ContinueReadingLink
+            className={cn(
+              isOnPagesRoute ? "order-5 hidden md:flex" : "order-2",
+              "shrink-0",
+            )}
+          />
         )}
         <div className="order-5 flex-1 min-w-0" aria-hidden="true" />
 
-        {/* The secondary cluster. Grouped in one recessed well so it reads as a
-            single dimmed group rather than three things that each look like
-            the main action — the lab's navbar is the reference. Below md the
-            well drops its border and fill (fq-chrome-well): its other members
-            have already relocated into the account menu, and a lone icon in a
-            pill outline is noise. */}
-        <div className="fq-well fq-chrome-well order-6 shrink-0">
-          <SearchBar />
-          {isDesktopUp && fullscreenEnabled && (
-            <button
-              type="button"
-              className="fq-chrome-btn fq-focus-ring hidden md:flex size-7"
-              onClick={toggleFullscreen}
-              aria-label={isFullscreen ? "Exit focus mode" : "Enter focus mode"}
-              aria-pressed={isFullscreen}
-            >
-              {isFullscreen ? (
-                <Minimize2 className="size-4" strokeWidth={1.8} />
-              ) : (
-                <Maximize2 className="size-4" strokeWidth={1.8} />
-              )}
-            </button>
+        {/* Integrated search trigger: sits on start alongside FurqanLogo on
+            <1367px reader routes (symmetric with Settings + UserMenu), and
+            rejoins the trailing utilities cluster on desktop and non-reader routes. */}
+        <div
+          className={cn(
+            "fq-chrome-well flex items-center gap-0.5 md:gap-1 shrink-0",
+            isOnPagesRoute ? "fq-nav-search-reader" : "order-6",
           )}
+        >
+          <SearchBar />
         </div>
 
-        <span className="hidden md:block h-4 w-px bg-border shrink-0 order-7 mx-1" aria-hidden="true" />
+        {isDesktopUp && fullscreenEnabled && (
+          <button
+            type="button"
+            className="fq-chrome-btn fq-focus-ring hidden md:flex size-9 order-7"
+            onClick={toggleFullscreen}
+            aria-label={isFullscreen ? "Exit focus mode" : "Enter focus mode"}
+            aria-pressed={isFullscreen}
+          >
+            {isFullscreen ? (
+              <Minimize2 className="size-[18px]" strokeWidth={1.75} />
+            ) : (
+              <Maximize2 className="size-[18px]" strokeWidth={1.75} />
+            )}
+          </button>
+        )}
 
-        {/* The one live control on this surface, outside the well and warmer at
-            rest, so which icon actually opens something is legible without
-            hovering it. */}
         <button
           type="button"
           data-testid="nav-settings-button"
           onClick={() => openSettings()}
           aria-label={t("settings", "Settings")}
-          className="fq-chrome-btn-live fq-focus-ring flex size-7 order-8 shrink-0"
+          className="fq-chrome-btn-live fq-focus-ring flex size-10 md:size-9 order-8 shrink-0"
         >
-          <Settings className="size-[18px]" strokeWidth={1.8} />
+          <Settings className="size-[19px] md:size-[18px]" strokeWidth={1.75} />
         </button>
 
-        <span className="hidden md:block h-4 w-px bg-border shrink-0 order-9 mx-1" aria-hidden="true" />
-
-        <div className="order-10 shrink-0">
+        <div className="order-9 shrink-0">
           <UserMenu />
         </div>
       </div>

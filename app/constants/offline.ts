@@ -7,6 +7,7 @@
 // mushaf-editions.ts has no DOM/React dependency (plain data), so importing
 // it here — and transitively into the service worker — is safe.
 import { QCF_V1_MUSHAF_ID, getMushafEdition } from "@utils/mushaf-editions";
+import { LOCALES } from "@/i18n/locales.mjs";
 
 // The edition the consent-gated first-run gate / post-install prompt download,
 // and the one the SW's reader-HTML-miss probe falls back to. Independent of
@@ -40,11 +41,10 @@ export const pageJsonUrl = (mushafId: number, id: number) =>
 export const versePagesUrl = (mushafId: number) =>
   `/quran/verse-pages/${mushafId}.json`;
 
-// Hardcoded rather than imported from i18n/routing.ts — that module pulls in
-// next-intl's routing/navigation code, which has no reason to be bundled into
-// the service worker. isSelfReaderPage below (and its sibling matchers)
-// already hardcode the same two locales; mirrors that convention.
-export const FALLBACK_LOCALES = ["ar", "en"] as const;
+// Derived from zero-dependency i18n/locales.mjs (ADR 0084) so the service
+// worker, next.config.mjs, and client code share a single locale list without
+// pulling next-intl into the worker bundle.
+export const FALLBACK_LOCALES = LOCALES;
 
 // The offline-navigation fallback document (ADR 0014 Addendum 3): page 1's
 // real reader-page HTML, for every visitor (both locales) — independent of,
@@ -71,14 +71,13 @@ export const offlineFallbackUrl = (locale: (typeof FALLBACK_LOCALES)[number]) =>
   `/offline-${locale}.html`;
 
 // Offline app-shell pages (ADR 0014 Addendum 10, #591; home roots added by
-// Addendum 11, #720): /{ar,en}/marks, /{ar,en}/search, and the bare /{ar,en}
-// home roots are precached shells like fallbackDocumentUrl above — the three
-// exceptions to the terminal-doc rule, because all three pages resolve their
-// content client-side. The same six paths are appended to the precache
-// manifest in next.config.mjs's manifestTransforms (plain ESM there cannot
-// import this TS module — the same duplication constraint as FALLBACK_LOCALES
-// above), and app/sw.ts's isAppShellPage rule serves query-bearing
-// navigations from them. A seventh shell updates all three sites.
+// Addendum 11, #720): /{locale}/marks, /{locale}/search, and the bare
+// /{locale} home roots are precached shells like fallbackDocumentUrl above —
+// the three exceptions to the terminal-doc rule, because all three pages
+// resolve their content client-side. Both next.config.mjs and this module
+// derive their locale list from i18n/locales.mjs (ADR 0084), and app/sw.ts's
+// isAppShellPage rule serves query-bearing navigations from them. A seventh
+// shell updates all three sites.
 
 // Synthetic cache entry written only after a fully successful precache run.
 // Per-edition (ADR 0014 Addendum 5) — a shared sentinel would report an
@@ -276,14 +275,17 @@ export { QURAN_LAST_CHAPTER_ID as TAFSIR_TOTAL_CHAPTERS } from "@/app/constants/
 // ---------------------------------------------------------------------------
 // On-device Recitation Tracker (ADR 0080) — `@tilawa/core` caches its own
 // ONNX model and phoneme reference inside `TILAWA_MODEL_CACHE_NAME` via the
-// Cache API, while onnxruntime-web WASM/JS runtime files are served from
-// `TILAWA_ASSET_HOST` (or an optional `NEXT_PUBLIC_TILAWA_ASSET_BASE` mirror)
-// and cached by `app/sw.ts` in `TILAWA_ORT_CACHE_NAME`.
+// Cache API, while version-pinned pure-WASM onnxruntime-web files are served
+// same-origin from `TILAWA_LOCAL_ORT_BASE_PATH` (or an optional mirror) and
+// cached by `app/sw.ts` in `TILAWA_ORT_CACHE_NAME`.
 // ---------------------------------------------------------------------------
 export const TILAWA_ASSET_HOST = "tilawa.dev";
 export const TILAWA_DEFAULT_ASSET_BASE = "https://tilawa.dev/v2/";
 export const TILAWA_MODEL_CACHE_NAME = "tilawa-models";
-export const TILAWA_ORT_CACHE_VERSION = 1;
+export const TILAWA_ORT_RUNTIME_VERSION = "1.30.0";
+export const TILAWA_LOCAL_ORT_PREFIX = "/ort/";
+export const TILAWA_LOCAL_ORT_BASE_PATH = `${TILAWA_LOCAL_ORT_PREFIX}${TILAWA_ORT_RUNTIME_VERSION}/`;
+export const TILAWA_ORT_CACHE_VERSION = 2;
 export const TILAWA_ORT_CACHE_PREFIX = "tilawa-ort-v";
 export const TILAWA_ORT_CACHE_NAME = `${TILAWA_ORT_CACHE_PREFIX}${TILAWA_ORT_CACHE_VERSION}`;
 
@@ -361,7 +363,16 @@ export function isTilawaModelOrReferenceUrl(
 export function isTilawaOrtRuntimeUrl(
   url: URL,
   mirrorAssetBase: string | undefined = TILAWA_MIRROR_ASSET_BASE,
+  sameOrigin?: boolean,
 ): boolean {
+  const isSameOrigin =
+    sameOrigin ??
+    (typeof self !== "undefined" &&
+      typeof self.location?.origin === "string" &&
+      url.origin === self.location.origin);
+  if (isSameOrigin && url.pathname.startsWith(TILAWA_LOCAL_ORT_PREFIX)) {
+    return true;
+  }
   if (matchesAssetBasePrefix(url, TILAWA_DEFAULT_ASSET_BASE, ["runtime/ort/"])) {
     return true;
   }

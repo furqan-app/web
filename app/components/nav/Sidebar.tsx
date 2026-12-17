@@ -11,7 +11,6 @@ import PagePicker from "./PagePicker";
 import { SurahResult } from "@types";
 import { RubWithVerses } from "@/app/types/prisma";
 import { Search, SearchX, X } from "lucide-react";
-import { Button } from "@/components/ui/button";
 import {
   Sheet,
   SheetContent,
@@ -237,7 +236,7 @@ const Sidebar = ({ surahs, rubs }: Props) => {
             }
           }
         }}
-        overlayStyle={{ top: "calc(3.5rem + env(safe-area-inset-top, 0px))" }}
+        overlayClassName="fq-sidebar-below-nav"
         // top + bottom, never top + height: the height is left to resolve from the
         // initial containing block (ADR 0044). `calc(100dvh - …)` here went stale
         // across the installed PWA's fullscreen transition exactly as the reader's
@@ -246,29 +245,31 @@ const Sidebar = ({ surahs, rubs }: Props) => {
         // for a different reason. `height: auto` is required to defeat the `h-full`
         // in SheetContent's own side variant; with all three of top/height/bottom
         // set the box is over-constrained and the browser drops `bottom`.
+        // Responsive `top` lives in CSS (`.fq-sidebar-below-nav`, globals.css,
+        // ADR 0043): full-height from `top: 0` on mobile (<768px) and flush below
+        // the h-14 (3.5rem) navbar on md+ (#841).
         style={{
-          top: "calc(3.5rem + env(safe-area-inset-top, 0px))",
           bottom: 0,
           height: "auto",
         }}
-        className="w-72 max-w-[85vw] p-0 flex flex-col overflow-hidden"
+        className="fq-sidebar-below-nav w-72 max-w-[85vw] p-0 flex flex-col overflow-hidden"
       >
         <SheetDescription className="sr-only">
           {t("sidebar.description", "Browse surahs and rubs to jump to a page.")}
         </SheetDescription>
-        <div className="flex items-center justify-between px-4 py-2.5 border-b border-border shrink-0">
-          <SheetTitle className="text-[15px] font-semibold text-foreground">
+        <div className="fq-sidebar-header flex items-center justify-between gap-2 px-3 pb-2.5 pt-[max(0.625rem,env(safe-area-inset-top,0px))] md:py-2.5 border-b fq-chrome-divider shrink-0">
+          <span className="size-9 shrink-0" aria-hidden="true" />
+          <SheetTitle className="flex-1 truncate text-center text-[15px] font-semibold text-foreground">
             {t("sidebar.title", "Quran navigation")}
           </SheetTitle>
           <SheetClose asChild>
-            <Button
-              variant="ghost"
-              size="icon"
-              className="h-8 w-8 text-muted-foreground hover:text-foreground"
+            <button
+              type="button"
+              className="fq-chrome-btn fq-focus-ring size-9 shrink-0"
               aria-label={tSidebar("close")}
             >
-              <X className="h-4 w-4" />
-            </Button>
+              <X className="size-[18px]" strokeWidth={1.8} />
+            </button>
           </SheetClose>
         </div>
         <Tabs

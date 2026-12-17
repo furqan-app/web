@@ -14,15 +14,17 @@ declare global {
 const mockPrewarmOnIntent = vi.fn();
 let mockMemorizationStatus: TrackerStatus = "idle";
 let mockOverlay = { isOverlayMode: true, overlayVisible: false };
+let mockRecitationStatus: "idle" | "playing" | "paused" | "loading" = "idle";
+let mockRecitationSettings = { reciterId: 1, perAyahRepeatCount: 1, playbackSpeed: 1 };
 
 vi.mock("@/app/contexts/RecitationContext", () => ({
   useRecitation: () => ({
-    status: "idle",
-    currentVerseKey: null,
-    recitedPage: null,
+    status: mockRecitationStatus,
+    currentVerseKey: mockRecitationStatus === "idle" ? null : "2:255",
+    recitedPage: mockRecitationStatus === "idle" ? null : 42,
     chapters: [],
     reciters: [],
-    settings: { reciterId: 1, perAyahRepeatCount: 1, playbackSpeed: 1 },
+    settings: mockRecitationSettings,
     updateSettings: vi.fn(),
     pageFirstVerseKey: "1:1",
     play: vi.fn(),
@@ -84,6 +86,7 @@ vi.mock("lucide-react", () => ({
   ChevronRight: (props: any) => <span {...props} />,
   ChevronsUpDown: (props: any) => <span {...props} />,
   CircleUserRound: (props: any) => <span {...props} />,
+  Headphones: (props: any) => <span {...props} />,
   Mic: (props: any) => <span {...props} />,
   Pause: (props: any) => <span {...props} />,
   Play: (props: any) => <span {...props} />,
@@ -116,6 +119,8 @@ describe("RecitationPlayerBar overlay toggle during memorization", () => {
     globalThis.IS_REACT_ACT_ENVIRONMENT = true;
     mockMemorizationStatus = "idle";
     mockOverlay = { isOverlayMode: true, overlayVisible: false };
+    mockRecitationStatus = "idle";
+    mockRecitationSettings = { reciterId: 1, perAyahRepeatCount: 1, playbackSpeed: 1 };
   });
 
   it("hides with overlay when memorization is idle", () => {
@@ -160,5 +165,68 @@ describe("RecitationPlayerBar overlay toggle during memorization", () => {
       trigger.props.onPointerDown();
     });
     expect(mockPrewarmOnIntent).toHaveBeenCalledTimes(1);
+  });
+
+  it("renders icons-only controls in idle mode without visible text labels beneath icons (ADR 0083)", () => {
+    let renderer!: ReactTestRenderer;
+    act(() => {
+      renderer = create(<RecitationPlayerBar />);
+    });
+    const memTrigger = renderer.root.find(
+      (node) => node.type === "button" && node.props["data-testid"] === "memorization-start-button",
+    );
+    expect(memTrigger.props["aria-label"]).toBe("Start memorization");
+    expect(memTrigger.children.every((c) => typeof c !== "string")).toBe(true);
+    expect(
+      renderer.root.findAll(
+        (node) => typeof node.props.className === "string" && node.props.className.includes("fq-recitation-mem-label"),
+      ),
+    ).toHaveLength(0);
+    expect(
+      renderer.root.findAll(
+        (node) => typeof node.props.className === "string" && node.props.className.includes("fq-tray-grip"),
+      ),
+    ).toHaveLength(1);
+    // Idle transport wrapper must stay a real flex box (never display:contents) so E2E layout measurements work.
+    const transportZone = renderer.root.find(
+      (node) =>
+        node.type === "div" &&
+        typeof node.props.className === "string" &&
+        node.props.className.includes("fq-rail-transport"),
+    );
+    expect(transportZone.props.className).not.toContain("contents");
+    // Idle Play button uses bare outline chrome styling rather than the active tonal circle.
+    const listenBtn = renderer.root.find(
+      (node) => node.type === "button" && node.props["data-state"] === "idle",
+    );
+    expect(listenBtn.props.className).toContain("fq-chrome-btn-live");
+    expect(listenBtn.props.className).not.toContain("fq-recitation-play");
+  });
+
+  it("elevates Play/Pause into fq-recitation-play with progress ring and highlights active repeat/speed while playing", () => {
+    mockRecitationStatus = "playing";
+    mockRecitationSettings = { reciterId: 1, perAyahRepeatCount: 3, playbackSpeed: 1.25 };
+    let renderer!: ReactTestRenderer;
+    act(() => {
+      renderer = create(<RecitationPlayerBar />);
+    });
+    const pauseBtn = renderer.root.find(
+      (node) => node.type === "button" && node.props["data-state"] === "playing",
+    );
+    expect(pauseBtn.props.className).toContain("fq-recitation-play");
+    expect(pauseBtn.props["aria-pressed"]).toBe(true);
+    expect(
+      renderer.root.findAll(
+        (node) => typeof node.props.className === "string" && node.props.className.includes("fq-recitation-play-ring"),
+      ),
+    ).toHaveLength(1);
+
+    const tonalActiveButtons = renderer.root.findAll(
+      (node) =>
+        node.type === "button" &&
+        typeof node.props.className === "string" &&
+        node.props.className.includes("fq-chrome-tonal-active"),
+    );
+    expect(tonalActiveButtons).toHaveLength(2);
   });
 });

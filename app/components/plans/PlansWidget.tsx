@@ -525,8 +525,8 @@ export const PlansWidget = () => {
           </span>
         </SheetTrigger>
 
-        <SheetContent side="bottom" closeLabel={t("common.close", "Close")} className="max-h-[70dvh] overflow-y-auto fq-scroll-nice">
-          <SheetHeader>
+        <SheetContent side="bottom" closeLabel={t("common.close", "Close")} className="max-h-[70%] overflow-y-auto fq-scroll-nice lg:max-w-2xl lg:mx-auto lg:border-x">
+          <SheetHeader className="px-10 pt-1 pb-2 border-b fq-chrome-divider">
             <SheetTitle>{t("plans.widget.title", "Today's wird")}</SheetTitle>
             <SheetDescription className="sr-only">
               {t("plans.widget.description", "Assignments due on this page for your active plans.")}

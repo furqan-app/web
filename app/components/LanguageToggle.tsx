@@ -1,16 +1,13 @@
 "use client";
 
-import { useState } from "react";
+import { useState, type MouseEvent } from "react";
 import { useLocale } from "next-intl";
 import { useRouter, usePathname } from "@/i18n/routing";
+import { LOCALE_METADATA, type SupportedLocale } from "@/i18n/locales.mjs";
 import { ChevronDown, Check } from "lucide-react";
 import useTranslations from "@hooks/use-translations";
+import { hardNavigateIfOffline } from "@utils/platform";
 import { cn } from "@/lib/utils";
-
-const LANGUAGES = [
-  { code: "ar", label: "العربية" },
-  { code: "en", label: "English" },
-] as const;
 
 export const LanguageToggle = () => {
   const [expanded, setExpanded] = useState(false);
@@ -19,9 +16,13 @@ export const LanguageToggle = () => {
   const currentLang = useLocale();
   const t = useTranslations();
 
-  const activeLabel = LANGUAGES.find((l) => l.code === currentLang)?.label ?? currentLang;
+  const activeLabel =
+    LOCALE_METADATA.find((l) => l.code === currentLang)?.label ?? currentLang;
 
-  const switchTo = (lang: "ar" | "en") => {
+  const switchTo = (
+    e: MouseEvent<HTMLButtonElement>,
+    lang: SupportedLocale,
+  ) => {
     setExpanded(false);
     if (lang === currentLang) return;
     // Preserve the query string across the locale switch (e.g. ?highlight=…
@@ -29,6 +30,14 @@ export const LanguageToggle = () => {
     // strips the query, and a useSearchParams() hook would force a
     // Suspense/CSR bailout on these statically generated pages.
     const search = typeof window !== "undefined" ? window.location.search : "";
+    const normalizedPath = pathname === "/" ? "" : pathname;
+    const targetHref = `/${lang}${normalizedPath}${search}`;
+    // When offline on non-grant routes, hard-navigate so the service worker
+    // serves the precached target-locale shell instead of failing an RSC fetch
+    // (ADR 0084; grant routes stay online-only soft nav per platform.ts).
+    if (!pathname.startsWith("/mushaf/") && hardNavigateIfOffline(e, targetHref)) {
+      return;
+    }
     router.push(`${pathname}${search}`, { locale: lang });
   };
 
@@ -62,13 +71,13 @@ export const LanguageToggle = () => {
 
       {expanded && (
         <div className="fq-section-drawer">
-          {LANGUAGES.map(({ code, label }) => {
+          {LOCALE_METADATA.map(({ code, label }) => {
             const isActive = currentLang === code;
             return (
               <button
                 key={code}
                 type="button"
-                onClick={() => switchTo(code)}
+                onClick={(e) => switchTo(e, code)}
                 className="fq-section-drawer-row"
               >
                 <span

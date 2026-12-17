@@ -242,8 +242,7 @@
     "munfasilRule": "madd",
     "avatar": "/images/reciters/ahmad-nufais.webp",
     "provider": "static-timings",
-    "source": "muslimappuz",
-    "sourceFile": "data/Ahmad_Al_Nufais_mq259.json.gz",
+    "source": "mms-fa",
     "audioUrlTemplate": "https://cdn.mp3quran.net/audio/ahmad-nufais/r1/{SSS}.mp3"
   }
 ]
