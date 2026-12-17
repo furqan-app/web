@@ -337,36 +337,31 @@ export function QuranHeartMapTab() {
           <SheetContent
             side="bottom"
             hideDefaultClose
-            className="min-h-[48dvh] sm:min-h-[420px] max-h-[88dvh] overflow-y-auto rounded-t-[32px] px-5 sm:px-6 pt-3 pb-12 sm:pb-16 fq-scroll-nice border-t border-border/60 fq-panel-cast"
+            className="min-h-[48%] max-h-[88%] flex flex-col p-0 gap-0 overflow-hidden"
           >
-            {/* Grab handle & mobile dismiss header */}
-            <div className="flex flex-col gap-2 pb-3 border-b border-border/40 mb-4 sticky top-0 bg-background/95 backdrop-blur-sm z-10 -mx-5 px-5 sm:-mx-6 sm:px-6">
-              <button
-                type="button"
-                onClick={() => setMobileSheetOpen(false)}
-                className="w-12 h-1.5 rounded-full bg-muted-foreground/30 hover:bg-muted-foreground/50 transition-colors mx-auto cursor-pointer focus:outline-none"
-                aria-label={t("close")}
-              />
-              <div className="flex items-center justify-between">
-                <SheetTitle className="text-sm font-semibold text-foreground">
-                  {t("plans.heart.inspector.sheetTitle")}
-                </SheetTitle>
-                <SheetClose className="size-10 rounded-full bg-muted/80 hover:bg-muted text-muted-foreground hover:text-foreground flex items-center justify-center transition-colors fq-focus-ring">
-                  <X className="size-4" />
-                  <span className="sr-only">{t("close")}</span>
-                </SheetClose>
-              </div>
+            {/* Centered header with borderless close button */}
+            <div data-sheet-drag-header="true" className="shrink-0 flex items-center justify-between gap-2 px-4 pt-1 pb-3 border-b fq-chrome-divider">
+              <span className="size-9 shrink-0" aria-hidden="true" />
+              <SheetTitle className="flex-1 truncate text-center text-[15px] font-semibold text-foreground">
+                {t("plans.heart.inspector.sheetTitle")}
+              </SheetTitle>
+              <SheetClose className="fq-chrome-btn fq-focus-ring size-9 shrink-0">
+                <X className="size-[18px]" strokeWidth={1.8} />
+                <span className="sr-only">{t("close")}</span>
+              </SheetClose>
             </div>
             <SheetDescription className="sr-only">
               {t("plans.heart.inspector.sheetDescription")}
             </SheetDescription>
-            <SurahInspector
-              chapterId={selectedSurahId}
-              surahRecords={memorizationMap[selectedSurahId]}
-              onUpdateBatch={handleUpdateBatch}
-              isUpdating={isUpdating}
-              variant="embedded"
-            />
+            <div className="min-h-0 flex-1 overflow-y-auto fq-scroll-nice px-5 sm:px-6 pt-4 pb-[max(1.5rem,calc(1rem+env(safe-area-inset-bottom,0px)))]">
+              <SurahInspector
+                chapterId={selectedSurahId}
+                surahRecords={memorizationMap[selectedSurahId]}
+                onUpdateBatch={handleUpdateBatch}
+                isUpdating={isUpdating}
+                variant="embedded"
+              />
+            </div>
           </SheetContent>
         </Sheet>
       </div>

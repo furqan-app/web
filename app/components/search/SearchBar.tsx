@@ -12,7 +12,7 @@ import { useReaderBasePath } from "@hooks/use-reader-base-path";
 import { useCloseOnBackGesture } from "@/app/hooks/use-close-on-back-gesture";
 import { hardNavigateIfOffline } from "@/app/utils/platform";
 import { Input } from "@/components/ui/input";
-import { Loader2, Search, SearchX, ArrowLeft } from "lucide-react";
+import { Loader2, Search, SearchX, ArrowLeft, ChevronLeft, ChevronRight, X } from "lucide-react";
 import { EmptyStateCard } from "@/app/components/ui/EmptyStateCard";
 import {
     Sheet,
@@ -84,87 +84,162 @@ export const SearchBar = () => {
                 grouped-control treatment rather than its own background. It
                 previously had no focus style at all. */}
             <button
-                className="fq-chrome-btn fq-focus-ring size-7"
+                className="fq-chrome-btn fq-focus-ring size-10 md:size-9"
                 onClick={() => setOpen(true)}
                 aria-label={t("search.placeholder", "Search the Quran...")}
             >
-                <Search className="size-4" strokeWidth={1.8} />
+                <Search className="size-[19px] md:size-[18px]" strokeWidth={1.75} />
             </button>
 
-            {/* Full-screen search overlay. ICB-anchored sizing
-                (decisions/reader.md: no viewport unit for full-viewport
-                heights; decisions/nav.md: top + bottom size the box with
-                height auto): h-screen (100vh) goes stale when the shell's
-                soft keyboard resizes the window without re-resolving
-                viewport units, blanking the results in the native shell
-                while the PWA stays fine. Root scrolling is neutralized
-                below so the results container is the single scroller. */}
+            {/* Compact top-floating search sheet. ICB-anchored percentage
+                max-height (no dvh per ADR 0044) with h-auto so it stays tight
+                when idle and expands smoothly for results without fighting the
+                soft keyboard. */}
             <Sheet open={open} onOpenChange={setOpen}>
                 <SheetContent
                     side="top"
                     hideDefaultClose
                     overlayClassName="!z-[52]"
-                    className="!z-[52] bottom-0 h-auto overflow-visible p-0 flex flex-col"
+                    className="!z-[52] bottom-auto h-auto max-h-[80%] overflow-hidden p-0 flex flex-col gap-0 rounded-b-[24px] sm:inset-x-auto sm:left-1/2 sm:-translate-x-1/2 sm:top-3 sm:w-[min(540px,calc(100%-2rem))] sm:rounded-[22px] sm:border"
                     onOpenAutoFocus={(e) => {
                         e.preventDefault();
                         inputRef.current?.focus();
                     }}
                 >
                     <SheetTitle className="sr-only">
-                        {t("search.placeholder", "Search the Quran...")}
+                        {t("search.placeholder", "Search the Quran…")}
                     </SheetTitle>
                     <SheetDescription className="sr-only">
-                        {t("search.description", "Search for a surah or verse by name or number.")}
+                        {t("search.description", "Search for a surah, verse number, or words from a verse.")}
                     </SheetDescription>
                     {/* Input row — outer wrapper absorbs safe-area / PWA fullscreen
                         top clearance without compressing the inner h-14 row (#800). */}
-                    <div className="fq-search-sheet-header border-b border-border shrink-0 pt-[env(safe-area-inset-top,0px)]">
+                    <div className="fq-search-sheet-header border-b fq-chrome-divider shrink-0 pt-[env(safe-area-inset-top,0px)]">
                         <div className="flex items-center gap-2 h-14 px-3">
                             <button
+                                type="button"
                                 onClick={() => setOpen(false)}
-                                className="fq-chrome-btn fq-focus-ring size-7"
+                                className="fq-chrome-btn-live fq-focus-ring size-9"
                                 aria-label="Close search"
                             >
-                                <ArrowLeft className="size-5" strokeWidth={1.7} />
+                                <ArrowLeft className="size-[18px] rtl:rotate-180" strokeWidth={1.8} />
                             </button>
                             <div className="relative flex-1">
-                                {isLoading && (
+                                <Search
+                                    className="pointer-events-none absolute start-3 top-1/2 -translate-y-1/2 size-3.5 text-muted-foreground"
+                                    strokeWidth={1.8}
+                                    aria-hidden="true"
+                                />
+                                {isLoading ? (
                                     <div className="absolute end-3 top-1/2 -translate-y-1/2 z-10">
-                                        <Loader2 className="size-4 animate-spin text-muted-foreground" />
+                                        <Loader2 className="size-3.5 animate-spin text-muted-foreground" />
                                     </div>
-                                )}
+                                ) : query.length > 0 ? (
+                                    <button
+                                        type="button"
+                                        onClick={() => {
+                                            handleQueryChange("");
+                                            inputRef.current?.focus();
+                                        }}
+                                        className="fq-chrome-btn fq-focus-ring absolute end-1.5 top-1/2 -translate-y-1/2 z-10 size-7"
+                                        aria-label={t("search.clear", "Clear search")}
+                                    >
+                                        <X className="size-3.5" strokeWidth={1.8} />
+                                    </button>
+                                ) : null}
                                 <Input
                                     ref={inputRef}
                                     type="text"
                                     value={query}
                                     onChange={(e) => handleQueryChange(e.target.value)}
-                                    placeholder={t("search.placeholder", "Search the Quran...")}
-                                    className="pe-9 bg-muted border-0 focus-visible:ring-0"
+                                    placeholder={t("search.placeholder", "Search the Quran…")}
+                                    className="h-9 ps-9 pe-9 rounded-xl bg-[hsl(var(--chrome-tonal))] border-0 text-[13px] placeholder:text-[12px] focus-visible:ring-0"
                                 />
                             </div>
                         </div>
                     </div>
-                    {/* Four states, not one. Before this the overlay rendered
-                        results and otherwise rendered literally nothing — a
-                        typed query with no matches looked identical to an
-                        empty box, and a slow query looked like a broken one. */}
+                    {/* Compact top-anchored body: stays tight when idle and expands smoothly for results. */}
                     <div className="min-h-0 flex-1 overflow-y-auto fq-scroll-nice">
                         {!isSearchQueryValid(query) ? (
-                            <EmptyStateCard
-                                variant="plain"
-                                className="py-16"
-                                icon={<Search className="size-6" strokeWidth={1.6} />}
-                                title={t("search.idleTitle", "Search the Quran")}
-                                hint={t(
-                                    "search.idleHint",
-                                    "Type a surah name, a verse number, or a phrase.",
-                                )}
-                            />
+                            <div className="px-3 py-3 space-y-2.5">
+                                <p className="px-1 text-[11px] text-muted-foreground leading-relaxed">
+                                    {t(
+                                        "search.idleHint",
+                                        "Type a surah name, number, or words from a verse.",
+                                    )}
+                                </p>
+
+                                {/* 4-up hairline-divided calligraphic surah quick-search strip */}
+                                <div className="grid grid-cols-4 overflow-hidden rounded-xl border fq-chrome-divider bg-card divide-x divide-[hsl(var(--chrome-hairline))] rtl:divide-x-reverse">
+                                    {[
+                                        { id: 18, ar: "الكهف", en: "Al-Kahf" },
+                                        { id: 32, ar: "السجدة", en: "As-Sajdah" },
+                                        { id: 56, ar: "الواقعة", en: "Al-Waqi'ah" },
+                                        { id: 67, ar: "الملك", en: "Al-Mulk" },
+                                    ].map((surah) => {
+                                        const queryText = locale === "ar" ? surah.ar : surah.en;
+                                        const glyph = String(surah.id).padStart(3, "0");
+                                        return (
+                                            <button
+                                                key={surah.id}
+                                                type="button"
+                                                onClick={() => {
+                                                    handleQueryChange(queryText);
+                                                    inputRef.current?.focus();
+                                                }}
+                                                className="fq-focus-ring-inset flex h-10 flex-col items-center justify-center px-1 text-foreground transition-colors duration-150 hover:bg-[hsl(var(--chrome-tonal)/0.5)] active:bg-[hsl(var(--chrome-tonal)/0.75)]"
+                                            >
+                                                <span
+                                                    className="font-surahnames text-[18px] leading-none"
+                                                    aria-hidden="true"
+                                                >
+                                                    {glyph}
+                                                </span>
+                                                <span className={locale === "ar" ? "sr-only" : "mt-0.5 truncate max-w-full text-[11px] text-muted-foreground"}>
+                                                    {queryText}
+                                                </span>
+                                            </button>
+                                        );
+                                    })}
+                                </div>
+
+                                {/* Hairline-grouped frequent verse shortcuts */}
+                                <div className="overflow-hidden rounded-xl border fq-chrome-divider bg-card divide-y divide-[hsl(var(--chrome-hairline))]">
+                                    {(locale === "ar"
+                                        ? [
+                                              { query: "الله لا إله إلا هو", label: "الله لا إله إلا هو", meta: "البقرة · ٢٥٥" },
+                                              { query: "آمن الرسول بما أنزل", label: "آمن الرسول بما أنزل", meta: "البقرة · ٢٨٥" },
+                                          ]
+                                        : [
+                                              { query: "الله لا إله إلا هو", label: "الله لا إله إلا هو", meta: "Al-Baqarah · 255" },
+                                              { query: "آمن الرسول بما أنزل", label: "آمن الرسول بما أنزل", meta: "Al-Baqarah · 285" },
+                                          ]
+                                    ).map((item) => (
+                                        <button
+                                            key={item.query}
+                                            type="button"
+                                            onClick={() => {
+                                                handleQueryChange(item.query);
+                                                inputRef.current?.focus();
+                                            }}
+                                            className="fq-focus-ring-inset flex w-full items-center justify-between gap-2 px-3 py-2 text-start transition-colors duration-150 hover:bg-[hsl(var(--chrome-tonal)/0.45)] active:bg-[hsl(var(--chrome-tonal)/0.7)]"
+                                        >
+                                            <span className="flex min-w-0 items-center gap-2 text-xs font-medium text-foreground">
+                                                <Search className="size-3.5 shrink-0 text-muted-foreground/70" strokeWidth={1.8} aria-hidden="true" />
+                                                <span className="truncate">{item.label}</span>
+                                            </span>
+                                            <span className="shrink-0 text-[11px] tabular-nums text-muted-foreground">
+                                                {item.meta}
+                                            </span>
+                                        </button>
+                                    ))}
+                                </div>
+                            </div>
                         ) : isLoading ? (
                             <EmptyStateCard
                                 variant="plain"
-                                className="py-16"
-                                icon={<Loader2 className="size-6 animate-spin" strokeWidth={1.6} />}
+                                className="py-6"
+                                icon={<Loader2 className="size-5 animate-spin" strokeWidth={1.6} />}
                                 title={t("search.loading", "Searching…")}
                             />
                         ) : hasResults ? (
@@ -173,13 +248,12 @@ export const SearchBar = () => {
                                 notifyNavigating={notifyNavigating}
                                 chapters={chapters.data?.results || []}
                                 verses={verses.data?.results || []}
-                                className="relative w-full mt-0 rounded-none shadow-none border-0 max-h-none"
                             />
                         ) : (
                             <EmptyStateCard
                                 variant="plain"
-                                className="py-16"
-                                icon={<SearchX className="size-6" strokeWidth={1.6} />}
+                                className="py-6"
+                                icon={<SearchX className="size-5" strokeWidth={1.6} />}
                                 title={t("search.noResults", "Nothing found")}
                                 hint={t(
                                     "search.noResultsHint",
@@ -195,8 +269,8 @@ export const SearchBar = () => {
                         viewports. Same grant-aware derivation as the result
                         links: /search normally, /mushaf/[grant]/search under
                         a grant (ADR 0012). */}
-                    {hasResults && (
-                        <div className="shrink-0 border-t border-border bg-background px-4 pt-2 pb-[max(0.5rem,env(safe-area-inset-bottom,0px))]">
+                    {hasResults && !isLoading && (
+                        <div className="shrink-0 border-t fq-chrome-divider bg-[hsl(var(--chrome))] px-3 pt-2 pb-[max(0.5rem,env(safe-area-inset-bottom,0px))]">
                             <Link
                                 href={`${searchPath}?q=${encodeURIComponent(debouncedQuery)}`}
                                 onClick={(e) => {
@@ -230,13 +304,20 @@ export const SearchBar = () => {
                                         setOpen(false);
                                     }
                                 }}
-                                className="fq-focus-ring block w-full rounded-lg px-4 py-3 text-center text-sm font-medium text-primary transition-colors hover:bg-[hsl(var(--well)/var(--well-alpha))]"
+                                className="fq-focus-ring flex h-9 w-full items-center justify-center gap-1.5 rounded-xl bg-[hsl(var(--chrome-tonal)/0.75)] px-3 text-xs font-medium text-foreground transition-[background-color,transform] duration-150 hover:bg-[hsl(var(--chrome-tonal))] active:scale-[0.99] motion-reduce:transition-none motion-reduce:active:scale-100"
                             >
-                                {(verses.data?.total ?? 0) > (verses.data?.results.length ?? 0)
-                                    ? tSearch("viewAllCount", {
-                                          count: toLocaleNumeral(verses.data?.total ?? 0, locale),
-                                      })
-                                    : t("search.viewAll", "View all results")}
+                                <span>
+                                    {(verses.data?.total ?? 0) > (verses.data?.results.length ?? 0)
+                                        ? tSearch("viewAllCount", {
+                                              count: toLocaleNumeral(verses.data?.total ?? 0, locale),
+                                          })
+                                        : t("search.viewAll", "View all results")}
+                                </span>
+                                {locale === "ar" ? (
+                                    <ChevronLeft className="size-3.5 text-muted-foreground" strokeWidth={1.8} aria-hidden="true" />
+                                ) : (
+                                    <ChevronRight className="size-3.5 text-muted-foreground" strokeWidth={1.8} aria-hidden="true" />
+                                )}
                             </Link>
                         </div>
                     )}

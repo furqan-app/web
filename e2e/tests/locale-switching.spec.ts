@@ -106,6 +106,21 @@ test.describe("Locale switching & bi-directional reader navigation", () => {
     await waitForReaderContent(page);
   });
 
+  test("non-default locale page renders on demand and preserves query params", async ({
+    page,
+  }) => {
+    const res = await page.goto(
+      "/en/pages/250?highlight=13:6&highlight-type=selection",
+    );
+    expect(res).not.toBeNull();
+    expect(res!.status()).toBe(200);
+    await waitForReaderContent(page);
+    expect(await rootDir(page)).toBe("ltr");
+    await expect(page).toHaveURL(
+      "/en/pages/250?highlight=13:6&highlight-type=selection",
+    );
+  });
+
   test("switching locale preserves highlight query params", async ({
     page,
   }) => {

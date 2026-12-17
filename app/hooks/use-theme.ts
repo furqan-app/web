@@ -25,9 +25,9 @@ export function useTheme() {
   const handleThemeChange = (newTheme: Theme) => {
     setTheme(newTheme);
     storage.set("theme", newTheme);
-    // SPIKE (#766): recolor the native shell's system-bar bands immediately.
-    // No-op outside the Capacitor shell; startup is covered by the reader
-    // pager's mount sync (setStatusBarVisible carries the theme too).
+    // Recolor both <meta name="theme-color"> and Capacitor's native system-bar
+    // bands immediately; cold start on non-reader routes is covered by the
+    // theme effect below (ADR 0083).
     syncShellTheme(newTheme);
   };
 
@@ -43,6 +43,7 @@ export function useTheme() {
       el.classList.add("theme-light");
       el.classList.remove("dark", "theme-dark", "theme-gold");
     }
+    syncShellTheme(theme);
   }, [theme]);
 
   useEffect(() => {

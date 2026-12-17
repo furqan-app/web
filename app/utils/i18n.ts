@@ -1,7 +1,7 @@
-const RTL_LANGUAGES = ['ar'];
+import { RTL_LOCALES } from '@/i18n/locales.mjs';
 
 export function getLanguageDirection(language: string) {
-  return RTL_LANGUAGES.includes(language) ? 'rtl' : 'ltr';
+  return RTL_LOCALES.includes(language) ? 'rtl' : 'ltr';
 }
 
 const EASTERN_ARABIC_DIGITS = ['٠', '١', '٢', '٣', '٤', '٥', '٦', '٧', '٨', '٩'];

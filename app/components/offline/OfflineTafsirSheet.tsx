@@ -68,10 +68,10 @@ export const OfflineTafsirSheet = () => {
         side={isRTL ? "left" : "right"}
         dir={getLanguageDirection(locale)}
         closeLabel={tCommon("common.close", "Close")}
-        className="w-full sm:max-w-[408px] gap-0 p-0 flex flex-col"
+        className="w-full sm:max-w-[408px] sm:rounded-s-[24px] gap-0 p-0 flex flex-col overflow-hidden"
       >
-        <SheetHeader className="shrink-0 px-5 pb-3.5 pt-[max(1.25rem,calc(0.75rem+env(safe-area-inset-top,0px)))] border-b border-border/70 text-start">
-          <SheetTitle className="text-[15px] font-semibold leading-none text-foreground">
+        <SheetHeader className="shrink-0 px-12 pb-3.5 pt-[max(1rem,calc(0.75rem+env(safe-area-inset-top,0px)))] border-b fq-chrome-divider text-center">
+          <SheetTitle className="text-[15px] font-semibold leading-snug text-foreground">
             {t("title")}
           </SheetTitle>
           <SheetDescription className="sr-only">{t("description")}</SheetDescription>

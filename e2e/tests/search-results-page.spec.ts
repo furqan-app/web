@@ -38,7 +38,7 @@ test.describe("Search Results Page", () => {
 
     // Surah section renders the match…
     await expect(
-      page.getByRole("link", { name: /^Ar-Rahman/ }).first()
+      page.getByRole("link", { name: /الرحمن|Ar-Rahman/ }).first()
     ).toBeVisible({ timeout: DEBOUNCE_TIMEOUT });
 
     // …and verse results carry highlight links plus a total count.
@@ -91,7 +91,7 @@ test.describe("Search Results Page", () => {
       timeout: DEBOUNCE_TIMEOUT,
     });
     await expect(
-      page.getByRole("link", { name: /^Al-Fatihah/ }).first()
+      page.getByRole("link", { name: /الفاتحة|Al-Fatihah/ }).first()
     ).toBeVisible({ timeout: DEBOUNCE_TIMEOUT });
   });
 
@@ -121,7 +121,7 @@ test.describe("Search Results Page", () => {
     await page.goto("/ar/search?q=114");
 
     await expect(
-      page.getByRole("link", { name: /^An-Nas/ }).first()
+      page.getByRole("link", { name: /الناس|An-Nas/ }).first()
     ).toBeVisible({ timeout: DEBOUNCE_TIMEOUT });
     await expect(verseLinks(page)).toHaveCount(0);
     await expect(page.getByText("لا توجد نتائج")).toBeHidden();
@@ -242,7 +242,7 @@ test.describe("Search Results Page", () => {
         { timeout: DEBOUNCE_TIMEOUT }
       );
       await expect(
-        page.getByRole("link", { name: /^Ar-Rahman/ }).first()
+        page.getByRole("link", { name: /الرحمن|Ar-Rahman/ }).first()
       ).toBeVisible({ timeout: DEBOUNCE_TIMEOUT });
       await expect(verseLinks(page).first()).toBeVisible({
         timeout: DEBOUNCE_TIMEOUT,
@@ -260,7 +260,7 @@ test.describe("Search Results Page", () => {
       context,
     }) => {
       await page.goto("/ar/search?q=%D8%A7%D9%84%D8%B1%D8%AD%D9%85%D9%86");
-      const surahLink = page.getByRole("link", { name: /^Ar-Rahman/ }).first();
+      const surahLink = page.getByRole("link", { name: /الرحمن|Ar-Rahman/ }).first();
       await expect(surahLink).toBeVisible({ timeout: DEBOUNCE_TIMEOUT });
       const onlineHref = await surahLink.getAttribute("href");
       // Edition-resolved first page (ADR 0033) — never the default-edition range.
@@ -276,10 +276,10 @@ test.describe("Search Results Page", () => {
       const input = page.getByPlaceholder("ابحث في القرآن…");
       await input.fill("الفاتحة");
       await expect(
-        page.getByRole("link", { name: /^Al-Fatihah/ }).first()
+        page.getByRole("link", { name: /الفاتحة|Al-Fatihah/ }).first()
       ).toBeVisible({ timeout: DEBOUNCE_TIMEOUT });
       await input.fill("الرحمن");
-      const offlineLink = page.getByRole("link", { name: /^Ar-Rahman/ }).first();
+      const offlineLink = page.getByRole("link", { name: /الرحمن|Ar-Rahman/ }).first();
       await expect(offlineLink).toBeVisible({ timeout: DEBOUNCE_TIMEOUT });
       expect(await offlineLink.getAttribute("href")).toBe(onlineHref);
     });
@@ -398,7 +398,7 @@ test.describe("Search Results Page", () => {
       // and still no global empty or error state.
       await input.fill("114");
       await expect(
-        page.getByRole("link", { name: /^An-Nas/ }).first()
+        page.getByRole("link", { name: /الناس|An-Nas/ }).first()
       ).toBeVisible({ timeout: DEBOUNCE_TIMEOUT });
       await expect(verseLinks(page)).toHaveCount(0);
       await expect(page.getByText("لا توجد نتائج")).toBeHidden();
@@ -415,7 +415,7 @@ test.describe("Search Results Page", () => {
       const verseHref = await verseLink.getAttribute("href");
       expect(verseHref).toMatch(/\/ar\/pages\/\d+\?highlight=/);
       const surahHref = await page
-        .getByRole("link", { name: /^Ar-Rahman/ })
+        .getByRole("link", { name: /الرحمن|Ar-Rahman/ })
         .first()
         .getAttribute("href");
       expect(surahHref).toMatch(/^\/ar\/pages\/\d+$/);
@@ -448,7 +448,7 @@ test.describe("Search Results Page", () => {
       // Back to search (cold nav) and open the surah row to its first page.
       await page.goto("/ar/search?q=%D8%A7%D9%84%D8%B1%D8%AD%D9%85%D9%86");
       await page
-        .getByRole("link", { name: /^Ar-Rahman/ })
+        .getByRole("link", { name: /الرحمن|Ar-Rahman/ })
         .first()
         .click();
       const surahPage = surahHref.split("/").pop();

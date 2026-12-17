@@ -670,4 +670,284 @@ describe("createTilawaTrackerEngine", () => {
     ).rejects.toMatchObject({ name: "AbortError" });
     expect(createTilawaAbort).toHaveBeenCalledTimes(1);
   });
+
+  it("defaults wasmPaths to same-origin /ort/1.30.0/, forwards cached to Worker start, and prepares AudioWorklet in parallel", async () => {
+    // 1. Default same-origin wasmPaths in HTTP(S) context.
+    const { session } = createMockSession();
+    const createTilawa = vi.fn().mockResolvedValue({
+      model: {
+        id: "m",
+        version: "1",
+        sha256: null,
+        tier: "lite",
+        backend: "wasm",
+        fallbacks: [],
+      },
+      startFreeRecitation: () => session,
+      startMemorization: () => session,
+      listen: vi.fn().mockResolvedValue({
+        sampleRate: 16000,
+        speaking: true,
+        stop: vi.fn().mockResolvedValue([]),
+      }),
+      dispose: vi.fn(),
+    } as unknown as Tilawa);
+    vi.stubGlobal("self", {
+      location: { origin: "https://furqan.athar-group.com" },
+    });
+
+    const localEngine = createTilawaTrackerEngine({
+      loadModule: vi.fn().mockResolvedValue({
+        prepareMicrophone: createMockPreparedMic,
+        createTilawa,
+      }),
+      checkModelCached: vi.fn().mockResolvedValue(true),
+    });
+    const localHandle = await localEngine.start({ tier: "lite" }, createCallbacks());
+    expect(createTilawa.mock.calls[0][0]).toMatchObject({
+      wasmPaths: "https://furqan.athar-group.com/ort/1.30.0/",
+    });
+    await localHandle.stop();
+
+    // 2. Worker start forwards cached=true and overlaps AudioWorklet.addModule with Worker warmup.
+    const addModuleSpy = vi.fn().mockResolvedValue(undefined);
+    const portOnMessageRef: {
+      current: ((ev: MessageEvent<Float32Array>) => void) | null;
+    } = { current: null };
+    vi.stubGlobal("URL", {
+      createObjectURL: vi.fn(() => "blob:worklet"),
+      revokeObjectURL: vi.fn(),
+    });
+    vi.stubGlobal(
+      "AudioContext",
+      class {
+        sampleRate = 16000;
+        state = "running";
+        destination = {};
+        audioWorklet = { addModule: addModuleSpy };
+        resume = vi.fn().mockResolvedValue(undefined);
+        close = vi.fn().mockResolvedValue(undefined);
+        createMediaStreamSource = vi.fn(() => ({
+          connect: vi.fn(),
+          disconnect: vi.fn(),
+        }));
+        createGain = vi.fn(() => ({
+          gain: { value: 1 },
+          connect: vi.fn(),
+          disconnect: vi.fn(),
+        }));
+      },
+    );
+    vi.stubGlobal(
+      "AudioWorkletNode",
+      class {
+        port = {
+          postMessage: vi.fn(),
+          set onmessage(fn: ((ev: MessageEvent<Float32Array>) => void) | null) {
+            portOnMessageRef.current = fn;
+          },
+          get onmessage() {
+            return portOnMessageRef.current;
+          },
+        };
+        connect = vi.fn(() => ({ connect: vi.fn() }));
+        disconnect = vi.fn();
+      },
+    );
+
+    const posted: Array<{ type: string; reqId?: number; cached?: boolean; sampleRate?: number }> = [];
+    let startReqId: number | undefined;
+    const fakeWorker = {
+      onmessage: null as ((ev: MessageEvent) => void) | null,
+      onerror: null as ((ev: Event) => void) | null,
+      postMessage: vi.fn((msg: { type: string; reqId?: number; cached?: boolean; sampleRate?: number }) => {
+        posted.push(msg);
+        if (msg.type === "start") {
+          startReqId = msg.reqId;
+        }
+        if (msg.type === "stop" || msg.type === "dispose") {
+          setTimeout(() => {
+            fakeWorker.onmessage?.({
+              data: { type: "ok", reqId: msg.reqId },
+            } as MessageEvent);
+          }, 0);
+        }
+      }),
+      terminate: vi.fn(),
+    } as unknown as Worker;
+
+    const workerEngine = createTilawaTrackerEngine({
+      createWorker: () => fakeWorker,
+      checkModelCached: vi.fn().mockResolvedValue(true),
+    });
+
+    const startPromise = workerEngine.start({ tier: "lite" }, createCallbacks());
+    await vi.waitFor(() => {
+      expect(startReqId).toBeDefined();
+      expect(addModuleSpy).toHaveBeenCalledTimes(1);
+    });
+
+    expect(posted.find((m) => m.type === "start")?.cached).toBe(true);
+    // Audio arriving before Worker resolves "ok" stays gated (paused).
+    portOnMessageRef.current?.({
+      data: new Float32Array(256).fill(0.1),
+    } as MessageEvent<Float32Array>);
+    expect(posted.some((m) => m.type === "audio")).toBe(false);
+
+    // Resolve Worker start -> capture unpauses and forwards 16 kHz PCM.
+    fakeWorker.onmessage?.({
+      data: { type: "ok", reqId: startReqId },
+    } as MessageEvent);
+    const workerHandle = await startPromise;
+
+    portOnMessageRef.current?.({
+      data: new Float32Array(256).fill(0.2),
+    } as MessageEvent<Float32Array>);
+    const audioMsg = posted.find((m) => m.type === "audio");
+    expect(audioMsg).toBeDefined();
+    expect(audioMsg?.sampleRate).toBe(16000);
+
+    await workerHandle.stop();
+    await workerEngine.dispose();
+  });
+
+  it("preserves same-origin wasmPaths on mirror fallback, reuses warm Worker across stop/start, and surfaces parallel capture failure if Worker boot fails", async () => {
+    vi.stubGlobal("self", {
+      location: { origin: "https://furqan.athar-group.com" },
+    });
+
+    // 1. Mirror fallback preserves same-origin wasmPaths.
+    const { session } = createMockSession();
+    const createTilawa = vi
+      .fn()
+      .mockRejectedValueOnce(new Error("Mirror 502"))
+      .mockResolvedValueOnce({
+        model: {
+          id: "m",
+          version: "1",
+          sha256: null,
+          tier: "lite",
+          backend: "wasm",
+          fallbacks: [],
+        },
+        startFreeRecitation: () => session,
+        startMemorization: () => session,
+        listen: vi.fn().mockResolvedValue({
+          sampleRate: 16000,
+          speaking: true,
+          stop: vi.fn().mockResolvedValue([]),
+        }),
+        dispose: vi.fn(),
+      } as unknown as Tilawa);
+
+    const mirrorEngine = createTilawaTrackerEngine({
+      loadModule: vi.fn().mockResolvedValue({
+        prepareMicrophone: createMockPreparedMic,
+        createTilawa,
+      }),
+      checkModelCached: vi.fn().mockResolvedValue(false),
+      assetBase: "https://mirror.example.com/v2/",
+    });
+    const mirrorHandle = await mirrorEngine.start({ tier: "lite" }, createCallbacks());
+    expect(createTilawa).toHaveBeenCalledTimes(2);
+    expect(createTilawa.mock.calls[0][0]).toMatchObject({
+      wasmPaths: "https://furqan.athar-group.com/ort/1.30.0/",
+    });
+    expect(createTilawa.mock.calls[1][0]).toMatchObject({
+      assetBase: "https://tilawa.dev/v2/",
+      wasmPaths: "https://furqan.athar-group.com/ort/1.30.0/",
+    });
+    await mirrorHandle.stop();
+
+    // 2. Warm Worker is reused across stop() -> second start() (never recreated).
+    vi.stubGlobal("URL", {
+      createObjectURL: vi.fn(() => "blob:worklet"),
+      revokeObjectURL: vi.fn(),
+    });
+    vi.stubGlobal(
+      "AudioContext",
+      class {
+        sampleRate = 16000;
+        state = "running";
+        destination = {};
+        audioWorklet = { addModule: vi.fn().mockResolvedValue(undefined) };
+        resume = vi.fn().mockResolvedValue(undefined);
+        close = vi.fn().mockResolvedValue(undefined);
+        createMediaStreamSource = vi.fn(() => ({
+          connect: vi.fn(),
+          disconnect: vi.fn(),
+        }));
+        createGain = vi.fn(() => ({
+          gain: { value: 1 },
+          connect: vi.fn(),
+          disconnect: vi.fn(),
+        }));
+      },
+    );
+    vi.stubGlobal(
+      "AudioWorkletNode",
+      class {
+        port = { postMessage: vi.fn(), onmessage: null };
+        connect = vi.fn(() => ({ connect: vi.fn() }));
+        disconnect = vi.fn();
+      },
+    );
+
+    const fakeWorker = {
+      onmessage: null as ((ev: MessageEvent) => void) | null,
+      onerror: null as ((ev: Event) => void) | null,
+      postMessage: vi.fn((msg: { type: string; reqId?: number }) => {
+        if (msg.reqId !== undefined) {
+          setTimeout(() => {
+            fakeWorker.onmessage?.({
+              data: { type: "ok", reqId: msg.reqId },
+            } as MessageEvent);
+          }, 0);
+        }
+      }),
+      terminate: vi.fn(),
+    } as unknown as Worker;
+
+    const createWorker = vi.fn().mockReturnValue(fakeWorker);
+    const warmEngine = createTilawaTrackerEngine({
+      createWorker,
+      checkModelCached: vi.fn().mockResolvedValue(true),
+    });
+
+    const first = await warmEngine.start({ tier: "lite" }, createCallbacks());
+    await first.stop();
+    const second = await warmEngine.start({ tier: "lite" }, createCallbacks());
+    await second.stop();
+    expect(createWorker).toHaveBeenCalledTimes(1);
+    await warmEngine.dispose();
+
+    // 3. When both parallel mic capture and Worker boot fail, do not pass the
+    //    already-released PreparedMicrophone to main-thread fallback.
+    tilawaWebMock.createTilawa.mockClear();
+    vi.stubGlobal("navigator", {
+      mediaDevices: {
+        getUserMedia: vi.fn().mockRejectedValue(new DOMException("Denied", "NotAllowedError")),
+      },
+    });
+    const crashingWorker = {
+      onmessage: null as ((ev: MessageEvent) => void) | null,
+      onerror: null as ((ev: Event) => void) | null,
+      postMessage: vi.fn(() => {
+        setTimeout(() => {
+          crashingWorker.onerror?.(new Event("error") as ErrorEvent);
+        }, 0);
+      }),
+      terminate: vi.fn(),
+    } as unknown as Worker;
+
+    const brokenEngine = createTilawaTrackerEngine({
+      createWorker: () => crashingWorker,
+      checkModelCached: vi.fn().mockResolvedValue(true),
+    });
+
+    await expect(
+      brokenEngine.start({ tier: "lite" }, createCallbacks()),
+    ).rejects.toMatchObject({ code: "mic-denied" });
+    expect(tilawaWebMock.createTilawa).not.toHaveBeenCalled();
+  });
 });

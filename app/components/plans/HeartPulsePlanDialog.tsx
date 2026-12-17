@@ -334,15 +334,16 @@ export function HeartPulsePlanDialog({
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent
         hideDefaultClose
-        className="w-[calc(100vw-2rem)] sm:max-w-xl max-h-[88dvh] overflow-y-auto fq-scroll-nice p-5 sm:p-6 rounded-[20px] border border-border bg-background fq-panel-cast text-start"
+        className="sm:w-[calc(100vw-2rem)] sm:max-w-xl max-h-[88%] overflow-y-auto fq-scroll-nice px-5 pt-0 sm:p-6 text-start"
       >
-        <DialogHeader className="gap-1.5 pb-2.5 border-b border-border/40 text-start">
+        <DialogHeader className="gap-1.5 pb-3 border-b fq-chrome-divider text-center">
           <div className="flex items-center justify-between gap-2">
-            <div className="flex items-center gap-2 min-w-0">
-              <span className="grid place-items-center size-8 rounded-xl bg-primary/10 text-primary flex-none">
-                <Heart className="size-4" strokeWidth={1.75} />
+            <span className="size-9 shrink-0" aria-hidden="true" />
+            <div className="flex items-center justify-center gap-2 min-w-0 flex-1">
+              <span className="grid place-items-center size-7 rounded-lg bg-primary/10 text-primary flex-none">
+                <Heart className="size-3.5" strokeWidth={1.8} />
               </span>
-              <DialogTitle className="text-sm font-semibold text-foreground truncate">
+              <DialogTitle className="text-[15px] font-semibold text-foreground truncate">
                 {existingPlan
                   ? t("plans.heartPulse.editTitle", { default: "تعديل ورد نبض القلب" })
                   : t("plans.heartPulse.createTitle", { default: "إنشاء أوراد نبض القلب الذكية" })}
@@ -351,10 +352,10 @@ export function HeartPulsePlanDialog({
             <button
               type="button"
               onClick={() => onOpenChange(false)}
-              className="size-8 rounded-full grid place-items-center text-muted-foreground hover:text-foreground hover:bg-accent transition-colors fq-focus-ring flex-none cursor-pointer"
+              className="fq-chrome-btn fq-focus-ring size-9 flex-none cursor-pointer"
               aria-label={t("plans.heartPulse.cancel", { default: "إلغاء" })}
             >
-              <X className="size-4" />
+              <X className="size-[18px]" strokeWidth={1.8} />
             </button>
           </div>
           <DialogDescription className="text-xs text-muted-foreground leading-relaxed">

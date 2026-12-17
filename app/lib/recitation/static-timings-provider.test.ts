@@ -82,6 +82,44 @@ describe("staticTimingsRecitationProvider & registry", () => {
     }
   });
 
+  it("verifies MMS_FA-aligned reciter 1008 has all 114 chapters, exact mushaf word counts, and non-overlapping monotonic bounds", async () => {
+    const wordsJson = JSON.parse(
+      fs.readFileSync(path.join(process.cwd(), "public/quran/words.json"), "utf8"),
+    ) as Record<string, unknown>;
+    const expectedWordsByVerse = new Map<string, number>();
+    for (const loc of Object.keys(wordsJson)) {
+      const [s, a, pos] = loc.split(":").map(Number);
+      const vk = `${s}:${a}`;
+      expectedWordsByVerse.set(vk, Math.max(expectedWordsByVerse.get(vk) ?? 0, pos));
+    }
+
+    let totalVerses = 0;
+    for (let ch = 1; ch <= 114; ch++) {
+      const chapter = await staticTimingsRecitationProvider.getChapterAudio(1008, ch);
+      expect(chapter, `missing chapter ${ch}`).not.toBeNull();
+      let prevVerseEnd = 0;
+      let prevWordEnd = 0;
+      for (const vt of chapter!.verseTimings) {
+        totalVerses++;
+        expect(vt.timestampFrom).toBeGreaterThanOrEqual(prevVerseEnd);
+        expect(vt.timestampTo).toBeGreaterThan(vt.timestampFrom);
+        expect(vt.segments.length, `word count mismatch on ${vt.verseKey}`).toBe(
+          expectedWordsByVerse.get(vt.verseKey),
+        );
+        for (let i = 0; i < vt.segments.length; i++) {
+          const [wordIdx, startMs, endMs] = vt.segments[i];
+          expect(wordIdx).toBe(i + 1);
+          expect(startMs).toBeGreaterThanOrEqual(prevWordEnd);
+          expect(endMs).toBeGreaterThan(startMs);
+          prevWordEnd = endMs;
+        }
+        prevVerseEnd = vt.timestampTo;
+      }
+      expect(chapter!.durationMs).toBeGreaterThanOrEqual(prevVerseEnd);
+    }
+    expect(totalVerses).toBe(6236);
+  });
+
   it("returns null for unknown reciter or invalid chapter number", async () => {
     expect(await staticTimingsRecitationProvider.getChapterAudio(99999, 1)).toBeNull();
     expect(await staticTimingsRecitationProvider.getChapterAudio(1003, 115)).toBeNull();

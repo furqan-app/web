@@ -8,6 +8,7 @@ import { RepeatCount } from "@/app/types/recitation";
 import {
   ChevronLeft,
   ChevronRight,
+  Headphones,
   Mic,
   Pause,
   Play,
@@ -26,6 +27,7 @@ import { ReciterAvatar } from "@/app/components/recitation/ReciterAvatar";
 import { ReciterCombobox } from "@/app/components/recitation/ReciterCombobox";
 import { MemorizationControlsBar } from "@/app/components/recitation/MemorizationControlsBar";
 import { MemorizationConsentDialog } from "@/app/components/recitation/MemorizationConsentDialog";
+import { RailAudioWave } from "@/app/components/recitation/RailAudioWave";
 import { cn } from "@/lib/utils";
 
 // Fixed bottom bar, mounted app-wide in app/[locale]/layout.tsx. On reader
@@ -57,6 +59,7 @@ export const RecitationPlayerBar = () => {
     resetPerAyahRepeat,
     openSettings,
     playbackError,
+    audioElementRef,
   } = useRecitation();
   const {
     status: memorizationStatus,
@@ -155,14 +158,21 @@ export const RecitationPlayerBar = () => {
       aria-pressed={isPlaying}
       onClick={() => void handlePlayPause()}
       disabled={isLoading}
-      className="fq-recitation-play fq-focus-ring relative flex size-7 shrink-0 items-center justify-center rounded-full disabled:opacity-60 md:size-8"
+      className={cn(
+        "fq-focus-ring relative flex shrink-0 items-center justify-center rounded-full disabled:opacity-60",
+        isIdle
+          ? "fq-chrome-btn-live size-9"
+          : "fq-recitation-play size-9",
+      )}
     >
-      <span className="fq-recitation-play-ring" aria-hidden="true" />
+      {!isIdle && <span className="fq-recitation-play-ring" aria-hidden="true" />}
       {isPlaying ? (
-        <Pause className="size-3 fill-current md:size-3.5" strokeWidth={1} />
+        <Pause className="size-4 fill-current" strokeWidth={1} />
+      ) : isIdle ? (
+        <Headphones className="size-[18px]" strokeWidth={1.75} />
       ) : (
         <Play
-          className="size-3 translate-x-px fill-current md:size-3.5"
+          className="size-4 translate-x-px fill-current"
           strokeWidth={1}
         />
       )}
@@ -177,14 +187,9 @@ export const RecitationPlayerBar = () => {
       title={t("memorization.start", "Start memorization")}
       onPointerDown={prewarmMemorizationOnIntent}
       onClick={requestMemorizationStart}
-      className="fq-memorization-trigger fq-focus-ring inline-flex h-7 items-center justify-center gap-1.5 rounded-full border border-border bg-card px-2.5 text-xs font-normal text-foreground transition-colors hover:border-primary/60 hover:bg-accent/40 hover:text-primary md:h-8"
+      className="fq-memorization-trigger fq-chrome-btn-live fq-focus-ring size-9"
     >
-      <Mic className="size-3.5 shrink-0" strokeWidth={1.8} />
-      {isIdle && (
-        <span className="fq-recitation-mem-label">
-          {t("memorization.startShort", "Memorize")}
-        </span>
-      )}
+      <Mic className="size-[18px]" strokeWidth={1.75} />
     </button>
   );
 
@@ -194,9 +199,12 @@ export const RecitationPlayerBar = () => {
       aria-label={t("recitation.settingsTitle", "Recitation settings")}
       title={t("recitation.settingsTitle", "Recitation settings")}
       onClick={() => openSettings()}
-      className="fq-chrome-btn fq-focus-ring size-7 md:size-8"
+      className={cn(
+        "fq-focus-ring size-9",
+        isIdle ? "fq-chrome-btn-live" : "fq-chrome-btn",
+      )}
     >
-      <SettingsIcon className="size-3.5 md:size-4" strokeWidth={1.8} />
+      <SettingsIcon className="size-[18px]" strokeWidth={1.75} />
     </button>
   );
 
@@ -204,16 +212,16 @@ export const RecitationPlayerBar = () => {
     <>
       <div
         className={cn(
-          "fq-recitation-bar fq-chrome-bar fq-chrome-bar-bottom fixed inset-x-0 bottom-0 z-40 border-t border-border/50",
+          "fq-recitation-bar fq-chrome-bar fq-chrome-bar-bottom fixed inset-x-0 bottom-0 z-40",
           "fq-recitation-bar-rail",
-          isOverlayMode && "transition-transform duration-300",
+          isOverlayMode && "transition-transform duration-300 motion-reduce:transition-none",
           isOverlayMode &&
             !overlayVisible &&
             !isMemorizationBarPinned &&
             "translate-y-full",
         )}
         style={{
-          paddingBottom: "env(safe-area-inset-bottom, 0px)",
+          paddingBottom: "max(0.25rem, env(safe-area-inset-bottom, 0px))",
           paddingLeft: "env(safe-area-inset-left, 0px)",
           paddingRight: "env(safe-area-inset-right, 0px)",
           transitionTimingFunction: isOverlayMode
@@ -221,15 +229,26 @@ export const RecitationPlayerBar = () => {
             : undefined,
         }}
       >
+        <span
+          aria-hidden="true"
+          className="fq-tray-grip mx-auto mt-1 mb-0 block h-[3px] w-7 rounded-full bg-foreground/20 md:mt-1.5 md:mb-0.5"
+        />
+        <RailAudioWave
+          isPlaying={isPlaying}
+          isActive={!isIdle && !isMemorizing}
+          audioElementRef={audioElementRef}
+        />
         {isMemorizing ? (
           <MemorizationControlsBar />
         ) : (
           <div
             className={cn(
-              "mx-auto flex max-w-3xl px-3 md:max-w-5xl md:flex-row md:items-center md:justify-between md:gap-2",
+              "mx-auto flex px-3.5 md:px-4",
               isIdle
-                ? "flex-row items-center justify-between gap-2 py-2.5 md:py-1.5"
-                : "flex-col py-2 md:py-1",
+                ? playbackError
+                  ? "max-w-[340px] flex-row items-center justify-between gap-1 py-0 md:py-0.5"
+                  : "max-w-[340px] flex-row items-center justify-between py-0 md:py-0.5"
+                : "max-w-lg flex-col py-1 md:max-w-4xl md:flex-row md:items-center md:justify-between md:gap-3",
             )}
           >
             {/* Row 1 (active mobile) / contents (idle & tablet+): Reciter info + utilities */}
@@ -238,7 +257,7 @@ export const RecitationPlayerBar = () => {
                 "fq-recitation-row-lead",
                 isIdle
                   ? "contents"
-                  : "flex items-center justify-between border-b border-border/30 pb-0.5 md:contents",
+                  : "flex items-center justify-between gap-2 border-b border-[hsl(var(--chrome-hairline))] pb-1.5 md:contents",
               )}
             >
               {/* Identity for rail (hidden on horizontal bar) */}
@@ -264,11 +283,13 @@ export const RecitationPlayerBar = () => {
                         title={label}
                         className="fq-recitation-rail-reciter fq-recitation-lead-btn fq-focus-ring relative hidden items-center justify-center rounded-full"
                       >
-                        <ReciterAvatar
-                          src={reciter?.avatar}
-                          className="size-full bg-transparent"
-                          iconClassName="size-[18px]"
-                        />
+                        <span className="flex size-6 items-center justify-center overflow-hidden rounded-full bg-[hsl(var(--chrome-tonal))] text-[hsl(var(--control-live))] ring-1 ring-[hsl(var(--chrome-hairline))]">
+                          <ReciterAvatar
+                            src={reciter?.avatar}
+                            className="size-full bg-transparent"
+                            iconClassName="size-3.5"
+                          />
+                        </span>
                       </button>
                     );
                   }}
@@ -278,8 +299,12 @@ export const RecitationPlayerBar = () => {
               {/* Section 1: Reciter Avatar & Active Verse Metadata */}
               <div
                 className={cn(
-                  "fq-recitation-info flex min-w-0 flex-1 items-center gap-2 md:order-1",
-                  isIdle && "order-1",
+                  "fq-recitation-info flex min-w-0 items-center gap-2 md:order-1",
+                  isIdle
+                    ? playbackError
+                      ? "order-1 min-w-0 flex-1 justify-start"
+                      : "order-1 flex-1 justify-center"
+                    : "flex-1",
                 )}
               >
                 <ReciterCombobox
@@ -301,13 +326,15 @@ export const RecitationPlayerBar = () => {
                         aria-expanded={open}
                         aria-label={label}
                         title={label}
-                        className="fq-recitation-reciter-name fq-focus-ring relative flex size-7 shrink-0 items-center justify-center overflow-hidden rounded-full border border-primary/85 bg-accent/35 text-primary transition-colors hover:border-primary hover:bg-accent/65 md:size-8"
+                        className="fq-recitation-reciter-name fq-chrome-btn-live fq-focus-ring relative size-9 shrink-0"
                       >
-                        <ReciterAvatar
-                          src={reciter?.avatar}
-                          className="size-full bg-transparent"
-                          iconClassName="size-3.5 md:size-4"
-                        />
+                        <span className="flex size-6 items-center justify-center overflow-hidden rounded-full bg-[hsl(var(--chrome-tonal))] text-[hsl(var(--control-live))] ring-1 ring-[hsl(var(--chrome-hairline))]">
+                          <ReciterAvatar
+                            src={reciter?.avatar}
+                            className="size-full bg-transparent"
+                            iconClassName="size-3.5"
+                          />
+                        </span>
                       </button>
                     );
                   }}
@@ -324,19 +351,30 @@ export const RecitationPlayerBar = () => {
                     {t("recitation.playbackFailed", "Playback failed")}
                   </p>
                 ) : !isIdle && (verseLabelParts || currentVerseKey) ? (
-                  <p className="fq-recitation-verse-key truncate text-[11px] leading-tight text-muted-foreground">
-                    {verseLabelParts
-                      ? tRich("recitedVerseLabel", verseLabelParts)
-                      : currentVerseKey}
-                  </p>
+                  <div className="min-w-0 space-y-0.5">
+                    <p className="fq-recitation-verse-key truncate text-[11px] font-normal leading-tight text-foreground/90">
+                      {verseLabelParts
+                        ? tRich("recitedVerseLabel", verseLabelParts)
+                        : currentVerseKey}
+                    </p>
+                    {reciter?.translatedName ? (
+                      <p className="truncate text-[11px] font-normal leading-tight text-[hsl(var(--control-inert))]/85">
+                        {reciter.translatedName}
+                      </p>
+                    ) : null}
+                  </div>
                 ) : null}
               </div>
 
               {/* Section 2: Utilities (End flank) */}
               <div
                 className={cn(
-                  "fq-rail-zone fq-rail-utils flex shrink-0 items-center gap-1 md:order-3 md:flex-1 md:justify-end md:ps-0",
-                  isIdle ? "order-3 flex-1 justify-end" : "ps-2",
+                  "fq-rail-zone fq-rail-utils flex shrink-0 items-center gap-0.5",
+                  isIdle
+                    ? playbackError
+                      ? "order-3 justify-end"
+                      : "order-3 flex-1 justify-center"
+                    : "md:order-3 md:flex-1 md:justify-end",
                 )}
               >
                 {settingsButton}
@@ -346,19 +384,23 @@ export const RecitationPlayerBar = () => {
                     aria-label={t("recitation.stop", "Stop")}
                     title={t("recitation.stop", "Stop")}
                     onClick={stop}
-                    className="fq-chrome-btn fq-focus-ring size-7 md:size-8"
+                    className="fq-recitation-stop-bar fq-chrome-btn fq-focus-ring size-9"
                   >
-                    <Square className="size-3.5 md:size-4" strokeWidth={1.8} />
+                    <Square className="size-4" strokeWidth={1.75} />
                   </button>
                 )}
               </div>
             </div>
 
-            {/* Center Control Cluster: compact Listen + Memorize pair when idle; full playback transport when active */}
+            {/* Center Control Cluster: icons-only Listen + Memorize when idle; harmonized transport when active */}
             <div
               className={cn(
-                "fq-rail-zone fq-rail-transport flex shrink-0 items-center justify-center gap-1.5 md:order-2 md:gap-2",
-                isIdle ? "order-2 py-0" : "pt-1 pb-0.5 md:py-0",
+                "fq-rail-zone fq-rail-transport flex items-center",
+                isIdle
+                  ? playbackError
+                    ? "order-2 shrink-0 justify-center gap-1"
+                    : "order-2 flex-[2] justify-around"
+                  : "shrink-0 justify-between gap-1 pt-1.5 pb-0.5 md:order-2 md:justify-center md:gap-1.5 md:py-0",
               )}
             >
               {isIdle ? (
@@ -373,16 +415,16 @@ export const RecitationPlayerBar = () => {
                     aria-label={repeatLabel}
                     title={repeatLabel}
                     onClick={handleRepeatCycle}
-                    className="fq-chrome-btn fq-focus-ring relative size-7 md:size-8"
+                    className={cn(
+                      "fq-chrome-btn fq-focus-ring relative size-9",
+                      repeatActive && "fq-chrome-tonal-active",
+                    )}
                   >
-                    <Repeat
-                      className="size-3.5 md:size-4"
-                      strokeWidth={1.8}
-                    />
+                    <Repeat className="size-4" strokeWidth={1.75} />
                     {repeatActive ? (
                       <span
                         aria-hidden="true"
-                        className="absolute -end-0.5 -top-0.5 grid h-3 min-w-3 place-items-center rounded-full bg-primary px-0.5 text-[11px] font-medium leading-none text-primary-foreground tabular-nums md:h-3.5 md:min-w-3.5"
+                        className="absolute -end-0.5 -top-0.5 grid h-3.5 min-w-3.5 place-items-center rounded-full bg-primary px-0.5 text-[11px] font-medium leading-none text-primary-foreground tabular-nums"
                       >
                         {repeatValue === "infinite" ? "∞" : repeatValue}
                       </span>
@@ -395,12 +437,9 @@ export const RecitationPlayerBar = () => {
                     title={t("recitation.previousAyah", "Previous ayah")}
                     onClick={skipToPreviousVerse}
                     disabled={!canSkipPrevious}
-                    className="fq-chrome-btn fq-focus-ring size-7 rtl:rotate-180 disabled:pointer-events-none disabled:opacity-30 md:size-8"
+                    className="fq-chrome-btn-live fq-focus-ring size-9 rtl:rotate-180 disabled:pointer-events-none disabled:opacity-30"
                   >
-                    <SkipBack
-                      className="size-3.5 md:size-4"
-                      strokeWidth={1.8}
-                    />
+                    <SkipBack className="size-[17px]" strokeWidth={1.75} />
                   </button>
 
                   <button
@@ -409,12 +448,9 @@ export const RecitationPlayerBar = () => {
                     title={t("recitation.previousWord", "Previous word")}
                     onClick={skipToPreviousWord}
                     disabled={!canSkipPreviousWord}
-                    className="fq-chrome-btn fq-focus-ring size-7 rtl:rotate-180 disabled:pointer-events-none disabled:opacity-30 md:size-8"
+                    className="fq-chrome-btn fq-focus-ring size-8 rtl:rotate-180 disabled:pointer-events-none disabled:opacity-30"
                   >
-                    <ChevronLeft
-                      className="size-3.5 md:size-4"
-                      strokeWidth={2}
-                    />
+                    <ChevronLeft className="size-4" strokeWidth={1.9} />
                   </button>
 
                   {playTriggerButton}
@@ -425,12 +461,9 @@ export const RecitationPlayerBar = () => {
                     title={t("recitation.nextWord", "Next word")}
                     onClick={skipToNextWord}
                     disabled={!canSkipNextWord}
-                    className="fq-chrome-btn fq-focus-ring size-7 rtl:rotate-180 disabled:pointer-events-none disabled:opacity-30 md:size-8"
+                    className="fq-chrome-btn fq-focus-ring size-8 rtl:rotate-180 disabled:pointer-events-none disabled:opacity-30"
                   >
-                    <ChevronRight
-                      className="size-3.5 md:size-4"
-                      strokeWidth={2}
-                    />
+                    <ChevronRight className="size-4" strokeWidth={1.9} />
                   </button>
 
                   <button
@@ -439,12 +472,9 @@ export const RecitationPlayerBar = () => {
                     title={t("recitation.nextAyah", "Next ayah")}
                     onClick={skipToNextVerse}
                     disabled={!canSkipNext}
-                    className="fq-chrome-btn fq-focus-ring size-7 rtl:rotate-180 disabled:pointer-events-none disabled:opacity-30 md:size-8"
+                    className="fq-chrome-btn-live fq-focus-ring size-9 rtl:rotate-180 disabled:pointer-events-none disabled:opacity-30"
                   >
-                    <SkipForward
-                      className="size-3.5 md:size-4"
-                      strokeWidth={1.8}
-                    />
+                    <SkipForward className="size-[17px]" strokeWidth={1.75} />
                   </button>
 
                   <button
@@ -458,13 +488,21 @@ export const RecitationPlayerBar = () => {
                     })}
                     onClick={handleSpeedCycle}
                     className={cn(
-                      "fq-recitation-speed-btn fq-focus-ring relative flex h-7 min-w-7 items-center justify-center rounded-full px-1 text-[11px] font-medium tabular-nums transition-colors md:h-8 md:min-w-8 md:px-1.5 md:text-xs",
-                      settings.playbackSpeed !== 1
-                        ? "fq-chrome-btn-live font-medium text-primary"
-                        : "fq-chrome-btn text-muted-foreground",
+                      "fq-recitation-speed-btn fq-chrome-btn fq-focus-ring relative h-8 min-w-[38px] px-1.5 text-[11px] font-semibold tabular-nums md:text-xs",
+                      settings.playbackSpeed !== 1 && "fq-chrome-tonal-active",
                     )}
                   >
                     <span>{settings.playbackSpeed}x</span>
+                  </button>
+
+                  <button
+                    type="button"
+                    aria-label={t("recitation.stop", "Stop")}
+                    title={t("recitation.stop", "Stop")}
+                    onClick={stop}
+                    className="fq-recitation-stop-rail fq-chrome-btn fq-focus-ring hidden size-9"
+                  >
+                    <Square className="size-4" strokeWidth={1.75} />
                   </button>
                 </>
               )}

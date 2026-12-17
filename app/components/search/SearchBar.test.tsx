@@ -79,4 +79,36 @@ describe("SearchBar safe-area and fullscreen header clearance", () => {
     );
     expect(footer).toBeDefined();
   });
+
+  it("renders calligraphic quick-search surahs and populates/clears the query on click", () => {
+    let renderer!: ReturnType<typeof create>;
+    act(() => {
+      renderer = create(<SearchBar />);
+    });
+
+    const glyphs = renderer.root
+      .findAll(
+        (el) => typeof el.props?.className === "string" && el.props.className.includes("font-surahnames"),
+      )
+      .map((el) => el.children.join(""));
+    expect(glyphs).toEqual(["018", "032", "056", "067"]);
+
+    const verseBtn = renderer.root.find(
+      (el) =>
+        el.type === "button" &&
+        el.findAllByType("span").some((s) => s.children.includes("الله لا إله إلا هو")),
+    );
+    act(() => {
+      verseBtn.props.onClick();
+    });
+    expect(renderer.root.findByType("input").props.value).toBe("الله لا إله إلا هو");
+
+    const clearBtn = renderer.root.find(
+      (el) => el.type === "button" && el.props["aria-label"] === "Clear search",
+    );
+    act(() => {
+      clearBtn.props.onClick();
+    });
+    expect(renderer.root.findByType("input").props.value).toBe("");
+  });
 });

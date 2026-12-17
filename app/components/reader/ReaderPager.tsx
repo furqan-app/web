@@ -565,8 +565,8 @@ export function ReaderPager({
   // hidden on a route with no toggle. Plain useEffect: OS-chrome timing is
   // paint-independent, unlike the layout-effect-gated jump correction below.
   useEffect(() => {
-    setStatusBarVisible(overlayVisible);
-  }, [overlayVisible]);
+    setStatusBarVisible(!isOverlayMode || overlayVisible);
+  }, [isOverlayMode, overlayVisible]);
   useEffect(() => {
     return () => setStatusBarVisible(true);
   }, []);

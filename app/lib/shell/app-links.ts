@@ -1,8 +1,12 @@
+import { LOCALES } from "@/i18n/locales.mjs";
+
 export const APP_LINK_HOST = "furqan.athar-group.com";
 export const HANDLED_APP_LINKS_KEY = "fq:handled-app-links";
 
+const SAFE_LOCALE_PATH_RE = new RegExp(`^\\/(${LOCALES.join("|")})(\\/|$)`);
+
 export function isSafeLocalePath(path: string): boolean {
-  return /^\/(ar|en)(\/|$)/.test(path) && !path.includes("\\");
+  return SAFE_LOCALE_PATH_RE.test(path) && !path.includes("\\");
 }
 
 // Returns the same-origin path to navigate to, or null to ignore.

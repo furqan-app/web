@@ -3,6 +3,7 @@ import { fileURLToPath } from 'node:url';
 import createNextIntlPlugin from 'next-intl/plugin';
 import withSerwistInit from '@serwist/next';
 import { withSentryConfig } from '@sentry/nextjs';
+import { LOCALES } from './i18n/locales.mjs';
 
 const withNextIntl = createNextIntlPlugin();
 
@@ -27,12 +28,9 @@ const withNextIntl = createNextIntlPlugin();
 // network — a hydratable Next document must carry the current build's chunk
 // URLs, so it can only be fetched from the build that produced it.
 //
-// Must stay in sync with FALLBACK_LOCALES in app/constants/offline.ts, which
-// is what app/sw.ts passes to matchPrecache. It cannot be imported here — this
-// file is plain ESM evaluated by Node before any TS compilation, and that
-// module is TS behind a path alias — so it is duplicated for the same reason
-// FALLBACK_LOCALES itself hardcodes the locales rather than importing routing.
-const READER_FALLBACK_SHELL_LOCALES = ['ar', 'en'];
+// Derived from zero-dependency i18n/locales.mjs (ADR 0084) so next.config.mjs,
+// app/constants/offline.ts, and app/sw.ts share a single locale list.
+const READER_FALLBACK_SHELL_LOCALES = [...LOCALES];
 
 // Offline app-shell pages (ADR 0014 Addendum 10, #591; home roots added by
 // Addendum 11, #720): self /marks, /search, and the bare /{locale} home roots
@@ -128,11 +126,9 @@ const withSerwist = withSerwistInit({
     'quran/chapters.json',
     'quran/search-index.json',
     'quran/verse-pages/*.json',
-    'quran/reciters-ar.json',
-    'quran/reciters-en.json',
+    ...LOCALES.map((locale) => `quran/reciters-${locale}.json`),
     'launch.html',
-    'offline-ar.html',
-    'offline-en.html',
+    ...LOCALES.map((locale) => `offline-${locale}.html`),
   ],
   manifestTransforms: [appendReaderFallbackShells],
 });
@@ -173,6 +169,14 @@ const nextConfig = {
           { key: "Cache-Control", value: "public, max-age=31536000, immutable" },
         ],
       },
+      {
+        // Version-pinned ONNX Runtime pure-WASM assets (/ort/1.30.0/*) — immutable
+        // and cached offline on first Memorize tap via app/sw.ts (ADR 0080 Addendum 2).
+        source: "/ort/:path*",
+        headers: [
+          { key: "Cache-Control", value: "public, max-age=31536000, immutable" },
+        ],
+      },
     ];
   },
   webpack(config) {
@@ -197,22 +201,23 @@ const nextConfig = {
     })
 
     // Default `onnxruntime-web/all` resolves to `dist/ort.all.bundle.min.mjs`,
-    // which emits `static/media/ort.all.bundle.min.*.mjs` containing `import.meta`
-    // and fails Next.js 14 Terser minification. Alias to `ort.all.min.js` (zero
-    // `import.meta`; loads WASM/MJS from `@tilawa/core/web`'s `wasmPaths`
-    // cached by `app/sw.ts`).
+    // which fails Next.js 14 Terser (`import.meta`) and pulls the 28.3 MB
+    // JSEP/WebGPU WASM binary even though `@tilawa/core/web` hardcodes
+    // `providers: ["wasm"]`. Alias to pure-WASM `ort.wasm.min.js` (49 KB,
+    // zero `import.meta`; loads 14.2 MB `ort-wasm-simd-threaded.wasm` from
+    // same-origin `/ort/1.30.0/` cached by `app/sw.ts` — ADR 0080 Addendum 2).
     config.resolve = config.resolve || {}
     config.resolve.alias = {
       ...config.resolve.alias,
       'onnxruntime-web/all': fileURLToPath(
-        new URL('./node_modules/onnxruntime-web/dist/ort.all.min.js', import.meta.url),
+        new URL('./node_modules/onnxruntime-web/dist/ort.wasm.min.js', import.meta.url),
       ),
     }
 
     config.ignoreWarnings = [
       ...(config.ignoreWarnings || []),
       {
-        module: /onnxruntime-web[\\/]dist[\\/]ort\.all\.min\.js$/,
+        module: /onnxruntime-web[\\/]dist[\\/]ort\.(?:all|wasm)\.min\.js$/,
         message: /Critical dependency: require function is used/,
       },
     ]

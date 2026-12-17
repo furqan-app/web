@@ -155,13 +155,13 @@ test.describe("Desktop: Keyboard Arrow Navigation (Locale-Invariance)", () => {
 
     // Open Search modal
     await page
-      .getByRole("button", { name: "ابحث عن السورة بالاسم أو الرقم" })
+      .getByRole("button", { name: "ابحث في القرآن…" })
       .click();
     const searchDialog = page.getByRole("dialog");
     await expect(searchDialog).toBeVisible();
 
     const searchInput = searchDialog.getByPlaceholder(
-      "ابحث عن السورة بالاسم أو الرقم"
+      "ابحث في القرآن…"
     );
     await searchInput.fill("البقرة");
 

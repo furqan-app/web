@@ -160,6 +160,13 @@ async function buildEntry(entry) {
     return true;
   }
 
+  if (entry.source === "mms-fa") {
+    console.log(
+      `[${entry.id}] SKIPPED ${entry.name} — managed by offline MMS_FA forced aligner (preserving ${path.relative(process.cwd(), outPath)})`,
+    );
+    return false;
+  }
+
   throw new Error(`Unknown static-timings source "${entry.source}" for reciter ${entry.id}`);
 }
 

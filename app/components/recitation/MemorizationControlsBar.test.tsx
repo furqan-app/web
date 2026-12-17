@@ -202,4 +202,33 @@ describe("MemorizationControlsBar", () => {
       renderer.unmount();
     });
   });
+
+  it("uses icons-only controls and a calm neutral Stop button during listening (ADR 0083)", () => {
+    setState({ status: "listening", hideWords: true, blockedError: null });
+    let renderer!: ReactTestRenderer;
+    act(() => {
+      renderer = create(<MemorizationControlsBar />);
+    });
+
+    const stopBtn = renderer.root.findByProps({
+      "data-testid": "memorization-stop-button",
+    });
+    expect(stopBtn.props.className).toContain("fq-chrome-btn");
+    expect(stopBtn.props.className).not.toContain("destructive");
+    expect(stopBtn.children.every((c) => typeof c !== "string")).toBe(true);
+
+    const hintBtn = renderer.root.findByProps({
+      "data-testid": "memorization-hint-button",
+    });
+    expect(hintBtn.children.every((c) => typeof c !== "string")).toBe(true);
+    expect(
+      renderer.root.findAll(
+        (node) => typeof node.props.className === "string" && node.props.className.includes("fq-recitation-mem-label"),
+      ),
+    ).toHaveLength(0);
+
+    act(() => {
+      renderer.unmount();
+    });
+  });
 });

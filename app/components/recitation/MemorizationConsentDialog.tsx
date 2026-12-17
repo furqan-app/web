@@ -48,11 +48,11 @@ export function MemorizationConsentDialog() {
   return (
     <Dialog open={consentOpen} onOpenChange={setConsentOpen}>
       <DialogContent
-        className="max-w-sm"
+        className="sm:max-w-sm"
         closeLabel={t("close", "Close")}
       >
-        <DialogHeader>
-          <DialogTitle className="flex items-center gap-2 text-sm font-semibold text-foreground">
+        <DialogHeader className="px-10">
+          <DialogTitle className="flex items-center justify-center gap-2 text-[15px] font-semibold text-foreground">
             <Mic className="size-4 shrink-0 text-primary" aria-hidden="true" />
             <span>
               {t("memorization.consentTitle", "Download voice memorization model")}

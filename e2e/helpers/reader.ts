@@ -298,8 +298,8 @@ export async function openSearch(page: Page, locale: "ar" | "en" = "ar") {
 
   const triggerName =
     locale === "ar"
-      ? "ابحث عن السورة بالاسم أو الرقم"
-      : "Search surah by name or number";
+      ? "ابحث في القرآن…"
+      : "Search the Quran…";
 
   const searchTrigger = page.getByRole("button", { name: triggerName });
   await expect(searchTrigger).toBeVisible();

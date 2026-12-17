@@ -19,6 +19,7 @@ export type TilawaWorkerRequest =
       tier: ResolvedModelTier;
       mode: "free" | "passage";
       passage?: MemorizationPassage;
+      cached?: boolean;
     }
   | {
       type: "audio";

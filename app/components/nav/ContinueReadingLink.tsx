@@ -45,9 +45,9 @@ export const ContinueReadingLink = ({ className }: Props = {}) => {
       }}
       // Bespoke (not NavPillLink's shared navPillClassName) so mobile can be
       // a true size-10 square icon button matching the other mobile-visible
-      // nav triggers' footprint (search, overflow menu — both h-10 w-10).
-      // Plain icon control, no fq-nav-tab background — only the surah
-      // selector and user menu ("my account") keep a resting background.
+      // nav triggers' footprint (search, settings, account — all size-10).
+      // Borderless integrated chrome control (ADR 0083) using fq-chrome-btn-live
+      // hover/press states without a resting box or pill border.
       // flex-row-reverse (user request): visually swaps icon/label sides
       // without touching DOM order (icon is still the first child, so
       // screen readers hit it before "Continue Reading" either way).
@@ -56,11 +56,11 @@ export const ContinueReadingLink = ({ className }: Props = {}) => {
       // --primary. It does not collide with the settings gear, which is
       // --control-live, a neutral tone rather than the state accent.
       className={cn(
-        "fq-focus-ring flex-none flex flex-row-reverse items-center justify-center rounded-lg size-10 md:w-auto md:h-auto md:justify-start md:gap-2 md:px-2.5 md:py-1.5 md:text-xs md:font-normal text-muted-foreground hover:text-foreground transition-colors",
+        "fq-chrome-btn-live fq-focus-ring flex-none flex flex-row-reverse items-center justify-center rounded-full size-10 md:w-auto md:h-9 md:justify-start md:gap-2 md:px-3 md:text-xs md:font-medium",
         className,
       )}
     >
-      <Bookmark className="size-4 flex-none" strokeWidth={1.8} />
+      <Bookmark className="size-[19px] md:size-4 flex-none" strokeWidth={1.75} />
       <span className="hidden md:inline">
         {t("continueReading.navLink", "Continue Reading")}
       </span>

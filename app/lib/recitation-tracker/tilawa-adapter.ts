@@ -222,7 +222,9 @@ export function createTilawaTrackerEngine(
       };
       worker.onerror = (ev) => {
         const message =
-          ev instanceof ErrorEvent && ev.message
+          typeof ErrorEvent !== "undefined" &&
+          ev instanceof ErrorEvent &&
+          ev.message
             ? ev.message
             : "Recitation worker failed.";
         const err = createTrackedError("inference-failed", message);
@@ -548,13 +550,17 @@ export function createTilawaTrackerEngine(
         loadedModule ? () => loadedModule!.prepareMicrophone() : undefined,
       );
 
-      const cached = await checkModelCached(tier);
-      if (
-        !cached &&
-        !tilawaInstance &&
-        typeof navigator !== "undefined" &&
-        navigator.onLine === false
-      ) {
+      // Overlap Worker script boot with the local Cache API check when online
+      // so Worker compilation doesn't sit behind `cache.keys()`.
+      const cachedPromise = checkModelCached(tier);
+      const isOffline =
+        typeof navigator !== "undefined" && navigator.onLine === false;
+      if (!isOffline) {
+        getOrCreateWorker();
+      }
+
+      const cached = await cachedPromise;
+      if (!cached && !tilawaInstance && isOffline) {
         throw createTrackedError(
           "offline-model-missing",
           "Cannot download the speech model while offline.",
@@ -586,6 +592,49 @@ export function createTilawaTrackerEngine(
       };
       callbacks.onStatus?.(cached ? "warming-up" : "downloading");
 
+      let stopped = false;
+      // Prepare AudioWorklet + MediaStream in parallel with Worker model warmup
+      // while gating PCM forwarding until the Worker session is ready.
+      type CaptureOutcome =
+        | { ok: true; capture: BatchedMicCapture }
+        | { ok: false; error: unknown };
+      const canParallelMic =
+        typeof AudioWorkletNode !== "undefined" &&
+        Boolean(prepared.context?.audioWorklet);
+      const parallelCapturePromise: Promise<CaptureOutcome> | null =
+        canParallelMic
+          ? startBatchedMicCapture({
+              prepared,
+              startPaused: true,
+              onLevel: options.onLevel,
+              onChunk: (samples, sampleRate) => {
+                if (stopped || !workerInstance) return;
+                workerInstance.postMessage(
+                  { type: "audio", sessionId, samples, sampleRate },
+                  [samples.buffer],
+                );
+              },
+            }).then(
+              (capture) => ({ ok: true as const, capture }),
+              (error) => ({ ok: false as const, error }),
+            )
+          : null;
+
+      const cleanupParallelCapture = async (
+        preserveMic: boolean,
+      ): Promise<CaptureOutcome | null> => {
+        if (!parallelCapturePromise) return null;
+        const outcome = await parallelCapturePromise;
+        if (outcome.ok) {
+          if (preserveMic) {
+            outcome.capture.detach();
+          } else {
+            await outcome.capture.stop().catch(() => {});
+          }
+        }
+        return outcome;
+      };
+
       try {
         await sendWorkerRequest(
           worker,
@@ -596,11 +645,13 @@ export function createTilawaTrackerEngine(
             tier,
             mode: options.mode ?? "free",
             passage: options.passage,
+            cached,
           }),
           options.signal,
         );
       } catch (workerErr) {
         if (isAbortError(workerErr)) {
+          stopped = true;
           if (workerInstance) {
             workerInstance.postMessage({ type: "abort-load" });
             void sendWorkerRequest(workerInstance, (reqId) => ({
@@ -612,9 +663,24 @@ export function createTilawaTrackerEngine(
           if (activeWorkerSession?.sessionId === sessionId) {
             activeWorkerSession = null;
           }
+          if (parallelCapturePromise) {
+            prepared = null;
+            void cleanupParallelCapture(false);
+          }
           throw workerErr;
         }
         if (workerBootFailed) {
+          const captureOutcome = await cleanupParallelCapture(true);
+          if (captureOutcome && !captureOutcome.ok) {
+            // startBatchedMicCapture already released the prepared mic on failure;
+            // surface the capture error instead of handing a closed context to main thread.
+            stopped = true;
+            if (activeWorkerSession?.sessionId === sessionId) {
+              activeWorkerSession = null;
+            }
+            prepared = null;
+            throw captureOutcome.error;
+          }
           const handoff = prepared;
           prepared = null;
           return startMainThreadWithPrepared(
@@ -625,13 +691,19 @@ export function createTilawaTrackerEngine(
             callbacks,
           );
         }
+        stopped = true;
         if (activeWorkerSession?.sessionId === sessionId) {
           activeWorkerSession = null;
+        }
+        if (parallelCapturePromise) {
+          prepared = null;
+          await cleanupParallelCapture(false);
         }
         throw workerErr;
       }
 
       if (options.signal?.aborted) {
+        stopped = true;
         if (workerInstance) {
           void sendWorkerRequest(workerInstance, (reqId) => ({
             type: "stop",
@@ -642,26 +714,38 @@ export function createTilawaTrackerEngine(
         if (activeWorkerSession?.sessionId === sessionId) {
           activeWorkerSession = null;
         }
+        if (parallelCapturePromise) {
+          prepared = null;
+          void cleanupParallelCapture(false);
+        }
         throw new DOMException("Aborted", "AbortError");
       }
 
-      let stopped = false;
       const handoffMic = prepared;
       prepared = null;
 
       let capture: BatchedMicCapture;
       try {
-        capture = await startBatchedMicCapture({
-          prepared: handoffMic,
-          onLevel: options.onLevel,
-          onChunk: (samples, sampleRate) => {
-            if (stopped || !workerInstance) return;
-            workerInstance.postMessage(
-              { type: "audio", sessionId, samples, sampleRate },
-              [samples.buffer],
-            );
-          },
-        });
+        if (parallelCapturePromise) {
+          const outcome = await parallelCapturePromise;
+          if (!outcome.ok) {
+            throw outcome.error;
+          }
+          capture = outcome.capture;
+          capture.setPaused(false);
+        } else {
+          capture = await startBatchedMicCapture({
+            prepared: handoffMic,
+            onLevel: options.onLevel,
+            onChunk: (samples, sampleRate) => {
+              if (stopped || !workerInstance) return;
+              workerInstance.postMessage(
+                { type: "audio", sessionId, samples, sampleRate },
+                [samples.buffer],
+              );
+            },
+          });
+        }
       } catch (captureErr) {
         if (workerInstance) {
           void sendWorkerRequest(workerInstance, (reqId) => ({

@@ -8,6 +8,7 @@ import type {
 import {
   normalizeTilawaAssetBase,
   TILAWA_DEFAULT_ASSET_BASE,
+  TILAWA_LOCAL_ORT_BASE_PATH,
   TILAWA_MIRROR_ASSET_BASE,
 } from "@/app/constants/offline";
 import type {
@@ -133,38 +134,63 @@ export function toRawCheckerUpdate(event: CheckerEvent): RawCheckerUpdate {
   };
 }
 
+function resolveDefaultWasmPaths(): string | undefined {
+  if (
+    typeof self !== "undefined" &&
+    typeof self.location?.origin === "string" &&
+    /^https?:\/\//.test(self.location.origin)
+  ) {
+    return new URL(TILAWA_LOCAL_ORT_BASE_PATH, self.location.origin).href;
+  }
+  return undefined;
+}
+
 /**
  * Initializes `@tilawa/core` against the configured mirror `assetBase` when set,
  * falling back transparently to `https://tilawa.dev/v2/` if the mirror fails
  * while online (never falling back on explicit `AbortError` cancellations).
+ * Defaults `wasmPaths` to same-origin `/ort/1.30.0/` for the 14.2 MB pure-WASM
+ * runtime (ADR 0080 Addendum 2).
  */
-export async function createTilawaWithFallback<TOptions extends TilawaOptions>(
+export async function createTilawaWithFallback<
+  TOptions extends TilawaOptions & { wasmPaths?: string },
+>(
   createTilawaFn: (options?: TOptions) => Promise<Tilawa>,
   options: TOptions,
   mirrorAssetBase: string | undefined = TILAWA_MIRROR_ASSET_BASE,
 ): Promise<Tilawa> {
+  const defaultWasmPaths =
+    options.wasmPaths === undefined ? resolveDefaultWasmPaths() : undefined;
+  const baseOptions: TOptions =
+    defaultWasmPaths !== undefined
+      ? ({ ...options, wasmPaths: defaultWasmPaths } as TOptions)
+      : options;
+
   const normalizedMirror = normalizeTilawaAssetBase(mirrorAssetBase);
   const effectiveMirror =
     normalizedMirror && normalizedMirror !== TILAWA_DEFAULT_ASSET_BASE
       ? normalizedMirror
       : undefined;
 
-  if (!effectiveMirror || options.assetBase !== undefined) {
-    return createTilawaFn(options);
+  if (!effectiveMirror || baseOptions.assetBase !== undefined) {
+    return createTilawaFn(baseOptions);
   }
 
   try {
-    return await createTilawaFn({ ...options, assetBase: effectiveMirror });
+    return await createTilawaFn({
+      ...baseOptions,
+      assetBase: effectiveMirror,
+    });
   } catch (err) {
     if (
       isAbortError(err) ||
-      options.signal?.aborted ||
+      baseOptions.signal?.aborted ||
       (typeof navigator !== "undefined" && navigator.onLine === false)
     ) {
       throw err;
     }
     return createTilawaFn({
-      ...options,
+      ...baseOptions,
       assetBase: TILAWA_DEFAULT_ASSET_BASE,
     });
   }

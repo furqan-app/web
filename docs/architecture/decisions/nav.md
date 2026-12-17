@@ -18,7 +18,7 @@ Active decisions for nav chrome & overlays — sidebar loading/trigger, sheet si
 
 **Status:** active
 
-**Decision:** `SheetContent`'s left/right variant (`components/ui/sheet.tsx`) sets both `inset-y-0` (top:0, bottom:0) and `h-full` (height:100%). Any consumer that overrides `top` inline (e.g. `Sidebar` clearing the nav bar) must neutralize that `h-full` in the same inline style — never leave it to compute height on its own once `top` is overridden. **Set `height: auto` and let `top` + `bottom` size the box** (updated 2026-08-15, #304). This entry previously required an explicit `height: calc(100dvh - …)` instead; that form is now forbidden here, because a viewport unit goes stale across the installed PWA's fullscreen transition and reproduces the very clipping this decision exists to prevent — see [ADR 0044](../adr/0044-viewport-units-are-unreliable-in-the-installed-pwa.md). The rationale below is unchanged and is still what makes `height: auto` mandatory rather than optional: leaving all three of `top`/`height`/`bottom` non-auto is the failure case.
+**Decision:** `SheetContent`'s left/right variant (`components/ui/sheet.tsx`) sets both `inset-y-0` (top:0, bottom:0) and `h-full` (height:100%). Any consumer that overrides `top` (inline or via responsive CSS such as `.fq-sidebar-below-nav` on `md+` — #841, where `Sidebar` is full-height from `top: 0` on mobile `<768px` and starts flush below the `3.5rem` navbar on `md+`) must neutralize that `h-full` in the same inline style — never leave it to compute height on its own once `top` is overridden. **Set `height: auto` and let `top` + `bottom` size the box** (updated 2026-08-15, #304). This entry previously required an explicit `height: calc(100dvh - …)` instead; that form is now forbidden here, because a viewport unit goes stale across the installed PWA's fullscreen transition and reproduces the very clipping this decision exists to prevent — see [ADR 0044](../adr/0044-viewport-units-are-unreliable-in-the-installed-pwa.md). The rationale below is unchanged and is still what makes `height: auto` mandatory rather than optional: leaving all three of `top`/`height`/`bottom` non-auto is the failure case.
 
 **Rationale:** With `top`, `height`, and `bottom` all non-auto on a `position: fixed` box, the box is CSS-over-constrained; browsers keep `top` + `height` and silently recompute `bottom`. The panel keeps its full 100vh height but starts lower, so its bottom edge extends below the actual viewport by the `top` offset — clipping content near the bottom of the panel (e.g. the last item in a scrollable list) with no way to scroll it into view, since the panel itself is `position: fixed`, not the page. Found via `Sidebar`'s surah/rub list clipping the last item on short viewports (`docs/plans/fix-sidebar-bottom-clip.md`). With `height: auto` there are only two non-auto values, so the box is not over-constrained and its bottom edge lands exactly on the viewport floor without any unit being named at all.
 
@@ -76,3 +76,35 @@ Active decisions for nav chrome & overlays — sidebar loading/trigger, sheet si
 3. **In-Sheet Sub-Layers:** Expandable nested sub-layers inside sheets (such as `AyahPicker`'s inline surah picker list) integrate with `useCloseOnBackGesture`, ensuring back swipes collapse the sub-layer before the parent sheet can close.
 
 **Rationale:** Independent overlay and popover layers mounted in separate Radix contexts cannot rely solely on DOM hierarchy or uncoordinated `popstate` listeners. Explicit LIFO stacking prevents multi-layer tearing, accidental parent closure, or unexpected reader exit toasts. See ADR 0055 and issue #472.
+
+---
+
+## System-Bar & Notch Surface Continuity
+
+**Status:** active (2026-12-14, #741 — [ADR 0083](../adr/0083-material-tonal-chrome-and-system-bar-continuity.md))
+
+**Decision:** Both web/PWA (`<meta name="theme-color">`, initialized pre-paint in `app/layout.tsx` and synced via `syncMetaThemeColor` / `syncShellTheme`) and Capacitor Android (`StatusBarTogglePlugin.java` via `surface: "chrome" | "paper"`) paint the top status bar and bottom system navigation bar with the active theme's `--chrome` color whenever app chrome is visible (all non-reader routes — synced on mount by `useTheme` — desktop reader routes, and mobile/tablet reader routes while `!isOverlayMode || overlayVisible`), switching to `--mushaf-paper` when mobile/tablet reader chrome hides (`isOverlayMode && !overlayVisible`).
+
+**Constraints:**
+- Keep `SYSTEM_BAR_COLORS` in `app/utils/platform.ts`, the pre-paint `<script>` in `app/layout.tsx`, and `StatusBarTogglePlugin.java` numerically identical to each theme's `--chrome` and `--mushaf-paper` values in `app/globals.css`.
+- Always restore `surface: "chrome"` on reader unmount and on non-reader routes so leaving a hidden-overlay reader never leaves a paper-colored status bar above the navbar.
+
+---
+
+## Per-Overlay Sheet & Dialog Presentation + Zero-Dep Drag-to-Dismiss
+
+**Status:** active (2026-12-16, #742)
+
+**Decision:** Overlays inherit ADR 0083's calm Material 3 tonal surface (`--chrome` shell with `--chrome-hairline` dividers, centered iOS-style titles, borderless `36px` `.fq-chrome-btn` close controls, and zero cast `box-shadow` in `.theme-dark` per ADR 0032), with presentation chosen per overlay rather than forced uniformly into bottom sheets:
+- **Bottom sheets with interactive drag-to-dismiss:** `TafsirSheet` (`side="bottom"`, wide centered `lg:max-w-3xl` on desktop), `PlansWidget` / `QuranHeartMapTab` (`side="bottom"`), `RecitationSettingsSheet` (`mobileBottom` on `<768px`, curved side drawer on `md+`), and `DialogContent` (`MarkModal`, `PlansBrowseDialog`, `HeartPulsePlanDialog`, `MemorizationConsentDialog` — mobile bottom sheet `<640px`, centered `rounded-[24px]` modal on `sm+`).
+- **Side drawers across all breakpoints:** `Sidebar` (`.fq-sidebar-below-nav`, `height: auto`), `SettingsSidebar`, `OfflineRecitationSheet`, `OfflineTafsirSheet`.
+- **Compact top-floating search sheet:** `SearchBar` (`side="top"`, `bottom-auto h-auto max-h-[80%]` with centered floating layout on `sm+` for soft-keyboard stability and zero blank void).
+- **Centered blocking gate:** `OfflineSetupGate` (`mobileBottom={false}`, `disableDragToDismiss`).
+
+Interactive drag-to-dismiss lives in `app/hooks/use-sheet-drag-to-dismiss.ts` (zero-dependency Pointer Events writing directly to `--fq-sheet-drag-y` with 25% height / `0.5px/ms` flick thresholds, upward rubber-band resistance on the handle, scroll-top guard, and `prefers-reduced-motion` support).
+
+**Constraints:**
+- Responsive mobile-bottom presentation (`.fq-sheet-mobile-bottom`, `.fq-dialog-mobile-bottom`) must remain CSS `@media`-gated (ADR 0043); never branch overlay positioning on a JS viewport hook during render.
+- Bottom-sheet heights must be ICB-anchored percentages or `height: auto`, never `dvh` (ADR 0044).
+- `useSheetDragToDismiss` must never register `popstate` or `navigate` listeners — mobile back-gesture dismissal stays exclusively owned by `useCloseOnBackGesture` + `overlay-back-guard.ts`.
+- Keep `PopoverContent container` / `portalContainer` forwarding on every sheet/dialog hosting a nested Popover (`MarkModal`, `TafsirSheet`, `RecitationSettingsSheet`, `OfflineRecitationSheet`).
