@@ -98,6 +98,7 @@ None — no version argument needed, the workflow finds it.
 2. Poll `gh run list --workflow=promote-release.yml --repo furqan-app/web --limit 1 --json databaseId,status,conclusion` until `completed`.
 3. If `conclusion` is not `success` (e.g. no unpromoted release branch), stop and report the failure.
 4. On success, report the version promoted and the PR URL from the run summary.
+5. **Google Play Console check:** if any commit or PR in the promoted release touched Android/Capacitor permissions, third-party SDKs, data collection/sharing, auth/account deletion, privacy policy, ads/monetization, or flagged a **Google Play Console** item in its PR body, include a clear reminder listing the exact Play Console sections to update before/with the next Play Store release (e.g. `Data safety`, `App content`, `Advertising ID`, `Store listing`, or uploading a new AAB).
 
 ### What NOT to do
 
