@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 
-import { copyFileSync, existsSync, mkdirSync, readFileSync, statSync } from "node:fs";
+import { copyFileSync, existsSync, mkdirSync, readFileSync, rmSync, statSync } from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 
@@ -15,8 +15,17 @@ if (!existsSync(ortPkgPath) || !existsSync(ortDist)) {
 }
 
 const { version } = JSON.parse(readFileSync(ortPkgPath, "utf8"));
-const targetDir = path.join(REPO_ROOT, "public/ort", version);
+// Outside public/: Hostinger's static layer intercepts public/* before
+// Next.js and serves these as text/plain (#854). The Next.js route handler
+// at app/ort/[...path]/route.ts serves them with explicit MIME types.
+const targetDir = path.join(REPO_ROOT, ".ort-runtime", version);
 mkdirSync(targetDir, { recursive: true });
+
+// Remove any stale public/ort/ copy so it can never shadow the route handler.
+const stalePublicDir = path.join(REPO_ROOT, "public/ort");
+if (existsSync(stalePublicDir)) {
+  rmSync(stalePublicDir, { recursive: true, force: true });
+}
 
 // Pure-WASM SIMD runtime only (14.2 MB vs 28.3 MB JSEP/WebGPU binary unused by @tilawa/core).
 const FILES = [
