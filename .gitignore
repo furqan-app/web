@@ -95,3 +95,4 @@ settings.local.json
 
 # pinned ONNX Runtime pure-WASM files copied from node_modules at install/build time
 /public/ort/
+/.ort-runtime/
