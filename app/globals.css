@@ -1520,7 +1520,7 @@ body,
      instant under prefers-reduced-motion) and then drops both classes.
      `background` MUST equal the manifest's `background_color` byte-for-byte —
      it is a platform splash contract, not a theme token, so the hardcoded
-     value here is intentional (see the theming post-check note on #586).
+     value (#101318, #858) is intentional.
      `z-index: 40` sits below the Radix ceiling (`z-50`): the first-run gate,
      sheets, and banners all render above the cover. */
   #fq-launch-cover {
@@ -1533,20 +1533,15 @@ body,
     z-index: 40;
     align-items: center;
     justify-content: center;
-    background: #16232F;
+    background: #101318;
   }
   .fq-launch-cover-logo {
-    width: 112px;
-    height: 112px;
-    -webkit-mask-image: url("/icons/logo-navbar-white.png");
-    mask-image: url("/icons/logo-navbar-white.png");
-    -webkit-mask-repeat: no-repeat;
-    mask-repeat: no-repeat;
-    -webkit-mask-size: contain;
-    mask-size: contain;
-    -webkit-mask-position: center;
-    mask-position: center;
-    background-color: #f5f1e6;
+    width: 140px;
+    height: 140px;
+    background-image: url("/icons/logo-splash.png");
+    background-repeat: no-repeat;
+    background-size: contain;
+    background-position: center;
     user-select: none;
   }
   html.fq-launch-cover-hide #fq-launch-cover {

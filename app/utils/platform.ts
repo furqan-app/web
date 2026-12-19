@@ -108,9 +108,31 @@ const getCapacitorBridge = () => {
   ).Capacitor;
 };
 
+const SPLASH_FADE_OUT_MS = 250;
+
+// Dismisses the Capacitor SplashScreen plugin (configured with
+// `launchAutoHide: false` in capacitor.config.ts, #858). Duck-typed through
+// `toNative` like StatusBarToggle — no `@capacitor/core` dependency in the web
+// bundle, silent no-op outside the native shell or on any bridge failure.
+export const hideNativeSplash = (instant = false): void => {
+  if (!isNativePlatform()) return;
+  const reduceMotion =
+    typeof window !== "undefined" &&
+    window.matchMedia?.("(prefers-reduced-motion: reduce)")?.matches === true;
+  const fadeOutDuration = instant || reduceMotion ? 0 : SPLASH_FADE_OUT_MS;
+  const bridge = getCapacitorBridge();
+  try {
+    bridge?.toNative?.("SplashScreen", "hide", { fadeOutDuration }, null);
+  } catch {
+    // Native call failed — never block rendering.
+  }
+};
+
 export const setStatusBarVisible = (visible: boolean): void => {
   const theme = readShellTheme();
   const surface: SystemBarSurface = visible ? "chrome" : "paper";
+  const color = SYSTEM_BAR_COLORS[theme][surface];
+  const lightBars = theme !== "dark";
   activeSystemBarSurface = surface;
   syncMetaThemeColor(theme, surface);
   const bridge = getCapacitorBridge();
@@ -118,7 +140,7 @@ export const setStatusBarVisible = (visible: boolean): void => {
     bridge?.toNative?.(
       "StatusBarToggle",
       visible ? "show" : "hide",
-      { theme, surface },
+      { theme, surface, color, lightBars },
       null,
     );
   } catch {
@@ -127,14 +149,16 @@ export const setStatusBarVisible = (visible: boolean): void => {
 };
 
 // Theme-only sync for mid-session theme switches (no visibility change).
-// Called from useTheme's setter, which runs exactly when the user picks a
-// theme; startup is covered by the pager effect and pre-paint script.
+// Called from useTheme's setter, NativeShellSync on non-reader routes, and
+// SettingsSidebar when opened.
 export const syncShellTheme = (
   explicitTheme?: ShellTheme,
   explicitSurface?: SystemBarSurface,
 ): void => {
   const theme = explicitTheme ?? readShellTheme();
   const surface = explicitSurface ?? activeSystemBarSurface;
+  const color = SYSTEM_BAR_COLORS[theme][surface];
+  const lightBars = theme !== "dark";
   if (explicitSurface) {
     activeSystemBarSurface = explicitSurface;
   }
@@ -144,7 +168,7 @@ export const syncShellTheme = (
     bridge?.toNative?.(
       "StatusBarToggle",
       "applyTheme",
-      { theme, surface },
+      { theme, surface, color, lightBars },
       null,
     );
   } catch {
