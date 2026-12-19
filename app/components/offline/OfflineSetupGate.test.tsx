@@ -1,4 +1,5 @@
 import { describe, it, expect, vi, beforeEach } from "vitest";
+import type { ComponentType, ReactNode } from "react";
 import { create, act } from "react-test-renderer";
 import { OfflineSetupGate } from "./OfflineSetupGate";
 import type { PrecacheState } from "@hooks/use-pwa-precache";
@@ -32,22 +33,39 @@ vi.mock("@/app/utils/platform", () => ({
 }));
 
 vi.mock("@components/offline/OfflineDownloadPanel", () => ({
-  OfflineDownloadPanel: ({ state }: { state: string }) => (
-    <div data-panel-state={state} />
-  ),
+  OfflineDownloadPanel: ({
+    state,
+    title,
+    TitleComponent,
+  }: {
+    state: string;
+    title: string;
+    TitleComponent?: ComponentType<{ className?: string; children?: ReactNode }>;
+  }) => {
+    const Heading = TitleComponent ?? "h2";
+    return (
+      <div data-panel-state={state}>
+        {state === "idle" && <Heading className="text-sm font-semibold">{title}</Heading>}
+      </div>
+    );
+  },
 }));
 
 vi.mock("@/components/ui/dialog", () => ({
-  Dialog: ({ children }: { children: React.ReactNode }) => (
+  Dialog: ({ children }: { children: ReactNode }) => (
     <div data-dialog>{children}</div>
   ),
-  DialogContent: ({ children }: { children: React.ReactNode }) => (
+  DialogContent: ({ children }: { children: ReactNode }) => (
     <div>{children}</div>
   ),
-  DialogTitle: ({ children }: { children: React.ReactNode }) => (
-    <h2>{children}</h2>
-  ),
-  DialogDescription: ({ children }: { children: React.ReactNode }) => (
+  DialogTitle: ({
+    children,
+    className,
+  }: {
+    children: ReactNode;
+    className?: string;
+  }) => <h2 className={className}>{children}</h2>,
+  DialogDescription: ({ children }: { children: ReactNode }) => (
     <p>{children}</p>
   ),
 }));
@@ -71,14 +89,30 @@ describe("OfflineSetupGate", () => {
     renderer?.unmount();
   });
 
-  it("renders dialog and dismisses native splash immediately when state is idle", async () => {
+  it("renders a single visible DialogTitle heading and dismisses native splash when idle", async () => {
     mockPrecacheState = "idle";
     let renderer: ReturnType<typeof create> | undefined;
     await act(async () => {
       renderer = create(<OfflineSetupGate />);
     });
 
-    expect(renderer?.toJSON()).not.toBeNull();
+    const headings = renderer?.root.findAllByType("h2") ?? [];
+    expect(headings).toHaveLength(1);
+    expect(headings[0].props.className).not.toContain("sr-only");
+    expect(mockHideNativeSplash).toHaveBeenCalledWith(true);
+    renderer?.unmount();
+  });
+
+  it("renders an sr-only DialogTitle for non-idle states", async () => {
+    mockPrecacheState = "offline";
+    let renderer: ReturnType<typeof create> | undefined;
+    await act(async () => {
+      renderer = create(<OfflineSetupGate />);
+    });
+
+    const headings = renderer?.root.findAllByType("h2") ?? [];
+    expect(headings).toHaveLength(1);
+    expect(headings[0].props.className).toContain("sr-only");
     expect(mockHideNativeSplash).toHaveBeenCalledWith(true);
     renderer?.unmount();
   });

@@ -75,9 +75,12 @@ export const OfflineSetupGate = () => {
         onPointerDownOutside={(event) => event.preventDefault()}
         onInteractOutside={(event) => event.preventDefault()}
       >
-        {/* The panel renders its own visible heading; these satisfy Radix's
-            labelling contract without duplicating it on screen. */}
-        <DialogTitle className="sr-only">{title}</DialogTitle>
+        {/* Promote the panel's visible idle heading to DialogTitle so there
+            is a single heading in the accessibility tree; non-idle states keep
+            an sr-only DialogTitle to satisfy Radix's labelling contract. */}
+        {state !== "idle" && (
+          <DialogTitle className="sr-only">{title}</DialogTitle>
+        )}
         <DialogDescription className="sr-only">
           {t(
             "offline.gateDescription",
@@ -93,6 +96,7 @@ export const OfflineSetupGate = () => {
           onDismiss={state === "running" ? cancel : dismiss}
           dismissLabel={t("offline.skip", "Skip for now")}
           title={title}
+          TitleComponent={DialogTitle}
         />
       </DialogContent>
     </Dialog>
