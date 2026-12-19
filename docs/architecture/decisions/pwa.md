@@ -136,6 +136,8 @@ Because reader page-swipes use `history.replaceState`, not `pushState` (Reader N
 as part of first paint on standalone mobile/tablet and lift it when the visible
 pair is ready — see [ADR 0065](../adr/0065-launch-splash-continuity-cover.md).
 
+**Amended (#858, 2026-12-19):** the launch surfaces unify on the app's dark chrome `#101318` with the full-color Furqan emblem (`public/icons/logo-splash.png`), superseding `#16232F` and the monochrome cream mask. In the Capacitor shell the native splash is held (`@capacitor/splash-screen`, `launchAutoHide: false`) until `LaunchSplashCover` lifts, `OfflineSetupGate` opens, `NativeShellSync` runs on a non-reader route, or a 5s safety timer fires. `StatusBarTogglePlugin` accepts validated `color`/`lightBars` from web (fallback to its built-in map) and a root-level `NativeShellSync` syncs the shell theme on every route, so web palette changes never drift from installed APKs. PWA `manifest.display` stays `"fullscreen"`. See `docs/plans/pwa-launch-splash-continuity.md` Addendum (#858).
+
 **Amended (ADR 0074, #710, 2026-09-26):** `AndroidBackExitGuard` feature-detects the Navigation API (`window.navigation`) and intercepts `traverse` events via `event.intercept()` before browser URL or router state can change, eliminating the traversal lag and predictive-back flicker (#296) that raw `popstate` exhibited. Where unsupported, it retains ADR 0040's double-push `popstate` guard. The guard shares full parity with the Capacitor Android shell via `App.exitApp()` on double-back (#682). See [ADR 0074](../adr/0074-navigation-api-for-reader-back-exit-guard.md).
 
 **Constraints:**

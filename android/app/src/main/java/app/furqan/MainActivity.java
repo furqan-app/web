@@ -48,8 +48,13 @@ public class MainActivity extends BridgeActivity implements ModifiedMainActivity
             getWindow().setAttributes(lp);
         }
 
-        // Ensure window decor carries the dark chrome background (#101318, ADR 0083)
+        // Ensure window decor, system bars, content view, and WebView carry the dark chrome background (#101318, ADR 0083)
         getWindow().getDecorView().setBackgroundColor(0xFF101318);
+        getWindow().setStatusBarColor(0xFF101318);
+        getWindow().setNavigationBarColor(0xFF101318);
+        if (getBridge() != null && getBridge().getWebView() != null) {
+            getBridge().getWebView().setBackgroundColor(0xFF101318);
+        }
 
         // Ensure light (white) text and icons on the dark chrome status bar and navigation bar until web theme syncs
         WindowInsetsControllerCompat controller = WindowCompat.getInsetsController(getWindow(), getWindow().getDecorView());
@@ -60,6 +65,7 @@ public class MainActivity extends BridgeActivity implements ModifiedMainActivity
 
         View contentView = findViewById(android.R.id.content);
         if (contentView != null) {
+            contentView.setBackgroundColor(0xFF101318);
             ViewCompat.setOnApplyWindowInsetsListener(contentView, (v, windowInsets) -> {
                 // Use getInsetsIgnoringVisibility so hiding the status bar does
                 // not drop bars.top to 0 and shrink WebView height (#800).

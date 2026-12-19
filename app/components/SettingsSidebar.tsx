@@ -1,5 +1,6 @@
 "use client";
 
+import { useEffect } from "react";
 import { LanguageToggle } from "@components/LanguageToggle";
 import { DesktopQuranFontSizeControls } from "@components/DesktopQuranFontSizeControls";
 import { ThemeToggle } from "@components/ThemeToggle";
@@ -29,6 +30,7 @@ import {
   SheetTrigger,
 } from "@/components/ui/sheet";
 import { useCloseOnBackGesture } from "@/app/hooks/use-close-on-back-gesture";
+import { syncShellTheme } from "@/app/utils/platform";
 
 type Props = {
   open?: boolean;
@@ -46,6 +48,12 @@ export const SettingsSidebar = ({ open, onOpenChange }: Props = {}) => {
 
   const controlled = onOpenChange !== undefined;
   useCloseOnBackGesture(open ?? false, () => onOpenChange?.(false));
+
+  useEffect(() => {
+    if (open) {
+      syncShellTheme(undefined, "chrome");
+    }
+  }, [open]);
 
   const hasDeviceSettings = true;
 

@@ -1,6 +1,7 @@
 package app.furqan;
 
 import android.app.Activity;
+import android.graphics.Color;
 import android.view.View;
 import androidx.core.view.WindowCompat;
 import androidx.core.view.WindowInsetsCompat;
@@ -33,13 +34,30 @@ public class StatusBarTogglePlugin extends Plugin {
         return statusBarVisible;
     }
 
+    private static Integer parseHexColor(String hex) {
+        if (hex == null || !hex.matches("^#[0-9A-Fa-f]{6}$")) {
+            return null;
+        }
+        return Color.parseColor(hex);
+    }
+
     // Band + icon colors track the active surface (ADR 0083):
     // - "chrome" (chrome visible / non-reader routes) mirrors web --chrome so the
     //   status bar and bottom gesture/nav bar flow seamlessly into the navbar and
     //   recitation tray.
     // - "paper" (reader focus mode, overlay hidden) mirrors web --mushaf-paper so
     //   clean reading has zero seam.
-    private void applyColors(String theme, String surface, WindowInsetsControllerCompat controller, View decorView, android.view.Window window) {
+    // Optional validated hex `overrideColor` and `overrideLightBars` from JS keep
+    // installed APKs aligned with future web palette changes without drift (#858).
+    private void applyColors(
+        String theme,
+        String surface,
+        Integer overrideColor,
+        Boolean overrideLightBars,
+        WindowInsetsControllerCompat controller,
+        View decorView,
+        android.view.Window window
+    ) {
         int bg;
         boolean lightBars;
         boolean useChrome = "chrome".equals(surface);
@@ -52,6 +70,12 @@ public class StatusBarTogglePlugin extends Plugin {
         } else {
             bg = useChrome ? 0xFF101318 : 0xFF15191F;
             lightBars = false;
+        }
+        if (overrideColor != null) {
+            bg = overrideColor;
+        }
+        if (overrideLightBars != null) {
+            lightBars = overrideLightBars;
         }
         decorView.setBackgroundColor(bg);
         // The padding zones belong to the content view, which carries the
@@ -104,7 +128,15 @@ public class StatusBarTogglePlugin extends Plugin {
                 return;
             }
             statusBarVisible = visible;
-            applyColors(optTheme(call), optSurface(call, visible), controller, decorView, activity.getWindow());
+            applyColors(
+                optTheme(call),
+                optSurface(call, visible),
+                parseHexColor(call.getString("color")),
+                call.getBoolean("lightBars"),
+                controller,
+                decorView,
+                activity.getWindow()
+            );
             if (visible) {
                 controller.show(WindowInsetsCompat.Type.statusBars());
             } else {
@@ -149,7 +181,15 @@ public class StatusBarTogglePlugin extends Plugin {
             View decorView = activity.getWindow().getDecorView();
             WindowInsetsControllerCompat controller =
                 WindowCompat.getInsetsController(activity.getWindow(), decorView);
-            applyColors(optTheme(call), optSurface(call, statusBarVisible), controller, decorView, activity.getWindow());
+            applyColors(
+                optTheme(call),
+                optSurface(call, statusBarVisible),
+                parseHexColor(call.getString("color")),
+                call.getBoolean("lightBars"),
+                controller,
+                decorView,
+                activity.getWindow()
+            );
             call.resolve();
         });
     }
