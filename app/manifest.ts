@@ -35,8 +35,8 @@ export default function manifest(): MetadataRoute.Manifest {
     // related_applications shape) rather than the spec's { client_mode }, hence
     // the cast.
     ...({ launch_handler: { client_mode: "focus-existing" } } as object),
-    background_color: "#16232F",
-    theme_color: "#16232F",
+    background_color: "#101318",
+    theme_color: "#101318",
     icons: [
       {
         src: "/icons/icon-192.png",

@@ -6,6 +6,7 @@ import {
   setStatusBarVisible,
   syncShellTheme,
   syncMetaThemeColor,
+  hideNativeSplash,
   SYSTEM_BAR_COLORS,
 } from "./platform";
 
@@ -16,6 +17,7 @@ let originalDocumentDescriptor: PropertyDescriptor | undefined;
 const stubBrowser = (opts: {
   standaloneMedia?: boolean;
   fullscreenMedia?: boolean;
+  reduceMotion?: boolean;
   iosStandalone?: boolean;
   capacitorNative?: boolean;
   toNative?: (...args: unknown[]) => unknown;
@@ -24,7 +26,8 @@ const stubBrowser = (opts: {
   const matchMedia = vi.fn((query: string) => ({
     matches:
       (query.includes("standalone") && (opts.standaloneMedia ?? false)) ||
-      (query.includes("fullscreen") && (opts.fullscreenMedia ?? false)),
+      (query.includes("fullscreen") && (opts.fullscreenMedia ?? false)) ||
+      (query.includes("prefers-reduced-motion") && (opts.reduceMotion ?? false)),
   }));
   Object.defineProperty(globalThis, "window", {
     value: {
@@ -148,7 +151,12 @@ describe("setStatusBarVisible", () => {
     expect(toNative).toHaveBeenCalledWith(
       "StatusBarToggle",
       "hide",
-      { theme: "dark", surface: "paper" },
+      {
+        theme: "dark",
+        surface: "paper",
+        color: SYSTEM_BAR_COLORS.dark.paper,
+        lightBars: false,
+      },
       null,
     );
     expect(meta.setAttribute).toHaveBeenCalledWith("content", SYSTEM_BAR_COLORS.dark.paper);
@@ -162,7 +170,12 @@ describe("setStatusBarVisible", () => {
     expect(toNative).toHaveBeenCalledWith(
       "StatusBarToggle",
       "show",
-      { theme: "gold", surface: "chrome" },
+      {
+        theme: "gold",
+        surface: "chrome",
+        color: SYSTEM_BAR_COLORS.gold.chrome,
+        lightBars: true,
+      },
       null,
     );
     expect(meta.setAttribute).toHaveBeenCalledWith("content", SYSTEM_BAR_COLORS.gold.chrome);
@@ -202,7 +215,12 @@ describe("syncShellTheme", () => {
     expect(toNative).toHaveBeenCalledWith(
       "StatusBarToggle",
       "applyTheme",
-      { theme: "light", surface: "chrome" },
+      {
+        theme: "light",
+        surface: "chrome",
+        color: SYSTEM_BAR_COLORS.light.chrome,
+        lightBars: true,
+      },
       null,
     );
     expect(meta.setAttribute).toHaveBeenCalledWith("content", SYSTEM_BAR_COLORS.light.chrome);
@@ -226,7 +244,12 @@ describe("syncShellTheme", () => {
     expect(toNative).toHaveBeenCalledWith(
       "StatusBarToggle",
       "applyTheme",
-      { theme: "gold", surface: "paper" },
+      {
+        theme: "gold",
+        surface: "paper",
+        color: SYSTEM_BAR_COLORS.gold.paper,
+        lightBars: true,
+      },
       null,
     );
     expect(meta.setAttribute).toHaveBeenCalledWith("content", SYSTEM_BAR_COLORS.gold.paper);
@@ -255,5 +278,50 @@ describe("syncShellTheme", () => {
   it("is a silent no-op outside the shell", () => {
     stubBrowser({});
     expect(() => syncShellTheme()).not.toThrow();
+  });
+});
+
+describe("hideNativeSplash", () => {
+  it("calls SplashScreen.hide with fadeOutDuration 250 on native shell", () => {
+    const toNative = vi.fn();
+    stubBrowser({ capacitorNative: true, toNative });
+    hideNativeSplash();
+    expect(toNative).toHaveBeenCalledWith(
+      "SplashScreen",
+      "hide",
+      { fadeOutDuration: 250 },
+      null,
+    );
+  });
+
+  it("calls SplashScreen.hide with fadeOutDuration 0 when instant is true", () => {
+    const toNative = vi.fn();
+    stubBrowser({ capacitorNative: true, toNative });
+    hideNativeSplash(true);
+    expect(toNative).toHaveBeenCalledWith(
+      "SplashScreen",
+      "hide",
+      { fadeOutDuration: 0 },
+      null,
+    );
+  });
+
+  it("calls SplashScreen.hide with fadeOutDuration 0 under prefers-reduced-motion", () => {
+    const toNative = vi.fn();
+    stubBrowser({ capacitorNative: true, toNative, reduceMotion: true });
+    hideNativeSplash(false);
+    expect(toNative).toHaveBeenCalledWith(
+      "SplashScreen",
+      "hide",
+      { fadeOutDuration: 0 },
+      null,
+    );
+  });
+
+  it("is a silent no-op in a plain browser tab", () => {
+    const toNative = vi.fn();
+    stubBrowser({ toNative });
+    expect(() => hideNativeSplash()).not.toThrow();
+    expect(toNative).not.toHaveBeenCalled();
   });
 });

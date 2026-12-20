@@ -15,6 +15,7 @@ const SECTIONS = [
   { title: "s3t", body: "s3b" },
   { title: "s4t", body: "s4b" },
   { title: "s5t", body: "s5b" },
+  { title: "s6t", body: "s6b" },
   { title: "s7t", body: "s7b" },
 ] as const;
 
