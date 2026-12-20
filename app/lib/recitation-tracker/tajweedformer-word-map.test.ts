@@ -41,20 +41,24 @@ describe("TajweedFormer word map", () => {
   it("every committed QDC location maps round-trip to a valid Furqan word ref", () => {
     const file = path.join(process.cwd(), "public/quran/words.json");
     const words = JSON.parse(fs.readFileSync(file, "utf8")) as Record<string, unknown>;
+    const invalid: string[] = [];
     let count = 0;
     for (const location of Object.keys(words)) {
       const [surahRaw, ayahRaw, wordRaw] = location.split(":");
       const surah = Number(surahRaw);
       const ayah = Number(ayahRaw);
       const word = Number(wordRaw);
-      expect(surah).toBeGreaterThanOrEqual(1);
-      expect(surah).toBeLessThanOrEqual(114);
-      expect(ayah).toBeGreaterThanOrEqual(1);
-      expect(word).toBeGreaterThanOrEqual(1);
       const position = mapTajweedFormerRefToPosition({ surah, ayah, word });
-      expect(mapTajweedFormerWordToFurqanLocation(position)).toBe(location);
+      const roundTrip = mapTajweedFormerWordToFurqanLocation(position);
+      if (
+        !(surah >= 1 && surah <= 114 && ayah >= 1 && word >= 1) ||
+        roundTrip !== location
+      ) {
+        invalid.push(`${location} -> ${roundTrip}`);
+      }
       count += 1;
     }
+    expect(invalid).toEqual([]);
     expect(count).toBe(77430);
   });
 
