@@ -2,7 +2,7 @@
 
 Generated from each plan's YAML frontmatter by `.claude/skills/scripts/gen-plans-index.sh` ([ADR 0059](../architecture/adr/0059-plan-lifecycle-frontmatter-and-index.md)). Do not hand-edit — regenerate after adding or changing a plan.
 
-140 active plans.
+144 active plans.
 
 104 finished plans are archived — see [archive/INDEX.md](archive/INDEX.md). Never load an archived plan for background context; its durable content lives in `docs/architecture/decisions/*.md` + ADRs.
 
@@ -34,6 +34,7 @@ Generated from each plan's YAML frontmatter by `.claude/skills/scripts/gen-plans
 | ci | [CI Quality Gate: PR Lint, Typecheck & Vitest Workflow](ci-quality-gate.md) | implemented | feature |
 | ci | [Dev Ergonomics: Local Dev Server for Playwright & Build Worker CPU Limit](local-build-and-test-ergonomics.md) | implemented | feature |
 | ci | [Local E2E runs against a production build, like CI](local-e2e-build-path.md) | implemented | chore |
+| ci | [Security cleanup - remove unused packages and move @capacitor/cli to devDependencies](cleanup-unused-packages.md) | implemented | chore |
 | ci | [Skip visual e2e on config-only PRs](skip-e2e-config-changes.md) | implemented | feature |
 | ci | [Visual E2E Testing in the Workflow](visual-e2e-testing.md) | implemented | feature |
 | db | [Adopt Prisma Migrations for furqan_app](adopt-prisma-migrations.md) | implemented | feature |
@@ -103,8 +104,10 @@ Generated from each plan's YAML frontmatter by `.claude/skills/scripts/gen-plans
 | recitation | [Add Quran Recitation Playback with Reciter Selection](recitation-playback.md) | implemented | feature |
 | recitation | [Fix Recitation Start Point Overwrite on Custom Stop Point Selection](fix-recitation-custom-stop-start-point.md) | implemented | bug |
 | recitation | [Fix untranslated surah list in Offline Recitation settings](fix-offline-recitation-surah-i18n.md) | implemented | bug |
+| recitation | [Fix Word-Level Timings for Sheikh Ahmad Al-Nufais (1008)](fix-ahmad-nufais-timings.md) | implemented | bug |
 | recitation | [Listening Wird: Inline Playback on Assignment Rows](listening-wird-inline-playback.md) | implemented | feature |
 | recitation | [Memorization Performance, Worker Offloading, Fast Far-Page Follow & Full Model Option](memorization-perf-and-accuracy.md) | implemented | bug |
+| recitation | [On-Device TajweedFormer V4 Recitation & Live Tajweed Feedback Engine](tajweedformer-v4-recitation-and-tajweed.md) | implemented | feature |
 | recitation | [Play Audio for Individual Words](word-audio-playback.md) | implemented | feature |
 | recitation | [Reader Integration: Memorization Toolbar Trigger, Hint Button & End-to-End Flow](649-memorization-reader-integration.md) | implemented | feature |
 | recitation | [Reader UI: Memorization Mode Styling & Zero-Reflow Word Masking/Revealing](648-memorization-reader-ui.md) | implemented | feature |
@@ -115,6 +118,7 @@ Generated from each plan's YAML frontmatter by `.claude/skills/scripts/gen-plans
 | release | [Update Production Domain to furqan.athar-group.com](update-prod-domain.md) | ready-to-implement | chore |
 | release | [Protect prod Branch: Enforce Merges from release/* Only](protect-prod-branch.md) | implemented | feature |
 | release | [Release-Branch Deployment Workflow](release-branch-workflow.md) | implemented | feature |
+| release | [Update privacy policy copy for Google Play release](update-privacy-policy.md) | implemented | chore |
 | rendering | [Add QCF V2 (Madani, 1421H) mushaf edition and keep QCF V1 as default](qcf-v2-mushaf-edition.md) | implemented | feature |
 | rendering | [Add Tajweed color-coded mushaf mode](tajweed-mushaf-mode.md) | implemented | feature |
 | rendering | [Fix Tajweed Mushaf Font Size to Match Regular Mushaf](fix-tajweed-font-size.md) | implemented | bug |

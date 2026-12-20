@@ -1,3 +1,11 @@
+---
+title: Fix Word-Level Timings for Sheikh Ahmad Al-Nufais (1008)
+type: bug
+date: 2026-12-16
+status: implemented
+area: recitation
+---
+
 # Plan: Fix Word-Level Timings for Sheikh Ahmad Al-Nufais (1008)
 
 - **Area:** recitation
