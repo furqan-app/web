@@ -75,6 +75,15 @@ const config: CapacitorConfig = {
   },
   // Only Google is enabled; the Facebook SDK adds the AD_ID permission.
   plugins: {
+    SplashScreen: {
+      launchAutoHide: false,
+      launchFadeOutDuration: 250,
+      backgroundColor: "#101318",
+      androidScaleType: "CENTER_CROP",
+      showSpinner: false,
+      splashFullScreen: false,
+      splashImmersive: false,
+    },
     PushNotifications: {
       presentationOptions: ["badge", "sound", "alert"],
     },

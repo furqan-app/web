@@ -169,14 +169,9 @@ const nextConfig = {
           { key: "Cache-Control", value: "public, max-age=31536000, immutable" },
         ],
       },
-      {
-        // Version-pinned ONNX Runtime pure-WASM assets (/ort/1.30.0/*) — immutable
-        // and cached offline on first Memorize tap via app/sw.ts (ADR 0080 Addendum 2).
-        source: "/ort/:path*",
-        headers: [
-          { key: "Cache-Control", value: "public, max-age=31536000, immutable" },
-        ],
-      },
+      // Version-pinned ONNX Runtime pure-WASM assets (/ort/1.30.0/*) are served
+      // exclusively by app/ort/[...path]/route.ts with explicit MIME types and
+      // per-status Cache-Control (immutable on 200, no-store on 404 — #854).
     ];
   },
   webpack(config) {

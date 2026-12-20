@@ -26,7 +26,10 @@ import useTranslations from "@/app/hooks/use-translations";
 import { ReciterAvatar } from "@/app/components/recitation/ReciterAvatar";
 import { ReciterCombobox } from "@/app/components/recitation/ReciterCombobox";
 import { MemorizationControlsBar } from "@/app/components/recitation/MemorizationControlsBar";
+import { DevRecitationDiagnosticsChip } from "@/app/components/recitation/DevRecitationDiagnosticsChip";
 import { MemorizationConsentDialog } from "@/app/components/recitation/MemorizationConsentDialog";
+import { MemorizationSessionSummarySheet } from "@/app/components/recitation/MemorizationSessionSummarySheet";
+import { MemorizationWordFeedbackPopover } from "@/app/components/recitation/MemorizationWordFeedbackPopover";
 import { RailAudioWave } from "@/app/components/recitation/RailAudioWave";
 import { cn } from "@/lib/utils";
 
@@ -511,6 +514,9 @@ export const RecitationPlayerBar = () => {
         )}
       </div>
       <MemorizationConsentDialog />
+      <MemorizationSessionSummarySheet />
+      <MemorizationWordFeedbackPopover />
+      <DevRecitationDiagnosticsChip />
     </>
   );
 };

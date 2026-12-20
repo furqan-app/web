@@ -41,7 +41,10 @@ export const MEMORIZATION_REVEALED_CLASS = "fq-word-revealed";
 export const MEMORIZATION_HINTED_CLASS = "fq-word-hinted";
 export const MEMORIZATION_ERROR_CLASS = "fq-word-error";
 export const MEMORIZATION_CURRENT_CLASS = "fq-word-current";
+export const MEMORIZATION_TAJWEED_ERROR_CLASS = "fq-word-tajweed-error";
 export const TILAWA_ATTRIBUTION_URL = "https://tilawa.dev";
+export const QURANLAB_ATTRIBUTION_URL = "https://quranlab.ai";
+export const MEMORIZATION_ENGINE_STORAGE_KEY = "furqan:memorization-engine";
 
 // Quran structure is immutable — the "none" (no stop) stopPoint's target is
 // hardcoded rather than queried. See docs/plans/recitation-playback.md

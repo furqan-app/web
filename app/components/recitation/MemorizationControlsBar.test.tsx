@@ -17,6 +17,8 @@ const mockRevealHint = vi.fn();
 const mockToggleHideWords = vi.fn();
 const mockCycleStrictness = vi.fn();
 const mockSetStrictness = vi.fn();
+const mockSwitchToFallbackEngine = vi.fn();
+const mockOpenSessionSummary = vi.fn();
 
 let mockMemorizationState: MemorizationContextValue;
 
@@ -43,6 +45,7 @@ vi.mock("lucide-react", () => ({
   Eye: (props: any) => <span data-icon="eye" {...props} />,
   EyeOff: (props: any) => <span data-icon="eye-off" {...props} />,
   Lightbulb: (props: any) => <span data-icon="lightbulb" {...props} />,
+  Loader2: (props: any) => <span data-icon="loader-2" {...props} />,
   Mic: (props: any) => <span data-icon="mic" {...props} />,
   RotateCcw: (props: any) => <span data-icon="rotate-ccw" {...props} />,
   SignalHigh: (props: any) => <span data-icon="signal-high" {...props} />,
@@ -84,6 +87,21 @@ function setState(overrides: Partial<MemorizationContextValue> = {}) {
     revealHint: mockRevealHint,
     prewarmOnIntent: vi.fn(),
     clearCache: vi.fn().mockResolvedValue(undefined),
+    mistakeCounts: { major: 0, tajweed: 0 },
+    latestMistake: null,
+    sessionSummary: null,
+    fallbackAvailable: false,
+    sharingAvailable: false,
+    sharingAvailability: "unknown",
+    sharingOn: false,
+    engine: "tilawa",
+    activeEngine: "tilawa",
+    setEngine: vi.fn(),
+    switchToFallbackEngine: mockSwitchToFallbackEngine,
+    openSessionSummary: mockOpenSessionSummary,
+    dismissSessionSummary: vi.fn(),
+    setSharing: vi.fn().mockResolvedValue(undefined),
+    deleteSharedRecordings: vi.fn().mockResolvedValue(undefined),
     ...overrides,
   };
 }
@@ -226,6 +244,180 @@ describe("MemorizationControlsBar", () => {
         (node) => typeof node.props.className === "string" && node.props.className.includes("fq-recitation-mem-label"),
       ),
     ).toHaveLength(0);
+
+    act(() => {
+      renderer.unmount();
+    });
+  });
+
+
+  it("shows the split mistake counter without any floating toast and opens the mistakes modal on click", () => {
+    const mistake = {
+      id: "m-tajweed",
+      errorClass: "tajweed_ikhfa" as const,
+      location: "2:4:3",
+      ref: { surah: 2, ayah: 4, word: 3 },
+      expected: "أَنْعَمْتَ",
+      confidence: 0.8,
+      severity: "tajweed" as const,
+      detail: { ruleKey: "ikhfa" },
+    };
+    setState({
+      status: "listening",
+      mistakeCounts: { major: 2, tajweed: 1 },
+      latestMistake: mistake,
+    });
+    let renderer!: ReactTestRenderer;
+    act(() => {
+      renderer = create(<MemorizationControlsBar />);
+    });
+
+    const counter = renderer.root.findByProps({
+      "data-testid": "memorization-error-counter",
+    });
+    const counterText = counter
+      .findAllByType("span")
+      .map((span) => span.children.join(""))
+      .join(" ");
+    expect(counterText).toContain("2");
+    expect(counterText).toContain("1");
+    expect(counter.props["aria-label"]).toBe("errorCounterAria");
+
+    // Floating toast over the mushaf is intentionally absent.
+    expect(
+      renderer.root.findAllByProps({
+        "data-testid": "memorization-live-toast",
+      }),
+    ).toHaveLength(0);
+
+    act(() => {
+      counter.props.onClick();
+    });
+    expect(mockOpenSessionSummary).toHaveBeenCalledTimes(1);
+
+    act(() => {
+      renderer.unmount();
+    });
+  });
+
+  it("shows connection-specific error copy, one-tap fallback action, retry, and dismiss", () => {
+    setState({
+      status: "error",
+      error: {
+        code: "needs-connection",
+        message: "connect",
+        needs: "lease",
+      },
+      fallbackAvailable: true,
+    });
+    let renderer!: ReactTestRenderer;
+    act(() => {
+      renderer = create(<MemorizationControlsBar />);
+    });
+    const paragraphs = renderer.root
+      .findAllByType("p")
+      .map((p) => p.children.join(""));
+    expect(paragraphs).toContain("An active connection is needed to renew the Tajweed engine lease.");
+    const fallback = renderer.root.findByProps({
+      "data-testid": "memorization-fallback-button",
+    });
+    act(() => {
+      fallback.props.onClick();
+    });
+    expect(mockSwitchToFallbackEngine).toHaveBeenCalledTimes(1);
+
+    act(() => {
+      renderer.root
+        .findByProps({ "data-testid": "memorization-retry-button" })
+        .props.onClick();
+      renderer.root.findByProps({ "aria-label": "Dismiss" }).props.onClick();
+    });
+    expect(mockRequestStart).toHaveBeenCalledTimes(1);
+    expect(mockDismissError).toHaveBeenCalledTimes(1);
+
+    // Fallback CTA is hidden when no offline fallback can run.
+    setState({
+      status: "error",
+      error: { code: "needs-connection", message: "connect", needs: "lease" },
+      fallbackAvailable: false,
+    });
+    act(() => {
+      renderer.update(<MemorizationControlsBar />);
+    });
+    expect(
+      renderer.root.findAllByProps({
+        "data-testid": "memorization-fallback-button",
+      }),
+    ).toHaveLength(0);
+
+    act(() => {
+      renderer.unmount();
+    });
+  });
+
+  it("renders spinning loader indicators while warming up until listening begins", () => {
+    setState({ status: "warming-up" });
+    let renderer!: ReactTestRenderer;
+    act(() => {
+      renderer = create(<MemorizationControlsBar />);
+    });
+    const loaders = renderer.root.findAllByProps({ "data-icon": "loader-2" });
+    expect(loaders).toHaveLength(2);
+    expect(loaders[0].props.className).toContain("animate-spin");
+    expect(loaders[0].props.className).toContain("motion-reduce:animate-none");
+    expect(
+      renderer.root.findByProps({ "data-testid": "memorization-cancel-button" }),
+    ).toBeDefined();
+    act(() => {
+      renderer.unmount();
+    });
+  });
+
+  it("renders circular reactive listening waves in a flat flex row during listening", () => {
+    setState({
+      status: "listening",
+      hideWords: true,
+      blockedError: null,
+      strictness: "strict",
+    });
+    let renderer!: ReactTestRenderer;
+    act(() => {
+      renderer = create(<MemorizationControlsBar />);
+    });
+
+    const waves = renderer.root.findAllByProps({
+      "data-testid": "memorization-listening-wave",
+    });
+    expect(waves.length).toBeGreaterThanOrEqual(1);
+    expect(waves.every((w) => w.props["data-blocked"] === "false")).toBe(true);
+
+    // Desktop lead indicator stays hidden on mobile (<1367px).
+    const railLead = renderer.root.find(
+      (node) =>
+        typeof node.props.className === "string" &&
+        node.props.className.includes("fq-rail-lead"),
+    );
+    expect(railLead.props.className).toContain("hidden");
+
+    // Transport and utilities flatten via `contents` so controls share one justify-between flex row.
+    const railTransport = renderer.root.find(
+      (node) =>
+        typeof node.props.className === "string" &&
+        node.props.className.includes("fq-rail-transport"),
+    );
+    const railUtils = renderer.root.find(
+      (node) =>
+        typeof node.props.className === "string" &&
+        node.props.className.includes("fq-rail-utils"),
+    );
+    expect(railTransport.props.className).toContain("contents");
+    expect(railUtils.props.className).toContain("contents");
+
+    // Active strictness button uses subtle tonal border/tint rather than heavy solid fill.
+    const strictBtn = renderer.root.findByProps({
+      "data-testid": "memorization-strictness-button",
+    });
+    expect(strictBtn.props.className).not.toContain("fq-chrome-tonal-active");
 
     act(() => {
       renderer.unmount();

@@ -1,9 +1,11 @@
 "use client";
 
+import { useEffect } from "react";
 import useTranslations from "@hooks/use-translations";
 import { usePwaPrecache } from "@hooks/use-pwa-precache";
 import { OfflineDownloadPanel } from "@components/offline/OfflineDownloadPanel";
 import { PRECACHE_MUSHAF_ID } from "@constants/offline";
+import { hideNativeSplash } from "@/app/utils/platform";
 import {
   Dialog,
   DialogContent,
@@ -46,12 +48,19 @@ export const OfflineSetupGate = () => {
     // worker for status nobody displays (ADR 0014 Addendum 9, #440).
   } = usePwaPrecache(PRECACHE_MUSHAF_ID, { deferStatusWhileDismissed: true });
 
-  if (!isStandalone) return null;
-  if (dismissed) return null;
-  // `done` is the only state with nothing to ask. `unknown` DOES render — the
-  // panel shows a brief wait state, so the reader never paints behind a gate that
-  // is about to cover it.
-  if (state === "done") return null;
+  const isVisible =
+    isStandalone && !dismissed && state !== "done" && state !== "unknown";
+
+  useEffect(() => {
+    if (isVisible) {
+      hideNativeSplash(true);
+    }
+  }, [isVisible]);
+
+  // `done` has nothing to ask, and `unknown` stays withheld so the splash cover
+  // holds cleanly while the SW answers — and dev/no-SW contexts never strand
+  // the user behind an unclosable spinner dialog (#858).
+  if (!isVisible) return null;
 
   const title = t("offline.gateTitle", "Read the Quran offline");
 
@@ -66,9 +75,12 @@ export const OfflineSetupGate = () => {
         onPointerDownOutside={(event) => event.preventDefault()}
         onInteractOutside={(event) => event.preventDefault()}
       >
-        {/* The panel renders its own visible heading; these satisfy Radix's
-            labelling contract without duplicating it on screen. */}
-        <DialogTitle className="sr-only">{title}</DialogTitle>
+        {/* Promote the panel's visible idle heading to DialogTitle so there
+            is a single heading in the accessibility tree; non-idle states keep
+            an sr-only DialogTitle to satisfy Radix's labelling contract. */}
+        {state !== "idle" && (
+          <DialogTitle className="sr-only">{title}</DialogTitle>
+        )}
         <DialogDescription className="sr-only">
           {t(
             "offline.gateDescription",
@@ -84,6 +96,7 @@ export const OfflineSetupGate = () => {
           onDismiss={state === "running" ? cancel : dismiss}
           dismissLabel={t("offline.skip", "Skip for now")}
           title={title}
+          TitleComponent={DialogTitle}
         />
       </DialogContent>
     </Dialog>

@@ -285,9 +285,43 @@ export const TILAWA_MODEL_CACHE_NAME = "tilawa-models";
 export const TILAWA_ORT_RUNTIME_VERSION = "1.30.0";
 export const TILAWA_LOCAL_ORT_PREFIX = "/ort/";
 export const TILAWA_LOCAL_ORT_BASE_PATH = `${TILAWA_LOCAL_ORT_PREFIX}${TILAWA_ORT_RUNTIME_VERSION}/`;
-export const TILAWA_ORT_CACHE_VERSION = 2;
+export const TILAWA_ORT_CACHE_VERSION = 3;
 export const TILAWA_ORT_CACHE_PREFIX = "tilawa-ort-v";
 export const TILAWA_ORT_CACHE_NAME = `${TILAWA_ORT_CACHE_PREFIX}${TILAWA_ORT_CACHE_VERSION}`;
+export const TAJWEEDFORMER_REF_INDEX_DB = "tajweedformer-ref-index-v1";
+export const QURANLAB_LOADER_CACHE_NAME = "quranlab-loader-v1";
+
+/**
+ * Matches Quran Lab's top-level TajweedFormer V4 bootstrap loader script
+ * (`/4/loader.js` or pinned `/4/loader@<app-id>.js`). Cached with
+ * StaleWhileRevalidate in `app/sw.ts` so offline launches can still boot the
+ * hosted frame after initial setup (ADR 0085).
+ */
+export function isQuranLabLoaderUrl(url: URL): boolean {
+  return (
+    url.hostname.toLowerCase() === "web.quranlab.ai" &&
+    /^\/4\/loader(?:@[^/]+)?\.js$/i.test(url.pathname)
+  );
+}
+
+/**
+ * Matches every host the hosted Quran Lab TajweedFormer SDK (API 4) may talk
+ * to: loader/engine frame, model/API hosts and the shared-recording storage.
+ * Used by app/sw.ts to short-circuit with NetworkOnly ahead of Serwist's
+ * cross-origin NetworkFirst rule.
+ */
+export const QURANLAB_SDK_HOST_SUFFIXES = [
+  ".quranlab.ai",
+  ".tajweedformer.com",
+  ".r2.cloudflarestorage.com",
+] as const;
+
+export function isQuranLabSdkUrl(url: URL): boolean {
+  const host = url.hostname.toLowerCase();
+  return QURANLAB_SDK_HOST_SUFFIXES.some(
+    (suffix) => host === suffix.slice(1) || host.endsWith(suffix),
+  );
+}
 
 /**
  * Normalizes an optional Tilawa `assetBase` URL (e.g. a Hugging Face Hub

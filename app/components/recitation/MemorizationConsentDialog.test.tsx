@@ -28,6 +28,9 @@ vi.mock("next-intl", () => ({
     if (key === "consentTierSizeMb") {
       return `~${values?.size} MB`;
     }
+    if (key === "consentDescriptionTajweedformerSize") {
+      return `A one-time on-device TajweedFormer model (~${values?.size} MB) will be downloaded.`;
+    }
     return key;
   },
 }));
@@ -92,6 +95,20 @@ function setState(overrides: Partial<MemorizationContextValue> = {}) {
     revealHint: vi.fn(),
     prewarmOnIntent: vi.fn(),
     clearCache: vi.fn().mockResolvedValue(undefined),
+    mistakeCounts: { major: 0, tajweed: 0 },
+    latestMistake: null,
+    sessionSummary: null,
+    fallbackAvailable: false,
+    sharingAvailable: false,
+    sharingAvailability: "unknown",
+    sharingOn: false,
+    engine: "tilawa",
+    activeEngine: "tilawa",
+    setEngine: vi.fn(),
+    switchToFallbackEngine: vi.fn(),
+    dismissSessionSummary: vi.fn(),
+    setSharing: vi.fn().mockResolvedValue(undefined),
+    deleteSharedRecordings: vi.fn().mockResolvedValue(undefined),
     ...overrides,
   };
 }
@@ -183,6 +200,50 @@ describe("MemorizationConsentDialog", () => {
       fullBtn.props.onClick();
     });
     expect(mockSetModelTier).toHaveBeenCalledWith("full");
+
+    act(() => {
+      renderer.unmount();
+    });
+  });
+
+
+  it("shows TajweedFormer size/disclaimer/Quran Lab attribution and omits the Tilawa tier picker", () => {
+    setState({
+      engine: "tajweedformer",
+      activeEngine: "tajweedformer",
+      resolvedModelTier: "full",
+      modelTier: "full",
+    });
+    let renderer!: ReactTestRenderer;
+    act(() => {
+      renderer = create(<MemorizationConsentDialog />);
+    });
+
+    const text = JSON.stringify(renderer.toJSON());
+    expect(text).toContain("TajweedFormer model (~56 MB)");
+    expect(text).toContain("Tajweed feedback uses AI");
+    expect(text).toContain("Quran Lab TajweedFormer (NPL-1.3)");
+    expect(text).not.toContain("~68 MB");
+    expect(
+      renderer.root.findAllByProps({
+        "data-testid": "memorization-consent-tier-lite",
+      }),
+    ).toHaveLength(0);
+    expect(
+      renderer.root.findAllByProps({
+        "data-testid": "memorization-consent-tier-full",
+      }),
+    ).toHaveLength(0);
+
+    const link = renderer.root.findByType("a");
+    expect(link.props.href).toBe("https://quranlab.ai");
+
+    act(() => {
+      renderer.root
+        .findByProps({ "data-testid": "memorization-consent-confirm" })
+        .props.onClick();
+    });
+    expect(mockConfirmDownloadAndStart).toHaveBeenCalledTimes(1);
 
     act(() => {
       renderer.unmount();

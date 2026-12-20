@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useRef } from "react";
 import { useIsStandaloneMobileOrTablet } from "@/app/hooks/use-is-standalone-mobile-or-tablet";
 import { pageFontsReady } from "@/app/utils/page-font-registry";
+import { hideNativeSplash, isNativePlatform } from "@/app/utils/platform";
 import type { MushafEdition } from "@/app/utils/mushaf-editions";
 
 // Bounded reveal for the splash-continuity cover (issue #586, ADR 0065): long
@@ -66,6 +67,13 @@ export function LaunchSplashCover({ dataReady, visibleIds, edition, mushafHydrat
     liftedRef.current = true;
     const root = document.documentElement;
     const reduceMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    if (isNativePlatform()) {
+      // One steady native splash -> one smooth fade: drop the web cover
+      // synchronously before fading out the native splash (no double-fade).
+      root.classList.remove("fq-launch-cover", "fq-launch-cover-hide");
+      hideNativeSplash(instant || reduceMotion);
+      return;
+    }
     if (instant || reduceMotion) {
       root.classList.remove("fq-launch-cover", "fq-launch-cover-hide");
       return;
@@ -99,6 +107,9 @@ export function LaunchSplashCover({ dataReady, visibleIds, edition, mushafHydrat
     if (!inScope) {
       liftedRef.current = true;
       document.documentElement.classList.remove("fq-launch-cover", "fq-launch-cover-hide");
+      if (isNativePlatform()) {
+        hideNativeSplash(true);
+      }
       return;
     }
     armSafety();

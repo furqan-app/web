@@ -82,6 +82,11 @@ rather than reading it for general correctness:
   hypothesis** — open the file and confirm it. This is where a plan is most confidently wrong.
 - **Does a removed or relocated UI affordance leave any breakpoint or route without access?**
   (the rule already stated in step 2).
+- **Does this change affect Google Play Console declarations or listing?** If it adds or changes
+  Android/Capacitor permissions, third-party SDKs, data collection/sharing, auth/account deletion,
+  privacy policy, ads/monetization, or major user-facing UX/screenshots, record the required
+  Play Console update (e.g. `Data safety`, `App content`, `Advertising ID`, `Store listing`) in
+  `Decisions Made`.
 
 Record what the sweep found in the plan's `Decisions Made`, including corrections to the plan's
 own earlier claims — a plan that quietly fixes itself teaches the next reader nothing.

@@ -12,6 +12,20 @@ const mockClearCache = vi.fn();
 const mockSetStrictness = vi.fn();
 const mockSetScope = vi.fn();
 const mockSetModelTier = vi.fn();
+const mockSetEngine = vi.fn();
+const mockRefreshSharing = vi.fn();
+const mockSetSharing = vi.fn();
+const mockDeleteSharedRecordings = vi.fn();
+let mockEngine: "tajweedformer" | "tilawa" = "tilawa";
+let mockActiveEngine: "tajweedformer" | "tilawa" = "tilawa";
+let mockTajweedFormerAvailable = true;
+let mockSharingAvailable = false;
+let mockSharingAvailability:
+  | "unknown"
+  | "available"
+  | "unavailable"
+  | "error" = "unknown";
+let mockSharingOn = false;
 let mockIsModelCached = true;
 let mockStatus: "idle" | "listening" = "idle";
 let mockStrictness: "easy" | "medium" | "strict" = "easy";
@@ -30,6 +44,16 @@ vi.mock("@/app/contexts/MemorizationContext", () => ({
     modelTier: mockModelTier,
     resolvedModelTier: mockResolvedModelTier,
     setModelTier: mockSetModelTier,
+    engine: mockEngine,
+    activeEngine: mockActiveEngine,
+    tajweedFormerAvailable: mockTajweedFormerAvailable,
+    setEngine: mockSetEngine,
+    sharingAvailable: mockSharingAvailable,
+    sharingAvailability: mockSharingAvailability,
+    sharingOn: mockSharingOn,
+    refreshSharing: mockRefreshSharing,
+    setSharing: mockSetSharing,
+    deleteSharedRecordings: mockDeleteSharedRecordings,
     clearCache: mockClearCache,
   }),
 }));
@@ -44,6 +68,9 @@ vi.mock("next-intl", () => ({
     }
     if (key === "settingsNotCachedSize") {
       return `Downloads on first use (~${values?.size} MB)`;
+    }
+    if (key === "engineDescTajweedformer") {
+      return `Live recitation tracking with Tajweed rule feedback on this device (~${values?.size ?? 56} MB).`;
     }
     return key;
   },
@@ -79,6 +106,16 @@ describe("OfflineMemorizationSection", () => {
     mockSetStrictness.mockReset();
     mockSetScope.mockReset();
     mockSetModelTier.mockReset();
+    mockSetEngine.mockReset();
+    mockRefreshSharing.mockReset().mockResolvedValue(undefined);
+    mockSetSharing.mockReset().mockResolvedValue(undefined);
+    mockDeleteSharedRecordings.mockReset().mockResolvedValue(undefined);
+    mockEngine = "tilawa";
+    mockActiveEngine = "tilawa";
+    mockTajweedFormerAvailable = true;
+    mockSharingAvailable = false;
+    mockSharingAvailability = "unknown";
+    mockSharingOn = false;
   });
 
   it("renders a localized alert and re-enables Clear when clearCache() rejects", async () => {
@@ -194,6 +231,212 @@ describe("OfflineMemorizationSection", () => {
         "data-testid": "settings-memorization-tier-full",
       }).props.disabled,
     ).toBe(true);
+
+    act(() => {
+      renderer.unmount();
+    });
+  });
+
+
+  it("switches recitation engine, hides Lite/Full tiers for TajweedFormer, and shows its Quran Lab attribution and size", () => {
+    let renderer!: ReactTestRenderer;
+    act(() => {
+      renderer = create(<OfflineMemorizationSection />);
+    });
+    const tilawaBtn = renderer.root.findByProps({
+      "data-testid": "settings-memorization-engine-tilawa",
+    });
+    const tajweedBtn = renderer.root.findByProps({
+      "data-testid": "settings-memorization-engine-tajweedformer",
+    });
+    expect(tilawaBtn.props["aria-pressed"]).toBe(true);
+    expect(tajweedBtn.props["aria-pressed"]).toBe(false);
+    expect(
+      renderer.root.findAllByProps({
+        "data-testid": "settings-memorization-tier-auto",
+      }).length,
+    ).toBeGreaterThan(0);
+    expect(
+      renderer.root.findAllByProps({
+        "data-testid": "settings-quranlab-sharing-toggle",
+      }),
+    ).toHaveLength(0);
+
+    tajweedBtn.props.onClick();
+    expect(mockSetEngine).toHaveBeenCalledWith("tajweedformer");
+
+    mockEngine = "tajweedformer";
+    mockActiveEngine = "tajweedformer";
+    mockIsModelCached = false;
+    mockSharingAvailable = true;
+    mockSharingAvailability = "available";
+    mockSharingOn = true;
+    act(() => {
+      renderer.update(<OfflineMemorizationSection />);
+    });
+
+    expect(
+      renderer.root.findByProps({
+        "data-testid": "settings-memorization-engine-tajweedformer",
+      }).props["aria-pressed"],
+    ).toBe(true);
+    expect(
+      renderer.root.findAllByProps({
+        "data-testid": "settings-memorization-tier-auto",
+      }),
+    ).toHaveLength(0);
+    expect(
+      renderer.root.findAllByProps({
+        "data-testid": "settings-memorization-tier-lite",
+      }),
+    ).toHaveLength(0);
+    const text = JSON.stringify(renderer.toJSON());
+    expect(text).toContain("Live recitation tracking with Tajweed rule feedback");
+    expect(text).toContain("Downloads on first use (~56 MB)");
+    expect(text).toContain("Quran Lab TajweedFormer (NPL-1.3)");
+    const attribution = renderer.root.findByType("a");
+    expect(attribution.props.href).toBe("https://quranlab.ai");
+
+    mockStatus = "listening";
+    act(() => {
+      renderer.update(<OfflineMemorizationSection />);
+    });
+    expect(
+      renderer.root.findByProps({
+        "data-testid": "settings-memorization-engine-tilawa",
+      }).props.disabled,
+    ).toBe(true);
+    expect(
+      renderer.root.findByProps({
+        "data-testid": "settings-memorization-engine-tajweedformer",
+      }).props.disabled,
+    ).toBe(true);
+
+    act(() => {
+      renderer.unmount();
+    });
+  });
+
+  it("refreshes unknown sharing state on mount, disables toggle until resolved, and disables Live Tajweed when key is missing", () => {
+    mockEngine = "tajweedformer";
+    mockActiveEngine = "tajweedformer";
+    mockSharingAvailability = "unknown";
+    mockTajweedFormerAvailable = true;
+
+    let renderer!: ReactTestRenderer;
+    act(() => {
+      renderer = create(<OfflineMemorizationSection />);
+    });
+
+    expect(mockRefreshSharing).toHaveBeenCalledTimes(1);
+    expect(
+      renderer.root.findByProps({
+        "data-testid": "settings-quranlab-sharing-toggle",
+      }).props.disabled,
+    ).toBe(true);
+
+    mockTajweedFormerAvailable = false;
+    mockActiveEngine = "tilawa";
+    act(() => {
+      renderer.update(<OfflineMemorizationSection />);
+    });
+    const tfBtn = renderer.root.findByProps({
+      "data-testid": "settings-memorization-engine-tajweedformer",
+    });
+    const tilawaBtn = renderer.root.findByProps({
+      "data-testid": "settings-memorization-engine-tilawa",
+    });
+    expect(tfBtn.props.disabled).toBe(true);
+    expect(tfBtn.props["aria-pressed"]).toBe(false);
+    expect(tilawaBtn.props["aria-pressed"]).toBe(true);
+
+    act(() => {
+      renderer.unmount();
+    });
+  });
+
+  it("controls Quran Lab sharing toggle/deletion, surfaces failures, and disables them while not idle or unavailable", async () => {
+    mockEngine = "tajweedformer";
+    mockActiveEngine = "tajweedformer";
+    mockSharingAvailable = true;
+    mockSharingAvailability = "available";
+    mockSharingOn = false;
+
+    let renderer!: ReactTestRenderer;
+    act(() => {
+      renderer = create(<OfflineMemorizationSection />);
+    });
+    const toggle = renderer.root.findByProps({
+      "data-testid": "settings-quranlab-sharing-toggle",
+    });
+    expect(toggle.props.role).toBe("switch");
+    expect(toggle.props["aria-checked"]).toBe(false);
+    expect(toggle.props.disabled).toBe(false);
+
+    await act(async () => {
+      toggle.props.onClick();
+    });
+    expect(mockSetSharing).toHaveBeenCalledWith(true);
+    expect(mockSetSharing).toHaveBeenCalledTimes(1);
+
+    await act(async () => {
+      renderer.root
+        .findByProps({ "data-testid": "settings-quranlab-sharing-delete" })
+        .props.onClick();
+    });
+    expect(mockDeleteSharedRecordings).toHaveBeenCalledTimes(1);
+
+    mockSetSharing.mockRejectedValueOnce(new Error("network"));
+    await act(async () => {
+      renderer.root
+        .findByProps({ "data-testid": "settings-quranlab-sharing-toggle" })
+        .props.onClick();
+    });
+    const alerts = renderer.root.findAllByProps({ role: "alert" });
+    expect(alerts).toHaveLength(1);
+    expect(alerts[0].children.join("")).toBe(
+      "Could not load or update Quran Lab sharing. Please try again.",
+    );
+
+    mockStatus = "listening";
+    act(() => {
+      renderer.update(<OfflineMemorizationSection />);
+    });
+    expect(
+      renderer.root.findByProps({
+        "data-testid": "settings-quranlab-sharing-toggle",
+      }).props.disabled,
+    ).toBe(true);
+    expect(
+      renderer.root.findByProps({
+        "data-testid": "settings-quranlab-sharing-delete",
+      }).props.disabled,
+    ).toBe(true);
+
+    mockStatus = "idle";
+    mockSharingAvailable = false;
+    mockSharingAvailability = "unavailable";
+    act(() => {
+      renderer.update(<OfflineMemorizationSection />);
+    });
+    expect(
+      renderer.root.findByProps({
+        "data-testid": "settings-quranlab-sharing-toggle",
+      }).props.disabled,
+    ).toBe(true);
+    expect(
+      renderer.root.findByProps({
+        "data-testid": "settings-quranlab-sharing-delete",
+      }).props.disabled,
+    ).toBe(false);
+    expect(JSON.stringify(renderer.toJSON())).toContain(
+      "Quran Lab is not offering recitation sharing on this device right now.",
+    );
+    const unavailableAlert = renderer.root.findByProps({
+      "data-testid": "settings-quranlab-sharing-unavailable",
+    });
+    expect(unavailableAlert.props.role).toBe("alert");
+    expect(unavailableAlert.props.className).toContain("text-destructive");
 
     act(() => {
       renderer.unmount();
