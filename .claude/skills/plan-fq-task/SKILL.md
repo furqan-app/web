@@ -65,7 +65,7 @@ Write all plan-phase files into `<abs>`:
 - ADR (if created in step 4): `<abs>/docs/architecture/adr/NNNN-<slug>.md`
 - Decision entry (if any): the matching `<abs>/docs/architecture/decisions/*.md` file (and `<abs>/docs/architecture/DECISIONS.md` if a new domain row or invariant is needed)
 
-Then regenerate the plans index: `bash <abs>/.claude/skills/scripts/gen-plans-index.sh` and stage `<abs>/docs/plans/INDEX.md` with the plan.
+Then regenerate the plans index from inside `<abs>` (`gen-plans-index.sh` resolves `ROOT` from the caller's cwd via `git rev-parse --show-toplevel`, not from the script's path, so running it from the main repo targets the main repo instead of the worktree): `(cd <abs> && bash .claude/skills/scripts/gen-plans-index.sh)` and stage `<abs>/docs/plans/INDEX.md` with the plan.
 
 Use the plan file format from the workflow doc.
 
