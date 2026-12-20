@@ -2,7 +2,13 @@
 /// <reference lib="webworker" />
 import { defaultCache } from "@serwist/next/worker";
 import type { PrecacheEntry, SerwistGlobalConfig } from "serwist";
-import { CacheFirst, NetworkOnly, RangeRequestsPlugin, Serwist } from "serwist";
+import {
+  CacheFirst,
+  NetworkOnly,
+  RangeRequestsPlugin,
+  Serwist,
+  StaleWhileRevalidate,
+} from "serwist";
 import {
   ACTIVE_MUSHAF_URL,
   FALLBACK_LOCALES,
@@ -11,6 +17,7 @@ import {
   PRECACHE_MUSHAF_ID,
   PREFS_CACHE_NAME,
   QDC_TAFSIR_HOST,
+  QURANLAB_LOADER_CACHE_NAME,
   isRecitationAudioHost,
   RECITATION_DOWNLOAD_CACHE_NAME,
   TAFSIR_DOWNLOAD_CACHE_NAME,
@@ -20,6 +27,8 @@ import {
   fallbackDocumentUrl,
   isTilawaModelOrReferenceUrl,
   isTilawaOrtRuntimeUrl,
+  isQuranLabLoaderUrl,
+  isQuranLabSdkUrl,
   offlineFallbackUrl,
   pageFontUrl,
   pageJsonUrl,
@@ -496,6 +505,21 @@ const serwist = new Serwist({
       matcher: ({ url, sameOrigin }) =>
         isTilawaOrtRuntimeUrl(url, undefined, sameOrigin),
       handler: new CacheFirst({ cacheName: TILAWA_ORT_CACHE_NAME }),
+    },
+    // Quran Lab TajweedFormer V4 SDK (ADR 0085): cache the top-level bootstrap
+    // loader script (`web.quranlab.ai/4/loader*.js`) so offline cold launches
+    // can boot the hosted frame after initial setup, while keeping all other
+    // Quran Lab traffic NetworkOnly ahead of Serwist's shared cross-origin
+    // NetworkFirst cache and its 10s timeout.
+    {
+      matcher: ({ url }) => isQuranLabLoaderUrl(url),
+      handler: new StaleWhileRevalidate({
+        cacheName: QURANLAB_LOADER_CACHE_NAME,
+      }),
+    },
+    {
+      matcher: ({ url }) => isQuranLabSdkUrl(url),
+      handler: new NetworkOnly(),
     },
     // ADR 0049 — actually aborts the launch-time session fetch at 3s instead
     // of defaultCache's 10s NetworkOnly (whose own networkTimeoutSeconds only

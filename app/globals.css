@@ -1356,6 +1356,7 @@ body,
       padding: 1rem 0 !important;
       height: 100%;
       overflow-y: auto;
+      overflow-x: hidden;
     }
     .fq-recitation-bar-rail .fq-recitation-row-lead {
       display: contents !important;
@@ -1941,12 +1942,12 @@ body,
     background-color: transparent !important;
   }
   [data-fq-memorization="active"][data-fq-memorization-hide="true"]
-    .fq-qword:not(.fq-word-revealed):not(.fq-word-hinted):not(.fq-word-error) {
+    .fq-qword:not(.fq-word-revealed):not(.fq-word-hinted):not(.fq-word-tajweed-error):not(.fq-word-error) {
     background-color: transparent !important;
     transition-property: none !important;
   }
   [data-fq-memorization="active"][data-fq-memorization-hide="true"]
-    .fq-qword:not(.fq-word-revealed):not(.fq-word-hinted):not(.fq-word-error)::after {
+    .fq-qword:not(.fq-word-revealed):not(.fq-word-hinted):not(.fq-word-tajweed-error):not(.fq-word-error)::after {
     content: "";
     position: absolute;
     inset-inline: 10%;
@@ -1957,12 +1958,12 @@ body,
     pointer-events: none;
   }
   [data-fq-memorization="active"][data-fq-memorization-hide="true"]
-    .fq-qword:not(.fq-word-revealed):not(.fq-word-hinted):not(.fq-word-error)
+    .fq-qword:not(.fq-word-revealed):not(.fq-word-hinted):not(.fq-word-tajweed-error):not(.fq-word-error)
     > span {
     opacity: 0;
   }
   [data-fq-memorization="active"][data-fq-memorization-hide="true"]
-    .fq-qword:not(.fq-word-revealed):not(.fq-word-hinted):not(.fq-word-error):hover {
+    .fq-qword:not(.fq-word-revealed):not(.fq-word-hinted):not(.fq-word-tajweed-error):not(.fq-word-error):hover {
     filter: none !important;
     transform: none !important;
   }
@@ -2001,6 +2002,20 @@ body,
     transition: opacity 75ms ease-out;
   }
 
+  /* Tajweed rule remarks (ADR 0085): solid --warning underline, visually
+     distinct from hinted words' dashed --warning underline, and lower
+     precedence than destructive memorization/lahn-jali errors. */
+  [data-fq-memorization="active"] .fq-qword.fq-word-tajweed-error {
+    background-color: hsl(var(--warning) / 0.14) !important;
+    background-image: none;
+    box-shadow: inset 0 -2px 0 hsl(var(--warning) / 0.9);
+    border-radius: 0.2em;
+  }
+  [data-fq-memorization="active"] .fq-qword.fq-word-tajweed-error > span {
+    opacity: 1;
+    transition: opacity 75ms ease-out;
+  }
+
   /* Ordered after revealed, current, and hinted rules so active errors take
      visual precedence (Tarteel "Correct Me" reveal-on-error). Clear
      background-image and box-shadow so an active error overrides dashed hints
@@ -2022,6 +2037,7 @@ body,
       > span,
     [data-fq-memorization="active"] .fq-qword.fq-word-current,
     [data-fq-memorization="active"] .fq-qword.fq-word-hinted > span,
+    [data-fq-memorization="active"] .fq-qword.fq-word-tajweed-error > span,
     [data-fq-memorization="active"] .fq-qword.fq-word-error > span {
       transition: none;
     }
@@ -2919,6 +2935,24 @@ body,
       width: 100%;
       height: var(--fq-dl-progress, 0%);
       transition: height 150ms ease-out;
+    }
+    .fq-recitation-bar-rail .fq-mem-error-counter {
+      flex-direction: column !important;
+      width: 42px !important;
+      max-width: 44px !important;
+      height: auto !important;
+      min-height: 36px !important;
+      padding: 5px 2px !important;
+      gap: 4px !important;
+      border-radius: 11px !important;
+    }
+    .fq-recitation-bar-rail .fq-mem-fallback-btn {
+      width: 36px !important;
+      height: 36px !important;
+      padding: 0 !important;
+    }
+    .fq-recitation-bar-rail .fq-mem-fallback-label {
+      display: none !important;
     }
     .fq-recitation-bar-rail .fq-chrome-btn,
     .fq-recitation-bar-rail .fq-chrome-btn-live {

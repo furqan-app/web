@@ -153,6 +153,10 @@ export type RevealGateOptions = {
    */
   revealStrategy?: RevealStrategy;
   strictness?: MemorizationStrictness;
+  /** Maps engine-native word refs to Furqan QDC refs (defaults to Tilawa). */
+  wordMapper?: (ref: WordRef) => WordRef;
+  /** Maximum prior ayahs behind `revealedUpTo` still accepted for active error updates. */
+  maxRewindAyahs?: number;
 };
 
 type StagedReveal = {
@@ -175,6 +179,8 @@ export class RevealGate {
   private readonly hasWord?: (ref: WordRef) => boolean;
   private readonly getActiveWordBounds?: () => ActivePageWordBounds | null;
   private readonly revealStrategy: RevealStrategy;
+  private readonly mapWord: (ref: WordRef) => WordRef;
+  private readonly maxRewindAyahs: number;
   private strictness: MemorizationStrictness;
   private revealedUpTo: WordRef | null = null;
   private blockedError: ActiveMistake | null = null;
@@ -192,7 +198,7 @@ export class RevealGate {
   private lastPositionRef: WordRef | null = null;
   private prevWordCost: number | null = null;
   private hintedLocations = new Set<string>();
-  private markedErrors = new Map<string, ActiveMistake>();
+  private markedErrors = new Map<string, Map<string, ActiveMistake>>();
   private markedErrorRewound = new Set<string>();
   private hasAnchoredToVisiblePage = false;
 
@@ -203,6 +209,8 @@ export class RevealGate {
       options.revealStrategy ??
       (options.confirmWordBeforeReveal ? "confirm-all" : "immediate");
     this.strictness = options.strictness ?? DEFAULT_MEMORIZATION_STRICTNESS;
+    this.mapWord = options.wordMapper ?? mapTilawaWordToFurqanRef;
+    this.maxRewindAyahs = options.maxRewindAyahs ?? 1;
   }
 
   getStrictness(): MemorizationStrictness {
@@ -304,8 +312,8 @@ export class RevealGate {
       return [];
     }
 
-    const best = mapTilawaWordToFurqanRef(update.word);
-    let spanStart = mapTilawaWordToFurqanRef(update.spanStart ?? update.word);
+    const best = this.mapWord(update.word);
+    let spanStart = this.mapWord(update.spanStart ?? update.word);
     const bounds = this.getActiveWordBounds?.() ?? null;
     if (bounds !== null) {
       if (this.hasAnchoredToVisiblePage) {
@@ -387,8 +395,18 @@ export class RevealGate {
         this.blockedError.errorClass === "skipped_passage" &&
         (this.sawRewindWhileBlocked || this.sawUnlockBreakWhileBlocked) &&
         this.isNearBlockedRelock(this.blockedError.ref, spanStart, best);
+      const isForwardRecoveryUnblock =
+        update.clearBlockedOnForwardRecovery === true &&
+        this.blockedError.errorClass === "skipped_passage" &&
+        cmpBest > 0;
 
-      if (!perOk || (!isExactHit && !isSpanRetry && !isNearRelockRetry)) {
+      if (
+        !perOk ||
+        (!isExactHit &&
+          !isSpanRetry &&
+          !isNearRelockRetry &&
+          !isForwardRecoveryUnblock)
+      ) {
         this.lastLockedSpanStart = spanStart;
         this.recordPositionSample(best, update.cost);
         return [];
@@ -398,6 +416,20 @@ export class RevealGate {
       this.clearBlockedError();
       this.pruneSuspectedAtOrBefore(best);
       this.lastLockedSpanStart = spanStart;
+
+      if (isForwardRecoveryUnblock) {
+        this.recordPositionSample(best, update.cost);
+        return [
+          {
+            type: "resolve",
+            id: resolvedError.id,
+            location: resolvedError.location,
+            reason: "uncertain",
+            severity: resolvedError.severity ?? "major",
+          },
+          ...this.commitReveal(best, spanStart),
+        ];
+      }
 
       const resolvedMarked = this.resolveMarkedErrorsInPass(
         prevPos,
@@ -416,6 +448,7 @@ export class RevealGate {
           id: resolvedError.id,
           location: resolvedError.location,
           reason: "retry",
+          severity: resolvedError.severity ?? "major",
         },
         ...resolvedMarked,
         ...this.commitReveal(best, spanStart),
@@ -473,6 +506,7 @@ export class RevealGate {
       best.surah === bounds.first.surah &&
       best.ayah === bounds.first.ayah;
     if (
+      !update.skipGapDetection &&
       effectiveFrontier !== null &&
       !isFreshPageLanding &&
       compareWordRef(best, effectiveFrontier) > 0
@@ -654,11 +688,7 @@ export class RevealGate {
   }
 
   handleChecker(update: RawCheckerUpdate): GateEvent[] {
-    if (!isMemorizationErrorClass(update.errorClass)) {
-      return [];
-    }
-
-    const ref = mapTilawaWordToFurqanRef(update.location);
+    const ref = this.mapWord(update.location);
     const bounds = this.getActiveWordBounds?.() ?? null;
     if (
       bounds !== null &&
@@ -687,6 +717,8 @@ export class RevealGate {
       expected: update.expected,
       observed: update.observed,
       confidence: update.confidence,
+      severity: update.severity,
+      detail: update.detail,
     };
 
     switch (update.state) {
@@ -766,6 +798,7 @@ export class RevealGate {
           (this.blockedError.id === update.id ||
             this.blockedError.location === location)
         ) {
+          const blockedSeverity = this.blockedError.severity ?? "major";
           this.clearBlockedError();
           return [
             {
@@ -773,30 +806,64 @@ export class RevealGate {
               id: update.id,
               location,
               reason: "self-corrected",
+              severity: blockedSeverity,
             },
           ];
         }
         let resolvedMarkedLocation: string | null = null;
-        if (this.markedErrors.has(location)) {
+        let resolvedMarkedId = update.id;
+        let resolvedMarkedSeverity: "major" | "tajweed" | undefined =
+          update.severity;
+        const exactBucket = this.markedErrors.get(location);
+        if (exactBucket?.has(update.id)) {
+          const entry = exactBucket.get(update.id);
           resolvedMarkedLocation = location;
-          this.markedErrors.delete(location);
-          this.markedErrorRewound.delete(location);
+          resolvedMarkedSeverity = entry?.severity ?? update.severity ?? "major";
+          exactBucket.delete(update.id);
+          if (exactBucket.size === 0) {
+            this.markedErrors.delete(location);
+            this.markedErrorRewound.delete(location);
+          }
         } else {
-          this.markedErrors.forEach((err, key) => {
-            if (!resolvedMarkedLocation && err.id === update.id) {
+          this.markedErrors.forEach((bucket, key) => {
+            if (!resolvedMarkedLocation && bucket.has(update.id)) {
+              const entry = bucket.get(update.id);
               resolvedMarkedLocation = key;
-              this.markedErrors.delete(key);
-              this.markedErrorRewound.delete(key);
+              resolvedMarkedSeverity =
+                entry?.severity ?? update.severity ?? "major";
+              bucket.delete(update.id);
+              if (bucket.size === 0) {
+                this.markedErrors.delete(key);
+                this.markedErrorRewound.delete(key);
+              }
             }
           });
+          if (
+            resolvedMarkedLocation === null &&
+            exactBucket &&
+            exactBucket.size === 1
+          ) {
+            const onlyEntry = exactBucket.values().next().value as
+              | ActiveMistake
+              | undefined;
+            resolvedMarkedLocation = location;
+            resolvedMarkedId = onlyEntry?.id ?? update.id;
+            resolvedMarkedSeverity =
+              onlyEntry?.severity ?? update.severity ?? "major";
+            this.markedErrors.delete(location);
+            this.markedErrorRewound.delete(location);
+          }
         }
         if (resolvedMarkedLocation !== null) {
           return [
             {
               type: "resolve",
-              id: update.id,
+              id: resolvedMarkedId,
               location: resolvedMarkedLocation,
               reason: "self-corrected",
+              ...(resolvedMarkedSeverity
+                ? { severity: resolvedMarkedSeverity }
+                : {}),
             },
           ];
         }
@@ -817,6 +884,7 @@ export class RevealGate {
       case "uncertain": {
         const hadSuspected = this.deleteSuspectedMatching(update.id, location);
         if (this.blockedError !== null && this.blockedError.id === update.id) {
+          const blockedSeverity = this.blockedError.severity ?? "major";
           this.clearBlockedError();
           return [
             {
@@ -824,15 +892,24 @@ export class RevealGate {
               id: update.id,
               location,
               reason: "uncertain",
+              severity: blockedSeverity,
             },
           ];
         }
         let uncertainMarkedLocation: string | null = null;
-        this.markedErrors.forEach((err, key) => {
-          if (!uncertainMarkedLocation && err.id === update.id) {
+        let uncertainMarkedSeverity: "major" | "tajweed" | undefined =
+          update.severity;
+        this.markedErrors.forEach((bucket, key) => {
+          if (!uncertainMarkedLocation && bucket.has(update.id)) {
+            const entry = bucket.get(update.id);
             uncertainMarkedLocation = key;
-            this.markedErrors.delete(key);
-            this.markedErrorRewound.delete(key);
+            uncertainMarkedSeverity =
+              entry?.severity ?? update.severity ?? "major";
+            bucket.delete(update.id);
+            if (bucket.size === 0) {
+              this.markedErrors.delete(key);
+              this.markedErrorRewound.delete(key);
+            }
           }
         });
         if (uncertainMarkedLocation !== null) {
@@ -842,6 +919,9 @@ export class RevealGate {
               id: update.id,
               location: uncertainMarkedLocation,
               reason: "uncertain",
+              ...(uncertainMarkedSeverity
+                ? { severity: uncertainMarkedSeverity }
+                : {}),
             },
           ];
         }
@@ -913,6 +993,7 @@ export class RevealGate {
         id: err.id,
         location: err.location,
         reason: "hint",
+        severity: err.severity ?? "major",
       },
       {
         type: "reveal",
@@ -1000,7 +1081,12 @@ export class RevealGate {
   }
 
   private recordWordMistake(mistake: ActiveMistake): GateEvent[] {
-    this.markedErrors.set(mistake.location, mistake);
+    let bucket = this.markedErrors.get(mistake.location);
+    if (!bucket) {
+      bucket = new Map<string, ActiveMistake>();
+      this.markedErrors.set(mistake.location, bucket);
+    }
+    bucket.set(mistake.id, mistake);
     this.markedErrorRewound.delete(mistake.location);
     this.advanceRevealedUpTo(mistake.ref);
     if (
@@ -1096,8 +1182,9 @@ export class RevealGate {
     if (this.markedErrors.size === 0) return;
     // Require genuine backward movement (not a duplicate frame at the same word).
     if (prevPos !== null && compareWordRef(best, prevPos) >= 0) return;
-    this.markedErrors.forEach((err, loc) => {
-      if (compareWordRef(best, err.ref) < 0) {
+    this.markedErrors.forEach((bucket, loc) => {
+      const sample = bucket.values().next().value as ActiveMistake | undefined;
+      if (sample && compareWordRef(best, sample.ref) < 0) {
         this.markedErrorRewound.add(loc);
       }
     });
@@ -1160,14 +1247,37 @@ export class RevealGate {
     const resolved: GateEvent[] = [];
 
     const entries: [string, ActiveMistake][] = [];
-    this.markedErrors.forEach((err, loc) => {
+    this.markedErrors.forEach((bucket, loc) => {
       if (!allowedLocations || allowedLocations.has(loc)) {
-        entries.push([loc, err]);
+        bucket.forEach((err) => entries.push([loc, err]));
       }
     });
     entries.sort((a, b) => compareWordRef(a[1].ref, b[1].ref));
 
+    const deleteSingleMarkedError = (loc: string, id: string) => {
+      const bucket = this.markedErrors.get(loc);
+      if (!bucket) return;
+      bucket.delete(id);
+      if (bucket.size === 0) {
+        this.markedErrors.delete(loc);
+        this.markedErrorRewound.delete(loc);
+      }
+    };
+
     for (const [loc, err] of entries) {
+      const isPronunciationOrTajweed =
+        (err.errorClass !== "wrong_word" &&
+          err.errorClass !== "omitted_word" &&
+          err.errorClass !== "added_word" &&
+          err.errorClass !== "skipped_passage") ||
+        (err.detail !== undefined &&
+          err.detail.ruleKey !== "wrong_word" &&
+          err.detail.ruleKey !== "omitted_word" &&
+          err.detail.ruleKey !== "added_word" &&
+          err.detail.ruleKey !== "skipped_passage");
+      if (update.deferPronunciationResolution && isPronunciationOrTajweed) {
+        continue;
+      }
       const cmpBest = compareWordRef(best, err.ref);
       if (cmpBest === 0) {
         const rewoundOntoWord =
@@ -1188,13 +1298,13 @@ export class RevealGate {
           recoveredInPlace ||
           forceIncludeRangeStart !== undefined
         ) {
-          this.markedErrors.delete(loc);
-          this.markedErrorRewound.delete(loc);
+          deleteSingleMarkedError(loc, err.id);
           resolved.push({
             type: "resolve",
             id: err.id,
             location: loc,
             reason: "retry",
+            severity: err.severity ?? "major",
           });
         }
         continue;
@@ -1211,13 +1321,13 @@ export class RevealGate {
           forceIncludeRangeStart !== undefined &&
           compareWordRef(forceIncludeRangeStart, err.ref) <= 0;
         if (traversedFromPrev || coveredByUnblock) {
-          this.markedErrors.delete(loc);
-          this.markedErrorRewound.delete(loc);
+          deleteSingleMarkedError(loc, err.id);
           resolved.push({
             type: "resolve",
             id: err.id,
             location: loc,
             reason: "retry",
+            severity: err.severity ?? "major",
           });
         }
       }
@@ -1510,7 +1620,7 @@ export class RevealGate {
     }
     return (
       ref.surah === this.revealedUpTo.surah &&
-      this.revealedUpTo.ayah - ref.ayah <= 1
+      this.revealedUpTo.ayah - ref.ayah <= this.maxRewindAyahs
     );
   }
 

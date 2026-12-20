@@ -284,14 +284,17 @@ pair is ready — see [ADR 0065](../adr/0065-launch-splash-continuity-cover.md).
 - Never apply that extra top clearance unconditionally outside `@media (display-mode: fullscreen)` — the Capacitor Android shell pads `contentView` natively and expects `0px` web top clearance when `env(safe-area-inset-top)` is `0px`.
 - Keep fixed-height inner bars (like `SearchBar`'s `h-14` input row) inside an outer padded wrapper rather than adding `padding-top` onto the fixed-height row itself.
 
-## On-Device Recitation Tracker Cache Rules (ADR 0080)
+## On-Device Recitation Tracker Cache Rules (ADR 0080, ADR 0085)
 
-**Status:** active (2026-12-02, #647; updated 2026-12-14, #843; updated 2026-12-17, #854)
+**Status:** active (2026-12-02, #647; updated 2026-12-14, #843; updated 2026-12-17, #850 & #854)
 
-**Decision:** Register explicit runtime rules in `app/sw.ts` ahead of `...defaultCache`: `NetworkOnly` for `TILAWA_ASSET_HOST` (`tilawa.dev`) `/v2/models/` and `/v2/reference/` (which `@tilawa/core` caches directly inside `tilawa-models`), and `CacheFirst` under `TILAWA_ORT_CACHE_NAME` (`tilawa-ort-v3`) for same-origin `/ort/1.30.0/` (`onnxruntime-web@1.30.0` pure-WASM `ort-wasm-simd-threaded.{wasm,mjs}`, served via `app/ort/[...path]/route.ts` from gitignored `.ort-runtime/1.30.0/` with explicit `text/javascript; charset=utf-8` / `application/wasm` MIME headers so Hostinger's static handler cannot serve `public/` files as `text/plain`, plus legacy/mirror `runtime/ort/` matching), with stale `TILAWA_ORT_CACHE_PREFIX` caches (`tilawa-ort-v1`, `tilawa-ort-v2`) pruned in `activate`.
+**Decision:** Register explicit runtime rules in `app/sw.ts` ahead of `...defaultCache`:
+- `NetworkOnly` for `TILAWA_ASSET_HOST` (`tilawa.dev`) `/v2/models/` and `/v2/reference/` (which `@tilawa/core` caches directly inside `tilawa-models`), and `CacheFirst` under `TILAWA_ORT_CACHE_NAME` (`tilawa-ort-v3`) for same-origin `/ort/1.30.0/` (`onnxruntime-web@1.30.0` pure-WASM `ort-wasm-simd-threaded.{wasm,mjs}`, served via `app/ort/[...path]/route.ts` from gitignored `.ort-runtime/1.30.0/` with explicit `text/javascript; charset=utf-8` / `application/wasm` MIME headers so Hostinger's static handler cannot serve `public/` files as `text/plain`, plus legacy/mirror `runtime/ort/` matching), with stale `TILAWA_ORT_CACHE_PREFIX` caches (`tilawa-ort-v1`, `tilawa-ort-v2`) pruned in `activate`.
+- `StaleWhileRevalidate` under `QURANLAB_LOADER_CACHE_NAME` (`quranlab-loader-v1`) for `https://web.quranlab.ai/4/loader.js` (and pinned `/4/loader@*.js`) so offline cold launches after initial setup can always load the SDK bootstrap script, paired with `NetworkOnly` immediately after for all other Quran Lab `TajweedFormer V4` SDK hosts (`*.quranlab.ai`, `*.tajweedformer.com`, `*.r2.cloudflarestorage.com`) so Serwist's 10s cross-origin `NetworkFirst` rule never times out or competes with Quran Lab's own iframe Service Worker and encrypted model storage (ADR 0085).
 
 **Constraints:**
-- Keep these rules ahead of `...defaultCache` so large 25–68 MB model downloads never hit the 10s cross-origin `NetworkFirst` timeout or duplicate into the `cross-origin` cache.
+- Keep these rules ahead of `...defaultCache` so large 25–68 MB model downloads and Quran Lab's hosted frame/loader/CDN requests never hit the 10s cross-origin `NetworkFirst` timeout or duplicate into the `cross-origin` cache.
 - Leave `globPublicPatterns` in `next.config.mjs` untouched (zero unconditional precache growth, and `.ort-runtime/` stays gitignored and build-copied outside `public/` so Hostinger never intercepts `/ort/*`).
 - `clearTilawaModelCache()` deletes `tilawa-models` and the pre-built IndexedDB `tilawa-ref-index-v1`, while preserving `tilawa-ort-v3`.
+- Clearing the TajweedFormer cache invokes `client.removeModels()` and deletes Furqan's derived IndexedDB `tajweedformer-ref-index-v1` phonetic index.
 
