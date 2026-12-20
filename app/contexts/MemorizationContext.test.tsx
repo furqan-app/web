@@ -2,6 +2,7 @@ import React from "react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { act, create, type ReactTestRenderer } from "react-test-renderer";
 import {
+  MEMORIZATION_ENGINE_STORAGE_KEY,
   MEMORIZATION_ERROR_CLASS,
   MEMORIZATION_HINTED_CLASS,
   MEMORIZATION_REVEALED_CLASS,
@@ -28,6 +29,9 @@ const {
   mockPlayCue,
   mockIsTilawaModelCached,
   mockIsTilawaOrtRuntimeCached,
+  mockSetSharing,
+  mockDeleteSharedRecordings,
+  mockDismissSessionSummary,
 } = vi.hoisted(() => ({
   mockTrackerStart: vi.fn().mockResolvedValue(undefined),
   mockTrackerPrewarm: vi.fn().mockResolvedValue(undefined),
@@ -39,6 +43,9 @@ const {
   mockPlayCue: vi.fn(),
   mockIsTilawaModelCached: vi.fn().mockResolvedValue(true),
   mockIsTilawaOrtRuntimeCached: vi.fn().mockResolvedValue(true),
+  mockSetSharing: vi.fn().mockResolvedValue(undefined),
+  mockDeleteSharedRecordings: vi.fn().mockResolvedValue(undefined),
+  mockDismissSessionSummary: vi.fn(),
 }));
 let mockTrackerStatus: UseRecitationTrackerResult["status"] = "idle";
 let mockIsModelCached = false;
@@ -89,6 +96,16 @@ vi.mock("@/app/hooks/use-recitation-tracker", () => ({
       cancelDownload: mockTrackerCancelDownload,
       revealHint: mockTrackerRevealHint,
       clearCache: mockTrackerClearCache,
+      mistakeCounts: { major: 0, tajweed: 0 },
+      latestMistake: null,
+      sessionSummary: null,
+      dismissSessionSummary: mockDismissSessionSummary,
+      fallbackAvailable: false,
+      sharingAvailable: false,
+      sharingAvailability: "unknown",
+      sharingOn: false,
+      setSharing: mockSetSharing,
+      deleteSharedRecordings: mockDeleteSharedRecordings,
       subscribe: (listener) => {
         mockListeners.add(listener);
         return () => {
@@ -101,6 +118,7 @@ vi.mock("@/app/hooks/use-recitation-tracker", () => ({
 
 import {
   findNextUnrevealedWordRef,
+  getActiveMushafPageWordBounds,
   getActivePanelWordBounds,
   hasDomWordRef,
   MEMORIZATION_MODEL_TIER_STORAGE_KEY,
@@ -211,10 +229,14 @@ describe("getActivePanelWordBounds", () => {
     const leftPartnerWords = [makeWordNode("2:6:1"), makeWordNode("2:10:8")];
 
     const rightSpread = {
+      classList: { contains: () => false },
       getClientRects: () => ({ length: 1 }),
       querySelectorAll: () => rightWords,
     };
     const hiddenLeftPartner = {
+      classList: {
+        contains: (token: string) => token === "fq-safha-partner",
+      },
       getClientRects: () => ({ length: 0 }),
       querySelectorAll: () => leftPartnerWords,
     };
@@ -233,6 +255,9 @@ describe("getActivePanelWordBounds", () => {
 
     // Double view: both spread pages have layout rects -> bounds span across both pages.
     const visibleLeftPartner = {
+      classList: {
+        contains: (token: string) => token === "fq-safha-partner",
+      },
       getClientRects: () => ({ length: 1 }),
       querySelectorAll: () => leftPartnerWords,
     };
@@ -243,6 +268,10 @@ describe("getActivePanelWordBounds", () => {
     expect(getActivePanelWordBounds(doubleViewRoot)).toEqual({
       first: { surah: 2, ayah: 1, word: 1 },
       last: { surah: 2, ayah: 10, word: 8 },
+    });
+    expect(getActiveMushafPageWordBounds(doubleViewRoot)).toEqual({
+      first: { surah: 2, ayah: 1, word: 1 },
+      last: { surah: 2, ayah: 5, word: 12 },
     });
 
     // Flat fallback without .fq-spread > div wrapper.
@@ -258,6 +287,110 @@ describe("getActivePanelWordBounds", () => {
     });
     expect(getActivePanelWordBounds(null)).toBeNull();
   });
+
+  it("selects the visible physical page containing the matched reference in double spreads, handles forward rollover, and rejects hidden or prior pages", () => {
+    const makeWordNode = (loc: string) => ({
+      getAttribute: (name: string) => (name === "data-fq-word" ? loc : null),
+      classList: { contains: () => false },
+    });
+    const makePageContainer = (
+      firstLoc: string,
+      lastLoc: string,
+      { partner = false, visible = true }: { partner?: boolean; visible?: boolean } = {},
+    ) => ({
+      classList: {
+        contains: (token: string) => partner && token === "fq-safha-partner",
+      },
+      getClientRects: () => ({ length: visible ? 1 : 0 }),
+      querySelectorAll: (sel: string) =>
+        sel === ".fq-qword[data-fq-word]"
+          ? [makeWordNode(firstLoc), makeWordNode(lastLoc)]
+          : [],
+    });
+    const makePanel = (containers: ReturnType<typeof makePageContainer>[]) => ({
+      querySelectorAll: (sel: string) =>
+        sel === ".fq-spread > div" ? containers : [],
+    });
+
+    // ReaderPager order: [next (55-56), current (53-54), prev (51-52)]
+    const nextPanel = makePanel([
+      makePageContainer("3:38:1", "3:45:20", { partner: false, visible: true }),
+      makePageContainer("3:46:1", "3:52:14", { partner: true, visible: true }),
+    ]);
+    const currentPanel = makePanel([
+      makePageContainer("3:23:1", "3:29:22", { partner: false, visible: true }),
+      makePageContainer("3:30:1", "3:37:34", { partner: true, visible: true }),
+    ]);
+    const prevPanel = makePanel([
+      makePageContainer("3:10:1", "3:15:10", { partner: false, visible: true }),
+      makePageContainer("3:16:1", "3:22:12", { partner: true, visible: true }),
+    ]);
+    const pagerRoot = {
+      querySelectorAll: (sel: string) =>
+        sel === ".fq-reader-panel" ? [nextPanel, currentPanel, prevPanel] : [],
+    };
+
+    // Reading on visible partner page 54 (anchor stays on 53): picks page 54, not 53.
+    expect(
+      getActiveMushafPageWordBounds(pagerRoot, { surah: 3, ayah: 37, word: 7 }),
+    ).toEqual({
+      first: { surah: 3, ayah: 30, word: 1 },
+      last: { surah: 3, ayah: 37, word: 34 },
+    });
+    // End of page 54 retains page 54 bounds when queried with last matched ref 3:37:34.
+    expect(
+      getActiveMushafPageWordBounds(pagerRoot, { surah: 3, ayah: 37, word: 34 }),
+    ).toEqual({
+      first: { surah: 3, ayah: 30, word: 1 },
+      last: { surah: 3, ayah: 37, word: 34 },
+    });
+    // Reading on right page 53 picks page 53 only.
+    expect(
+      getActiveMushafPageWordBounds(pagerRoot, { surah: 3, ayah: 25, word: 2 }),
+    ).toEqual({
+      first: { surah: 3, ayah: 23, word: 1 },
+      last: { surah: 3, ayah: 29, word: 22 },
+    });
+    // Forward rollover onto page 55 resolves page 55 from pre-mounted next panel before anchor commits.
+    expect(
+      getActiveMushafPageWordBounds(pagerRoot, { surah: 3, ayah: 38, word: 1 }),
+    ).toEqual({
+      first: { surah: 3, ayah: 38, word: 1 },
+      last: { surah: 3, ayah: 45, word: 20 },
+    });
+    // Previously left page in prevPanel (51-52) is never resolved.
+    expect(
+      getActiveMushafPageWordBounds(pagerRoot, { surah: 3, ayah: 20, word: 1 }),
+    ).toBeNull();
+    // Unrelated far-away reference returns null without unbounded lookup.
+    expect(
+      getActiveMushafPageWordBounds(pagerRoot, { surah: 4, ayah: 1, word: 1 }),
+    ).toBeNull();
+
+    // Single-page view: hidden partner page (0 client rects) must not match.
+    const singleViewRoot = {
+      querySelectorAll: (sel: string) =>
+        sel === ".fq-spread > div"
+          ? [
+              makePageContainer("3:23:1", "3:29:22", {
+                partner: false,
+                visible: true,
+              }),
+              makePageContainer("3:30:1", "3:37:34", {
+                partner: true,
+                visible: false,
+              }),
+            ]
+          : [],
+    };
+    expect(
+      getActiveMushafPageWordBounds(singleViewRoot, {
+        surah: 3,
+        ayah: 37,
+        word: 1,
+      }),
+    ).toBeNull();
+  });
 });
 
 describe("MemorizationProvider & MemorizationFollow", () => {
@@ -272,6 +405,9 @@ describe("MemorizationProvider & MemorizationFollow", () => {
     mockIsOnReaderRoute = true;
     mockIsTilawaModelCached.mockReset().mockResolvedValue(true);
     mockIsTilawaOrtRuntimeCached.mockReset().mockResolvedValue(true);
+    mockSetSharing.mockReset().mockResolvedValue(undefined);
+    mockDeleteSharedRecordings.mockReset().mockResolvedValue(undefined);
+    mockDismissSessionSummary.mockReset();
     mockTrackerPrewarm.mockReset().mockResolvedValue(undefined);
     mockListeners.clear();
     vi.clearAllMocks();
@@ -605,7 +741,7 @@ describe("MemorizationProvider & MemorizationFollow", () => {
       );
       expect(mounted.ctx.resolvedModelTier).toBe("full");
 
-      // Single-surah page bounds -> passes mode: "passage".
+      // Single-surah page bounds -> passes mode: "passage" with passage + pageBounds.
       act(() => {
         mounted.ctx.requestStart();
       });
@@ -613,16 +749,24 @@ describe("MemorizationProvider & MemorizationFollow", () => {
         tier: "full",
         mode: "passage",
         passage: { surah: 2, fromAyah: 10, toAyah: 12 },
+        pageBounds: {
+          first: { surah: 2, ayah: 10, word: 1 },
+          last: { surah: 2, ayah: 12, word: 4 },
+        },
       });
 
-      // Multi-surah page bounds -> safely falls back to mode: "free".
+      // Multi-surah page bounds -> stays in mode: "passage" scoped by pageBounds.
       words[1].attr = "3:1:2";
       act(() => {
         mounted.ctx.requestStart();
       });
       expect(mockTrackerStart).toHaveBeenLastCalledWith({
         tier: "full",
-        mode: "free",
+        mode: "passage",
+        pageBounds: {
+          first: { surah: 2, ayah: 10, word: 1 },
+          last: { surah: 3, ayah: 1, word: 2 },
+        },
       });
 
       mounted.unmount();
@@ -807,6 +951,106 @@ describe("MemorizationProvider & MemorizationFollow", () => {
       mounted.unmount();
       expect(disconnect).toHaveBeenCalledTimes(1);
     } finally {
+      vi.unstubAllGlobals();
+    }
+  });
+
+
+  it("defaults the active engine to TajweedFormer only when NEXT_PUBLIC_QURANLAB_KEY is configured, and persists explicit engine preference", () => {
+    const previousKey = process.env.NEXT_PUBLIC_QURANLAB_KEY;
+    const backingStore = new Map<string, string>();
+    const localStorageMock = {
+      getItem: (key: string) => backingStore.get(key) ?? null,
+      setItem: (key: string, value: string) => {
+        backingStore.set(key, value);
+      },
+    };
+    vi.stubGlobal("window", { localStorage: localStorageMock });
+    delete process.env.NEXT_PUBLIC_QURANLAB_KEY;
+    try {
+      const withoutKey = mountWithContext();
+      expect(withoutKey.ctx.engine).toBe("tilawa");
+      expect(withoutKey.ctx.activeEngine).toBe("tilawa");
+      expect(capturedTrackerOptions?.engineId).toBe("tilawa");
+      act(() => {
+        withoutKey.ctx.setEngine("tajweedformer");
+      });
+      expect(withoutKey.ctx.engine).toBe("tajweedformer");
+      expect(withoutKey.ctx.activeEngine).toBe("tilawa");
+      expect(backingStore.get(MEMORIZATION_ENGINE_STORAGE_KEY)).toBe(
+        "tajweedformer",
+      );
+      withoutKey.unmount();
+
+      process.env.NEXT_PUBLIC_QURANLAB_KEY = "test-key";
+      const savedPreference = mountWithContext();
+      expect(savedPreference.ctx.activeEngine).toBe("tajweedformer");
+      expect(capturedTrackerOptions?.engineId).toBe("tajweedformer");
+      savedPreference.unmount();
+
+      backingStore.clear();
+      const configuredDefault = mountWithContext();
+      expect(configuredDefault.ctx.engine).toBe("tajweedformer");
+      expect(configuredDefault.ctx.activeEngine).toBe("tajweedformer");
+      act(() => {
+        configuredDefault.ctx.setEngine("tilawa");
+      });
+      expect(configuredDefault.ctx.activeEngine).toBe("tilawa");
+      expect(capturedTrackerOptions?.engineId).toBe("tilawa");
+      expect(backingStore.get(MEMORIZATION_ENGINE_STORAGE_KEY)).toBe("tilawa");
+      configuredDefault.unmount();
+    } finally {
+      if (previousKey === undefined) delete process.env.NEXT_PUBLIC_QURANLAB_KEY;
+      else process.env.NEXT_PUBLIC_QURANLAB_KEY = previousKey;
+      vi.unstubAllGlobals();
+    }
+  });
+
+  it("switches to the opt-in fallback engine, restarts an idle session on the fallback, and delegates sharing/summary actions", async () => {
+    const previousKey = process.env.NEXT_PUBLIC_QURANLAB_KEY;
+    const backingStore = new Map<string, string>();
+    const localStorageMock = {
+      getItem: (key: string) => backingStore.get(key) ?? null,
+      setItem: (key: string, value: string) => {
+        backingStore.set(key, value);
+      },
+    };
+    vi.stubGlobal("window", { localStorage: localStorageMock });
+    process.env.NEXT_PUBLIC_QURANLAB_KEY = "test-key";
+    mockIsModelCached = true;
+    try {
+      const mounted = mountWithContext();
+      expect(mounted.ctx.activeEngine).toBe("tajweedformer");
+      mockTrackerStart.mockClear();
+      mockTrackerStop.mockClear();
+
+      act(() => {
+        mounted.ctx.switchToFallbackEngine();
+      });
+      expect(mounted.ctx.engine).toBe("tilawa");
+      expect(mounted.ctx.activeEngine).toBe("tilawa");
+      expect(backingStore.get(MEMORIZATION_ENGINE_STORAGE_KEY)).toBe("tilawa");
+      expect(mockTrackerStop).toHaveBeenCalledTimes(1);
+
+      await act(async () => {
+        await Promise.resolve();
+      });
+      expect(capturedTrackerOptions?.engineId).toBe("tilawa");
+      expect(mockTrackerStart).toHaveBeenCalledTimes(1);
+
+      await act(async () => {
+        await mounted.ctx.setSharing(true);
+        await mounted.ctx.deleteSharedRecordings();
+        mounted.ctx.dismissSessionSummary();
+      });
+      expect(mockSetSharing).toHaveBeenCalledWith(true);
+      expect(mockDeleteSharedRecordings).toHaveBeenCalledTimes(1);
+      expect(mockDismissSessionSummary).toHaveBeenCalledTimes(1);
+
+      mounted.unmount();
+    } finally {
+      if (previousKey === undefined) delete process.env.NEXT_PUBLIC_QURANLAB_KEY;
+      else process.env.NEXT_PUBLIC_QURANLAB_KEY = previousKey;
       vi.unstubAllGlobals();
     }
   });

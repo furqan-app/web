@@ -11,7 +11,10 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
-import { TILAWA_ATTRIBUTION_URL } from "@/app/constants/recitation";
+import {
+  QURANLAB_ATTRIBUTION_URL,
+  TILAWA_ATTRIBUTION_URL,
+} from "@/app/constants/recitation";
 import { useMemorization } from "@/app/contexts/MemorizationContext";
 import { useCloseOnBackGesture } from "@/app/hooks/use-close-on-back-gesture";
 import useTranslations from "@/app/hooks/use-translations";
@@ -38,12 +41,21 @@ export function MemorizationConsentDialog() {
     confirmDownloadAndStart,
     resolvedModelTier,
     setModelTier,
+    activeEngine,
   } = useMemorization();
 
   useCloseOnBackGesture(consentOpen, () => setConsentOpen(false));
 
   const activeTier: ResolvedModelTier = resolvedModelTier ?? "lite";
-  const sizeMb = getModelTierApproxSizeMb(activeTier);
+  const isTajweedFormer = activeEngine === "tajweedformer";
+  const sizeMb = isTajweedFormer ? 56 : getModelTierApproxSizeMb(activeTier);
+  const description = isTajweedFormer
+    ? tMem("consentDescriptionTajweedformerSize", {
+        size: toLocaleNumeral(sizeMb, locale),
+      })
+    : tMem("consentDescriptionSize", {
+        size: toLocaleNumeral(sizeMb, locale),
+      });
 
   return (
     <Dialog open={consentOpen} onOpenChange={setConsentOpen}>
@@ -59,21 +71,20 @@ export function MemorizationConsentDialog() {
             </span>
           </DialogTitle>
           <DialogDescription className="pt-1 text-xs leading-relaxed text-muted-foreground">
-            {tMem("consentDescriptionSize", {
-              size: toLocaleNumeral(sizeMb, locale),
-            })}
+            {description}
           </DialogDescription>
         </DialogHeader>
 
-        <div className="space-y-1.5">
-          <span className="block text-xs font-medium text-foreground">
-            {t("memorization.consentTierLabel", "Choose model quality")}
-          </span>
-          <div
-            role="group"
-            aria-label={t("memorization.consentTierLabel", "Choose model quality")}
-            className="grid grid-cols-2 gap-2"
-          >
+        {!isTajweedFormer && (
+          <div className="space-y-1.5">
+            <span className="block text-xs font-medium text-foreground">
+              {t("memorization.consentTierLabel", "Choose model quality")}
+            </span>
+            <div
+              role="group"
+              aria-label={t("memorization.consentTierLabel", "Choose model quality")}
+              className="grid grid-cols-2 gap-2"
+            >
             {CONSENT_TIER_CHOICES.map((tier) => {
               const selected = activeTier === tier;
               const tierSize = getModelTierApproxSizeMb(tier);
@@ -121,31 +132,42 @@ export function MemorizationConsentDialog() {
                 </button>
               );
             })}
+            </div>
           </div>
-        </div>
+        )}
 
         <div className="flex items-start gap-2 rounded-lg border border-warning/40 bg-warning/10 px-3 py-2 text-[11px] leading-relaxed text-foreground">
           <Info className="mt-0.5 size-3.5 shrink-0 text-warning" strokeWidth={1.8} aria-hidden="true" />
           <p>
-            {t(
-              "memorization.aiDisclaimer",
-              "Note: Memorization tracking uses AI and may make mistakes. It checks word recall only — it does not detect tajweed or tashkeel (diacritics) errors and does not replace a qualified teacher.",
-            )}
+            {isTajweedFormer
+              ? t(
+                  "memorization.tajweedDisclaimer",
+                  "Note: Tajweed feedback uses AI and may make mistakes. It does not replace a qualified teacher.",
+                )
+              : t(
+                  "memorization.aiDisclaimer",
+                  "Note: Memorization tracking uses AI and may make mistakes. It checks word recall only — it does not detect tajweed or tashkeel (diacritics) errors and does not replace a qualified teacher.",
+                )}
           </p>
         </div>
 
         <div className="rounded-lg border border-border/70 bg-muted/40 px-3 py-2">
           <a
-            href={TILAWA_ATTRIBUTION_URL}
+            href={isTajweedFormer ? QURANLAB_ATTRIBUTION_URL : TILAWA_ATTRIBUTION_URL}
             target="_blank"
             rel="noopener noreferrer"
             className="fq-focus-ring inline-flex items-center gap-1.5 rounded text-[11px] font-medium text-muted-foreground transition-colors hover:text-foreground"
           >
             <span>
-              {t(
-                "memorization.attribution",
-                "Powered by Tilawa open-source speech model (CC BY 4.0)",
-              )}
+              {isTajweedFormer
+                ? t(
+                    "memorization.attributionQuranLab",
+                    "Powered by Quran Lab TajweedFormer (NPL-1.3) · quranlab.ai",
+                  )
+                : t(
+                    "memorization.attribution",
+                    "Powered by Tilawa open-source speech model (CC BY 4.0)",
+                  )}
             </span>
             <ExternalLink className="size-3 shrink-0" aria-hidden="true" />
           </a>

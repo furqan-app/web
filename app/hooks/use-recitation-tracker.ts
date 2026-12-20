@@ -6,23 +6,32 @@ import { useVersePages } from "@hooks/use-verse-pages";
 import {
   clearTilawaModelCache,
   compareWordRef,
+  createTajweedFormerTrackerEngine,
   createTilawaTrackerEngine,
   DEFAULT_MEMORIZATION_STRICTNESS,
   formatVerseKey,
+  formatWordLocation,
   isAbortError,
   isTilawaModelCached,
+  isTilawaOrtRuntimeCached,
   mapTilawaWordToFurqanRef,
+  resetTajweedFormerModelCache,
   resolveConcreteModelTier,
   RevealGate,
 } from "@/app/lib/recitation-tracker";
+import type { TajweedFormerSharingLike } from "@/app/lib/recitation-tracker/tajweedformer-adapter";
+import { recordDevTraceEvent } from "@/app/lib/recitation-tracker/tajweedformer-dev-trace";
 import type {
   ActiveMistake,
   ActivePageWordBounds,
   DownloadProgress,
   EngineStatus,
   GateEvent,
+  GateResolveReason,
+  MemorizationEngineId,
   MemorizationStrictness,
   ModelTierPreference,
+  SessionSummaryData,
   RecitationTrackerEngine,
   ResolvedModelTier,
   RevealStrategy,
@@ -36,6 +45,7 @@ import type {
 
 export const DEFAULT_SILENCE_AUTO_STOP_MS = 20_000;
 export const DEFAULT_PENDING_REVEAL_FLUSH_MS = 650;
+export const QURANLAB_SHARING_ASK_SETTLE_MS = 3_000;
 const INITIAL_NOISE_FLOOR_DB = -60;
 const SPEECH_MARGIN_DB = 12;
 const MIN_SPEECH_DB = -48;
@@ -47,11 +57,22 @@ const EXPECTED_MODEL_BYTES: Record<ResolvedModelTier, number> = {
 const EXPECTED_REFERENCE_BYTES = 8_517_218;
 const MULTI_MB_PROGRESS_THRESHOLD = 1_000_000;
 
+export type MistakeCounts = { major: number; tajweed: number };
+export type SharingAvailability =
+  | "unknown"
+  | "available"
+  | "unavailable"
+  | "error";
+
 export type UseRecitationTrackerOptions = {
   engine?: RecitationTrackerEngine;
+  engineId?: MemorizationEngineId;
   defaultTier?: ModelTierPreference;
   hasWord?: (ref: WordRef) => boolean;
   getActiveWordBounds?: () => ActivePageWordBounds | null;
+  getActivePageWordBounds?: (
+    reference?: WordRef | null,
+  ) => ActivePageWordBounds | null;
   confirmWordBeforeReveal?: boolean;
   revealStrategy?: RevealStrategy;
   strictness?: MemorizationStrictness;
@@ -70,6 +91,20 @@ export type UseRecitationTrackerResult = {
   modelInfo: TrackerModelInfo | null;
   isModelCached: boolean;
   activeTier: ModelTierPreference;
+  mistakeCounts: MistakeCounts;
+  latestMistake: ActiveMistake | null;
+  getMistakeAtLocation?: (location: string) => ActiveMistake | null;
+  sessionSummary: SessionSummaryData | null;
+  openSessionSummary?: () => void;
+  dismissSessionSummary: () => void;
+  fallbackAvailable: boolean;
+  fallbackTier?: ResolvedModelTier | null;
+  sharingAvailable: boolean;
+  sharingAvailability: SharingAvailability;
+  sharingOn: boolean;
+  refreshSharing?: () => Promise<void>;
+  setSharing: (on: boolean) => Promise<void>;
+  deleteSharedRecordings: () => Promise<void>;
   start: (options?: Omit<TrackerSessionOptions, "signal">) => Promise<void>;
   prewarm: (tier?: ModelTierPreference) => Promise<void>;
   stop: () => Promise<void>;
@@ -77,6 +112,7 @@ export type UseRecitationTrackerResult = {
   revealHint: (fallbackNextRef?: WordRef) => void;
   clearCache: () => Promise<void>;
   subscribe: (listener: (event: GateEvent) => void) => () => void;
+  subscribeAudioLevel?: (listener: (level: number) => void) => () => void;
 };
 
 function isTrackerError(error: unknown): error is TrackerError {
@@ -86,6 +122,15 @@ function isTrackerError(error: unknown): error is TrackerError {
     "code" in error &&
     "message" in error &&
     typeof (error as TrackerError).code === "string"
+  );
+}
+
+function isTajweedSeverity(mistake: Pick<ActiveMistake, "severity" | "errorClass">): boolean {
+  return (
+    mistake.severity === "tajweed" ||
+    mistake.errorClass.startsWith("tajweed_") ||
+    mistake.errorClass === "madd_short" ||
+    mistake.errorClass === "madd_long"
   );
 }
 
@@ -133,18 +178,51 @@ export function useRecitationTracker(
   const [isModelCached, setIsModelCached] = useState(false);
   const [activeTier, setActiveTier] =
     useState<ModelTierPreference>(initialTier);
+  const [mistakeCounts, setMistakeCounts] = useState<MistakeCounts>({
+    major: 0,
+    tajweed: 0,
+  });
+  const [latestMistake, setLatestMistake] = useState<ActiveMistake | null>(null);
+  const [sessionSummary, setSessionSummary] =
+    useState<SessionSummaryData | null>(null);
+  const [fallbackAvailable, setFallbackAvailable] = useState(false);
+  const [fallbackTier, setFallbackTier] = useState<ResolvedModelTier | null>(
+    null,
+  );
+  const [sharingAvailable, setSharingAvailable] = useState(false);
+  const [sharingAvailability, setSharingAvailability] =
+    useState<SharingAvailability>("unknown");
+  const [sharingOn, setSharingOn] = useState(false);
 
   const ownsEngine = options.engine === undefined;
+  const engineId: MemorizationEngineId = options.engineId ?? "tilawa";
+  const engineIdRef = useRef<MemorizationEngineId>(engineId);
+  engineIdRef.current = engineId;
   const engineRef = useRef<RecitationTrackerEngine | null>(
     options.engine ?? null,
   );
   if (options.engine && engineRef.current !== options.engine) {
     engineRef.current = options.engine;
   }
+  const getActiveWordBoundsRefForEngine = useRef(options.getActiveWordBounds);
+  getActiveWordBoundsRefForEngine.current = options.getActiveWordBounds;
+  const getActivePageWordBoundsRefForEngine = useRef(
+    options.getActivePageWordBounds,
+  );
+  getActivePageWordBoundsRefForEngine.current = options.getActivePageWordBounds;
 
   const getEngine = useCallback((): RecitationTrackerEngine => {
     if (!engineRef.current) {
-      engineRef.current = createTilawaTrackerEngine();
+      engineRef.current =
+        engineIdRef.current === "tajweedformer"
+          ? createTajweedFormerTrackerEngine({
+              getActiveWordBounds: () =>
+                getActiveWordBoundsRefForEngine.current?.() ?? null,
+              getActivePageWordBounds: (reference) =>
+                getActivePageWordBoundsRefForEngine.current?.(reference) ??
+                null,
+            })
+          : createTilawaTrackerEngine();
     }
     return engineRef.current;
   }, []);
@@ -176,6 +254,11 @@ export function useRecitationTracker(
         confirmWordBeforeReveal,
         revealStrategy,
         strictness: strictnessRef.current,
+        wordMapper:
+          engineIdRef.current === "tajweedformer"
+            ? (ref) => ref
+            : mapTilawaWordToFurqanRef,
+        maxRewindAyahs: engineIdRef.current === "tajweedformer" ? 2 : 1,
       });
     }
     return gateRef.current;
@@ -183,14 +266,17 @@ export function useRecitationTracker(
 
   useEffect(() => {
     gateRef.current?.setStrictness(strictness);
+    engineRef.current?.setStrictness?.(strictness);
   }, [strictness]);
 
   const listenersRef = useRef(new Set<(event: GateEvent) => void>());
+  const audioLevelListenersRef = useRef(new Set<(level: number) => void>());
   const handleRef = useRef<TrackerSessionHandle | null>(null);
   const abortControllerRef = useRef<AbortController | null>(null);
   const pendingFlushTimerRef = useRef<ReturnType<typeof setTimeout> | null>(
     null,
   );
+  const sharingAskTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const sessionTokenRef = useRef(0);
   const isStartingRef = useRef(false);
   const cacheStateCommittedRef = useRef(false);
@@ -201,6 +287,201 @@ export function useRecitationTracker(
   }>({});
   const maxDownloadFractionRef = useRef(0);
   const mountedRef = useRef(true);
+  const mistakeLedgerRef = useRef(new Map<string, ActiveMistake>());
+  const resolvedMistakeLedgerRef = useRef(new Map<string, ActiveMistake>());
+  const recitedWordsRef = useRef(new Set<string>());
+  const summaryBuiltRef = useRef(false);
+  const sharingClientRef = useRef<{ sharing?: TajweedFormerSharingLike } | null>(
+    null,
+  );
+  const engineIdRefForSummary = useRef<MemorizationEngineId>(engineId);
+  engineIdRefForSummary.current = engineId;
+
+  const syncMistakeCounts = useCallback(() => {
+    let major = 0;
+    let tajweed = 0;
+    mistakeLedgerRef.current.forEach((mistake) => {
+      if (isTajweedSeverity(mistake)) tajweed += 1;
+      else major += 1;
+    });
+    setMistakeCounts((prev) =>
+      prev.major === major && prev.tajweed === tajweed
+        ? prev
+        : { major, tajweed },
+    );
+  }, []);
+
+  const matchesMistakeBucket = useCallback(
+    (a: ActiveMistake, b: ActiveMistake): boolean => {
+      if (a.location !== b.location) return false;
+      const aTajweed = isTajweedSeverity(a);
+      const bTajweed = isTajweedSeverity(b);
+      if (!aTajweed && !bTajweed) return true;
+      return aTajweed && bTajweed && a.errorClass === b.errorClass;
+    },
+    [],
+  );
+
+  const upsertLedgerMistake = useCallback(
+    (rawMistake: ActiveMistake, announce: boolean) => {
+      let mistake = rawMistake;
+      if (
+        (!mistake.expected || mistake.pageNumber === undefined) &&
+        typeof document !== "undefined"
+      ) {
+        const el = document.querySelector<HTMLElement>(
+          `.fq-qword[data-fq-word="${mistake.location}"]`,
+        );
+        if (!mistake.expected) {
+          const text =
+            el?.getAttribute("data-fq-word-text")?.trim() ||
+            el?.textContent?.trim();
+          if (text) mistake = { ...mistake, expected: text };
+        }
+        if (mistake.pageNumber === undefined) {
+          const parsedPage = Number(el?.getAttribute("data-fq-word-page"));
+          if (Number.isFinite(parsedPage) && parsedPage > 0) {
+            mistake = { ...mistake, pageNumber: parsedPage };
+          }
+        }
+      }
+      // Deduplicate per word location: at most one active major mistake per
+      // word, and at most one Tajweed remark per (location, errorClass), while
+      // keeping major and Tajweed mistakes independent on the same word.
+      mistakeLedgerRef.current.forEach((existing, key) => {
+        if (key !== mistake.id && matchesMistakeBucket(existing, mistake)) {
+          mistakeLedgerRef.current.delete(key);
+        }
+      });
+      // A fresh occurrence supersedes any archived resolved entry in the same bucket.
+      resolvedMistakeLedgerRef.current.forEach((existing, key) => {
+        if (key === mistake.id || matchesMistakeBucket(existing, mistake)) {
+          resolvedMistakeLedgerRef.current.delete(key);
+        }
+      });
+      mistakeLedgerRef.current.set(mistake.id, mistake);
+      syncMistakeCounts();
+      if (announce) setLatestMistake({ ...mistake });
+    },
+    [matchesMistakeBucket, syncMistakeCounts],
+  );
+
+  const archiveResolvedMistake = useCallback(
+    (mistake: ActiveMistake, reason: GateResolveReason) => {
+      resolvedMistakeLedgerRef.current.forEach((existing, key) => {
+        if (key === mistake.id || matchesMistakeBucket(existing, mistake)) {
+          resolvedMistakeLedgerRef.current.delete(key);
+        }
+      });
+      resolvedMistakeLedgerRef.current.set(mistake.id, {
+        ...mistake,
+        resolved: true,
+        resolvedReason: reason,
+      });
+    },
+    [matchesMistakeBucket],
+  );
+
+  const removeLedgerMistake = useCallback(
+    (id?: string, location?: string, reason?: GateResolveReason) => {
+      const shouldArchive =
+        reason === "self-corrected" || reason === "retry";
+      let changed = false;
+      if (id) {
+        const existing = mistakeLedgerRef.current.get(id);
+        if (existing) {
+          if (shouldArchive) archiveResolvedMistake(existing, reason);
+          changed = mistakeLedgerRef.current.delete(id) || changed;
+        }
+      } else if (location) {
+        mistakeLedgerRef.current.forEach((mistake, key) => {
+          if (mistake.location === location) {
+            if (shouldArchive) archiveResolvedMistake(mistake, reason);
+            mistakeLedgerRef.current.delete(key);
+            changed = true;
+          }
+        });
+      }
+      if (changed) syncMistakeCounts();
+    },
+    [archiveResolvedMistake, syncMistakeCounts],
+  );
+
+  const clearLedger = useCallback(() => {
+    mistakeLedgerRef.current.clear();
+    resolvedMistakeLedgerRef.current.clear();
+    setMistakeCounts((prev) =>
+      prev.major === 0 && prev.tajweed === 0 ? prev : { major: 0, tajweed: 0 },
+    );
+  }, []);
+
+  const buildSessionSummary = useCallback(
+    (allowZeroWords = false): SessionSummaryData | null => {
+      const recitedWordCount = recitedWordsRef.current.size;
+      const activeMistakes = Array.from(mistakeLedgerRef.current.values());
+      const archivedMistakes = Array.from(
+        resolvedMistakeLedgerRef.current.values(),
+      ).filter(
+        (resolved) =>
+          !activeMistakes.some((active) =>
+            matchesMistakeBucket(active, resolved),
+          ),
+      );
+      const mistakes = [...activeMistakes, ...archivedMistakes];
+      if (!allowZeroWords && recitedWordCount <= 0 && mistakes.length === 0) {
+        return null;
+      }
+      const memorizationMistakes = mistakes.filter(
+        (m) => !isTajweedSeverity(m),
+      );
+      const tajweedMistakes = mistakes.filter((m) => isTajweedSeverity(m));
+      return {
+        recitedWordCount,
+        memorizationMistakes,
+        tajweedMistakes,
+        totalMistakes: mistakes.length,
+        engine: engineIdRefForSummary.current,
+        endedAt: Date.now(),
+      };
+    },
+    [matchesMistakeBucket],
+  );
+
+  const summaryOpenRef = useRef(false);
+
+  const openSessionSummary = useCallback(() => {
+    summaryOpenRef.current = true;
+    const snapshot = buildSessionSummary(true);
+    if (snapshot) setSessionSummary(snapshot);
+  }, [buildSessionSummary]);
+
+  const refreshLiveSummary = useCallback(() => {
+    if (
+      !summaryOpenRef.current ||
+      statusRef.current !== "listening" ||
+      !mountedRef.current
+    ) {
+      return;
+    }
+    const snapshot = buildSessionSummary(true);
+    if (snapshot) setSessionSummary(snapshot);
+  }, [buildSessionSummary]);
+
+  const resolveCachedTilawaFallbackTier = useCallback(
+    async (preferred: ResolvedModelTier): Promise<ResolvedModelTier | null> => {
+      const candidates: ResolvedModelTier[] = [
+        preferred,
+        preferred === "lite" ? "full" : "lite",
+      ];
+      for (const candidate of candidates) {
+        if (await isTilawaModelCached(candidate)) {
+          return (await isTilawaOrtRuntimeCached()) ? candidate : null;
+        }
+      }
+      return null;
+    },
+    [],
+  );
 
   const noiseFloorDbRef = useRef(INITIAL_NOISE_FLOOR_DB);
   const lastActivityAtRef = useRef(0);
@@ -258,6 +539,18 @@ export function useRecitationTracker(
     if (tierChanged) {
       cacheStateCommittedRef.current = false;
     }
+    if (engineId === "tajweedformer") {
+      let cached = false;
+      try {
+        cached =
+          window.localStorage.getItem("furqan:tajweedformer-model-cached") ===
+          "1";
+      } catch {
+        cached = false;
+      }
+      setIsModelCached(cached);
+      return;
+    }
     const concreteTier = resolveConcreteModelTier(activeTier);
     void isTilawaModelCached(concreteTier).then((cached) => {
       if (active && !cacheStateCommittedRef.current) {
@@ -267,7 +560,7 @@ export function useRecitationTracker(
     return () => {
       active = false;
     };
-  }, [activeTier]);
+  }, [activeTier, engineId]);
 
   const emitGateEvents = useCallback(
     (events: GateEvent[]) => {
@@ -275,6 +568,29 @@ export function useRecitationTracker(
 
       for (const event of events) {
         listenersRef.current.forEach((listener) => listener(event));
+
+        if (event.type === "error") {
+          upsertLedgerMistake(event.mistake, true);
+          refreshLiveSummary();
+          recordDevTraceEvent("gate", {
+            type: "error",
+            id: event.mistake.id,
+            location: event.mistake.location,
+            errorClass: event.mistake.errorClass,
+            severity: event.mistake.severity ?? "major",
+          });
+        } else if (event.type === "resolve") {
+          removeLedgerMistake(event.id, event.location, event.reason);
+          refreshLiveSummary();
+          recordDevTraceEvent("gate", {
+            type: "resolve",
+            id: event.id,
+            location: event.location,
+            reason: event.reason,
+          });
+        } else if (event.type === "reset") {
+          clearLedger();
+        }
 
         if (event.type === "reveal") {
           latestTrackedVerseKeyRef.current = event.verseKey;
@@ -303,7 +619,13 @@ export function useRecitationTracker(
         setBlockedError(nextBlocked);
       }
     },
-    [getGate],
+    [
+      clearLedger,
+      getGate,
+      refreshLiveSummary,
+      removeLedgerMistake,
+      upsertLedgerMistake,
+    ],
   );
 
   const clearPendingFlushTimer = useCallback(() => {
@@ -312,6 +634,94 @@ export function useRecitationTracker(
       pendingFlushTimerRef.current = null;
     }
   }, []);
+
+  const clearSharingAskTimer = useCallback(() => {
+    if (sharingAskTimerRef.current !== null) {
+      clearTimeout(sharingAskTimerRef.current);
+      sharingAskTimerRef.current = null;
+    }
+  }, []);
+
+  const attachSharing = useCallback(
+    (sharing: TajweedFormerSharingLike | null): TajweedFormerSharingLike | null => {
+      sharingClientRef.current = sharing ? { sharing } : null;
+      if (!sharing) {
+        setSharingAvailable(false);
+        setSharingAvailability("unavailable");
+        setSharingOn(false);
+        return null;
+      }
+      const available = sharing.isAvailable === true;
+      setSharingAvailable(available);
+      setSharingAvailability(available ? "available" : "unavailable");
+      setSharingOn(sharing.isOn === true);
+      return sharing;
+    },
+    [],
+  );
+
+  const ensureSharing = useCallback(async (): Promise<TajweedFormerSharingLike> => {
+    const existing = sharingClientRef.current?.sharing;
+    if (existing) {
+      attachSharing(existing);
+      return existing;
+    }
+    if (engineIdRef.current !== "tajweedformer") {
+      setSharingAvailability("unavailable");
+      throw new Error("Quran Lab sharing is available only with TajweedFormer.");
+    }
+    try {
+      const sharing = (await getEngine().getSharing?.()) as
+        | TajweedFormerSharingLike
+        | null
+        | undefined;
+      if (!sharing) {
+        attachSharing(null);
+        throw new Error("Quran Lab sharing is unavailable.");
+      }
+      return attachSharing(sharing)!;
+    } catch (error) {
+      setSharingAvailable(false);
+      setSharingAvailability("error");
+      throw error;
+    }
+  }, [attachSharing, getEngine]);
+
+  const scheduleSharingAsk = useCallback(() => {
+    clearSharingAskTimer();
+    const sharing = sharingClientRef.current?.sharing;
+    if (
+      engineIdRef.current !== "tajweedformer" ||
+      recitedWordsRef.current.size <= 0 ||
+      !sharing ||
+      sharing.isAvailable !== true ||
+      sharing.isOn === true
+    ) {
+      return;
+    }
+    sharingAskTimerRef.current = setTimeout(() => {
+      sharingAskTimerRef.current = null;
+      if (
+        !mountedRef.current ||
+        statusRef.current !== "idle" ||
+        sharingClientRef.current?.sharing !== sharing ||
+        sharing.isAvailable !== true ||
+        sharing.isOn === true
+      ) {
+        return;
+      }
+      void sharing
+        .ask()
+        .then(() => {
+          if (!mountedRef.current) return;
+          attachSharing(sharing);
+        })
+        .catch(() => {
+          if (!mountedRef.current) return;
+          setSharingAvailability("error");
+        });
+    }, QURANLAB_SHARING_ASK_SETTLE_MS);
+  }, [attachSharing, clearSharingAskTimer]);
 
   const syncPendingFlushTimer = useCallback(
     (token: number) => {
@@ -362,6 +772,16 @@ export function useRecitationTracker(
     [],
   );
 
+  const subscribeAudioLevel = useCallback(
+    (listener: (level: number) => void): (() => void) => {
+      audioLevelListenersRef.current.add(listener);
+      return () => {
+        audioLevelListenersRef.current.delete(listener);
+      };
+    },
+    [],
+  );
+
   const start = useCallback(
     async (sessionOptions: Omit<TrackerSessionOptions, "signal"> = {}) => {
       if (
@@ -375,6 +795,7 @@ export function useRecitationTracker(
 
       isStartingRef.current = true;
       try {
+        clearSharingAskTimer();
         if (handleRef.current) {
           handleRef.current.dispose();
           handleRef.current = null;
@@ -412,6 +833,14 @@ export function useRecitationTracker(
         setPrefetchPage(null);
         blockedErrorRef.current = null;
         setBlockedError(null);
+        clearLedger();
+        setLatestMistake(null);
+        setFallbackAvailable(false);
+        setFallbackTier(null);
+        summaryOpenRef.current = false;
+        setSessionSummary(null);
+        summaryBuiltRef.current = false;
+        recitedWordsRef.current = new Set();
         emitGateEvents(getGate().reset());
 
         const token = ++sessionTokenRef.current;
@@ -427,8 +856,13 @@ export function useRecitationTracker(
           setStatus(next);
         };
 
+        // Transition immediately to loading feedback on tap while SDK/client/model initialize.
+        updateStatus("warming-up");
+
         try {
-          const handle = await getEngine().start(
+          const activeEngine = getEngine();
+          activeEngine.setStrictness?.(strictnessRef.current);
+          const handle = await activeEngine.start(
             {
               ...engineOptions,
               tier,
@@ -441,6 +875,10 @@ export function useRecitationTracker(
                 ) {
                   return;
                 }
+                const normalized = Math.max(0, Math.min(1, (db + 58) / 36));
+                audioLevelListenersRef.current.forEach((listener) =>
+                  listener(normalized),
+                );
                 const floor = noiseFloorDbRef.current;
                 const isSpeech =
                   db > floor + SPEECH_MARGIN_DB && db > MIN_SPEECH_DB;
@@ -538,6 +976,24 @@ export function useRecitationTracker(
                 cacheStateCommittedRef.current = true;
                 setModelInfo(info);
                 setIsModelCached(true);
+                if (engineIdRefForSummary.current === "tajweedformer") {
+                  try {
+                    window.localStorage.setItem(
+                      "furqan:tajweedformer-model-cached",
+                      "1",
+                    );
+                  } catch {
+                    // ignore storage restrictions
+                  }
+                }
+              },
+              onSharingAvailable: (client) => {
+                if (sessionTokenRef.current !== token || !mountedRef.current) {
+                  return;
+                }
+                const sharing = (client as { sharing?: TajweedFormerSharingLike })
+                  ?.sharing;
+                attachSharing(sharing ?? null);
               },
               onPosition: (update) => {
                 if (sessionTokenRef.current !== token || !mountedRef.current) {
@@ -548,7 +1004,17 @@ export function useRecitationTracker(
                   setTrackerState(update.state);
                 }
                 if (update.word) {
-                  const mappedRef = mapTilawaWordToFurqanRef(update.word);
+                  const mappedRef =
+                    engineIdRefForSummary.current === "tajweedformer"
+                      ? update.word
+                      : mapTilawaWordToFurqanRef(update.word);
+                  if (update.state === "locked") {
+                    const loc = formatWordLocation(mappedRef);
+                    if (!recitedWordsRef.current.has(loc)) {
+                      recitedWordsRef.current.add(loc);
+                      refreshLiveSummary();
+                    }
+                  }
                   const verseKey = formatVerseKey(mappedRef);
                   latestPrefetchVerseKeyRef.current = verseKey;
                   const candidatePage = versePagesRef.current?.[verseKey];
@@ -603,8 +1069,27 @@ export function useRecitationTracker(
                 statusRef.current = "error";
                 setStatus("error");
                 setError(trackerErr);
+                if (
+                  trackerErr.code === "needs-connection" ||
+                  trackerErr.code === "lease-expired" ||
+                  trackerErr.code === "model-load-failed"
+                ) {
+                  void resolveCachedTilawaFallbackTier(
+                    resolveConcreteModelTier(tier),
+                  )
+                    .then((cachedTier) => {
+                      if (
+                        sessionTokenRef.current === token &&
+                        mountedRef.current
+                      ) {
+                        setFallbackTier(cachedTier);
+                        setFallbackAvailable(cachedTier !== null);
+                      }
+                    })
+                    .catch(() => {});
+                }
               },
-              onSessionEnded: () => {
+              onSessionEnded: (result) => {
                 if (sessionTokenRef.current !== token || !mountedRef.current) {
                   return;
                 }
@@ -617,6 +1102,16 @@ export function useRecitationTracker(
                   setTrackerState(null);
                   prefetchPageRef.current = null;
                   setPrefetchPage(null);
+                  if (!summaryBuiltRef.current) {
+                    const summary = buildSessionSummary();
+                    if (summary) {
+                      summaryBuiltRef.current = true;
+                      setSessionSummary(summary);
+                    }
+                  }
+                  if (result?.completed === true) {
+                    scheduleSharingAsk();
+                  }
                 }
               },
             },
@@ -638,16 +1133,31 @@ export function useRecitationTracker(
             setDownloadProgress(null);
             return;
           }
+          const mappedErr: TrackerError = isTrackerError(err)
+            ? err
+            : {
+                code: "inference-failed",
+                message: err instanceof Error ? err.message : String(err),
+              };
           statusRef.current = "error";
           setStatus("error");
-          setError(
-            isTrackerError(err)
-              ? err
-              : {
-                  code: "inference-failed",
-                  message: err instanceof Error ? err.message : String(err),
-                },
-          );
+          setError(mappedErr);
+          if (
+            mappedErr.code === "needs-connection" ||
+            mappedErr.code === "lease-expired" ||
+            mappedErr.code === "model-load-failed"
+          ) {
+            void resolveCachedTilawaFallbackTier(
+              resolveConcreteModelTier(tier),
+            )
+              .then((cachedTier) => {
+                if (sessionTokenRef.current === token && mountedRef.current) {
+                  setFallbackTier(cachedTier);
+                  setFallbackAvailable(cachedTier !== null);
+                }
+              })
+              .catch(() => {});
+          }
         } finally {
           if (abortControllerRef.current === controller) {
             abortControllerRef.current = null;
@@ -659,12 +1169,19 @@ export function useRecitationTracker(
     },
     [
       activeTier,
+      attachSharing,
+      buildSessionSummary,
+      clearLedger,
       clearPendingFlushTimer,
+      clearSharingAskTimer,
       emitGateEvents,
       getEngine,
       getGate,
       recitationStatus,
+      refreshLiveSummary,
+      resolveCachedTilawaFallbackTier,
       stopRecitationPlayback,
+      scheduleSharingAsk,
       syncPendingFlushTimer,
     ],
   );
@@ -682,7 +1199,13 @@ export function useRecitationTracker(
     if (handle) {
       await handle.stop();
     }
-
+    if (!summaryBuiltRef.current) {
+      const summary = buildSessionSummary();
+      if (summary) {
+        summaryBuiltRef.current = true;
+        if (mountedRef.current) setSessionSummary(summary);
+      }
+    }
     clearPendingFlushTimer();
     sessionTokenRef.current += 1;
     lastProgressKeyRef.current = "";
@@ -704,8 +1227,16 @@ export function useRecitationTracker(
     setPrefetchPage(null);
     blockedErrorRef.current = null;
     setBlockedError(null);
+    clearLedger();
+    setLatestMistake(null);
     emitGateEvents(getGate().reset());
-  }, [clearPendingFlushTimer, emitGateEvents, getGate]);
+  }, [
+    buildSessionSummary,
+    clearLedger,
+    clearPendingFlushTimer,
+    emitGateEvents,
+    getGate,
+  ]);
 
   const cancelDownload = useCallback(() => {
     if (statusRef.current !== "downloading" && !abortControllerRef.current) {
@@ -775,22 +1306,115 @@ export function useRecitationTracker(
 
   const clearCache = useCallback(async () => {
     await stop();
-    if (ownsEngine && engineRef.current) {
-      await engineRef.current.dispose();
+    const isTajweedFormer = engineIdRef.current === "tajweedformer";
+    const engine =
+      engineRef.current ?? (isTajweedFormer && ownsEngine ? getEngine() : null);
+    if (isTajweedFormer) {
+      try {
+        await engine?.clearCache?.();
+      } finally {
+        if (ownsEngine && engine) {
+          await engine.dispose();
+          engineRef.current = null;
+          sharingClientRef.current = null;
+          setSharingAvailable(false);
+          setSharingAvailability("unknown");
+          setSharingOn(false);
+        }
+      }
+      await resetTajweedFormerModelCache();
+      try {
+        window.localStorage.removeItem("furqan:tajweedformer-model-cached");
+      } catch {
+        // ignore storage restrictions
+      }
+    } else {
+      if (ownsEngine && engineRef.current) {
+        await engineRef.current.dispose();
+        engineRef.current = null;
+      }
+      await clearTilawaModelCache();
     }
-    await clearTilawaModelCache();
     cacheStateCommittedRef.current = true;
     if (mountedRef.current) {
       setModelInfo(null);
       setIsModelCached(false);
     }
-  }, [ownsEngine, stop]);
+  }, [getEngine, ownsEngine, stop]);
+
+  // When the engine setting changes while idle, dispose/drop the old owned
+  // engine so the next start lazily instantiates the newly selected provider.
+  const prevEngineIdRef = useRef<MemorizationEngineId>(engineId);
+  useEffect(() => {
+    if (prevEngineIdRef.current === engineId) return;
+    prevEngineIdRef.current = engineId;
+    if (statusRef.current !== "idle") {
+      void stop();
+    }
+    if (ownsEngine && engineRef.current) {
+      const previous = engineRef.current;
+      engineRef.current = null;
+      void previous.dispose();
+    }
+    gateRef.current = null;
+    clearSharingAskTimer();
+    sharingClientRef.current = null;
+    setSharingAvailable(false);
+    setSharingAvailability("unknown");
+    setSharingOn(false);
+    setError(null);
+    setFallbackAvailable(false);
+    setFallbackTier(null);
+    setModelInfo(null);
+    cacheStateCommittedRef.current = false;
+  }, [clearSharingAskTimer, engineId, ownsEngine, stop]);
+
+  const dismissSessionSummary = useCallback(() => {
+    summaryOpenRef.current = false;
+    setSessionSummary(null);
+  }, []);
+
+  const refreshSharing = useCallback(async () => {
+    if (engineIdRef.current !== "tajweedformer") return;
+    try {
+      await ensureSharing();
+    } catch {
+      // `ensureSharing` already updates `sharingAvailability` ("unavailable" | "error").
+    }
+  }, [ensureSharing]);
+
+  const setSharing = useCallback(async (on: boolean) => {
+    const sharing = await ensureSharing();
+    if (on && sharing.isAvailable !== true) {
+      attachSharing(sharing);
+      return;
+    }
+    try {
+      await sharing.setOn(on);
+      attachSharing(sharing);
+    } catch (error) {
+      setSharingAvailability("error");
+      throw error;
+    }
+  }, [attachSharing, ensureSharing]);
+
+  const deleteSharedRecordings = useCallback(async () => {
+    const sharing = await ensureSharing();
+    try {
+      await sharing.delete();
+      attachSharing(sharing);
+    } catch (error) {
+      setSharingAvailability("error");
+      throw error;
+    }
+  }, [attachSharing, ensureSharing]);
 
   useEffect(() => {
     mountedRef.current = true;
     return () => {
       mountedRef.current = false;
       clearPendingFlushTimer();
+      clearSharingAskTimer();
       sessionTokenRef.current += 1;
       abortControllerRef.current?.abort();
       abortControllerRef.current = null;
@@ -800,7 +1424,21 @@ export function useRecitationTracker(
         void engineRef.current.dispose();
       }
     };
-  }, [clearPendingFlushTimer, ownsEngine]);
+  }, [clearPendingFlushTimer, clearSharingAskTimer, ownsEngine]);
+
+  const getMistakeAtLocation = useCallback((location: string): ActiveMistake | null => {
+    let majorMatch: ActiveMistake | null = null;
+    let tajweedMatch: ActiveMistake | null = null;
+    mistakeLedgerRef.current.forEach((mistake) => {
+      if (mistake.location !== location) return;
+      if ((mistake.severity ?? "major") !== "tajweed") {
+        majorMatch = mistake;
+      } else {
+        tajweedMatch = mistake;
+      }
+    });
+    return majorMatch ?? tajweedMatch;
+  }, []);
 
   return {
     status,
@@ -813,6 +1451,20 @@ export function useRecitationTracker(
     modelInfo,
     isModelCached,
     activeTier,
+    mistakeCounts,
+    latestMistake,
+    getMistakeAtLocation,
+    sessionSummary,
+    openSessionSummary,
+    dismissSessionSummary,
+    fallbackAvailable,
+    fallbackTier,
+    sharingAvailable,
+    sharingAvailability,
+    sharingOn,
+    refreshSharing,
+    setSharing,
+    deleteSharedRecordings,
     start,
     prewarm,
     stop,
@@ -820,5 +1472,6 @@ export function useRecitationTracker(
     revealHint,
     clearCache,
     subscribe,
+    subscribeAudioLevel,
   };
 }

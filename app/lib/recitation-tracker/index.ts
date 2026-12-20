@@ -49,6 +49,57 @@ export {
   createTilawaTrackerEngine,
   isAbortError,
 } from "@/app/lib/recitation-tracker/tilawa-adapter";
+export {
+  createTajweedFormerTrackerEngine,
+  mapTajweedFormerError,
+  probeTajweedFormerFallback,
+  resetTajweedFormerModelCache,
+} from "@/app/lib/recitation-tracker/tajweedformer-adapter";
+export type {
+  CreateTajweedFormerAdapterOptions,
+  TajweedFormerClientLike,
+  TajweedFormerSharingLike,
+} from "@/app/lib/recitation-tracker/tajweedformer-adapter";
+export {
+  buildTajweedFormerTrigramIndex,
+  clearCachedTajweedFormerIndex,
+  queryTajweedFormerIndex,
+  readCachedTajweedFormerIndex,
+  writeCachedTajweedFormerIndex,
+} from "@/app/lib/recitation-tracker/tajweedformer-index";
+export {
+  alignWordsForVerse,
+  editDistance,
+  lockTajweedFormerPosition,
+  normalizedSimilarity,
+  scoreVerseAlignment,
+  scoreVerseMatch,
+  stepLockedWordAlignment,
+  verseTokens,
+} from "@/app/lib/recitation-tracker/tajweedformer-aligner";
+export {
+  getCachedUthmaniWordText,
+  isReadableArabicWord,
+  loadUthmaniWordsMap,
+} from "@/app/lib/recitation-tracker/uthmani-word-lookup";
+export {
+  BLANK_TOKEN_ID,
+  classifyMaddCount,
+  clipLlr,
+  ctcLogLikelihood,
+  evaluateCalibratedWord,
+  foldWordBarIntoBlank,
+  fuseLlr,
+  judgeTajweedFormerTake,
+  parseCalibrationConfig,
+  viterbiTimingSpans,
+  WORD_BAR_TOKEN_ID,
+} from "@/app/lib/recitation-tracker/tajweedformer-judge";
+export {
+  mapTajweedFormerWordToFurqanLocation,
+  mapTajweedFormerWordToFurqanRef,
+  verifyTajweedFormerWordCount,
+} from "@/app/lib/recitation-tracker/tajweedformer-word-map";
 export type {
   CreateTilawaAdapterOptions,
   TilawaWebModule,
@@ -64,6 +115,8 @@ export {
 export {
   DEFAULT_MEMORIZATION_SCOPE,
   DEFAULT_MEMORIZATION_STRICTNESS,
+  isMemorizationEngineId,
+  MEMORIZATION_ENGINE_ORDER,
   DEFAULT_MODEL_TIER,
   isMemorizationScope,
   isMemorizationStrictness,
@@ -83,6 +136,10 @@ export type {
   MemorizationScope,
   MemorizationStrictness,
   MistakeClass,
+  MemorizationEngineId,
+  MistakeDetail,
+  MistakeSeverity,
+  SessionSummaryData,
   ModelTierPreference,
   PronunciationErrorClass,
   RawCheckerUpdate,

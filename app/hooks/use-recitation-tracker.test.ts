@@ -2,6 +2,7 @@ import React from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { act, create, type ReactTestRenderer } from "react-test-renderer";
 import {
+  QURANLAB_SHARING_ASK_SETTLE_MS,
   useRecitationTracker,
   type UseRecitationTrackerResult,
 } from "./use-recitation-tracker";
@@ -18,6 +19,19 @@ declare global {
   var IS_REACT_ACT_ENVIRONMENT: boolean | undefined;
 }
 
+function createMemoryStorage() {
+  const store = new Map<string, string>();
+  return {
+    getItem: (key: string) => store.get(key) ?? null,
+    setItem: (key: string, value: string) => {
+      store.set(key, value);
+    },
+    removeItem: (key: string) => {
+      store.delete(key);
+    },
+  };
+}
+
 const mockStopPlayback = vi.fn();
 let mockRecitationStatus: "idle" | "loading" | "playing" | "paused" = "idle";
 const mockUseVersePagesCalls: boolean[] = [];
@@ -28,9 +42,18 @@ let mockVersePagesData: Record<string, number> | undefined = {
   "2:10": 3,
 };
 
-const { mockIsModelCached, mockClearModelCache } = vi.hoisted(() => ({
+const {
+  mockIsModelCached,
+  mockClearModelCache,
+  mockIsOrtCached,
+  mockCreateTajweedFormerEngine,
+  mockResetTajweedFormerCache,
+} = vi.hoisted(() => ({
   mockIsModelCached: vi.fn().mockResolvedValue(false),
   mockClearModelCache: vi.fn().mockResolvedValue(undefined),
+  mockIsOrtCached: vi.fn().mockResolvedValue(false),
+  mockCreateTajweedFormerEngine: vi.fn(),
+  mockResetTajweedFormerCache: vi.fn().mockResolvedValue(undefined),
 }));
 
 vi.mock("@contexts/RecitationContext", () => ({
@@ -53,7 +76,10 @@ vi.mock("@/app/lib/recitation-tracker", async (importOriginal) => {
   return {
     ...actual,
     isTilawaModelCached: mockIsModelCached,
+    isTilawaOrtRuntimeCached: mockIsOrtCached,
     clearTilawaModelCache: mockClearModelCache,
+    createTajweedFormerTrackerEngine: mockCreateTajweedFormerEngine,
+    resetTajweedFormerModelCache: mockResetTajweedFormerCache,
   };
 });
 
@@ -66,14 +92,21 @@ describe("useRecitationTracker", () => {
     mockVersePagesData = { "1:1": 1, "2:1": 2, "2:2": 2, "2:10": 3 };
     mockIsModelCached.mockReset().mockResolvedValue(false);
     mockClearModelCache.mockReset().mockResolvedValue(undefined);
+    mockIsOrtCached.mockReset().mockResolvedValue(false);
+    mockCreateTajweedFormerEngine.mockReset();
+    mockResetTajweedFormerCache.mockReset().mockResolvedValue(undefined);
+    vi.stubGlobal("window", {
+      localStorage: createMemoryStorage(),
+    });
   });
 
   afterEach(() => {
     vi.restoreAllMocks();
+    vi.unstubAllGlobals();
   });
 
   function mountHook(
-    engine: RecitationTrackerEngine,
+    engine: RecitationTrackerEngine | undefined,
     hookOptions: Omit<
       Parameters<typeof useRecitationTracker>[0],
       "engine"
@@ -976,5 +1009,723 @@ describe("useRecitationTracker", () => {
     } finally {
       vi.useRealTimers();
     }
+  });
+
+
+  it("instantiates the TajweedFormer engine lazily, reads its cache marker, propagates strictness, and clears engine caches", async () => {
+    const storage = createMemoryStorage();
+    storage.setItem("furqan:tajweedformer-model-cached", "1");
+    vi.stubGlobal("window", { localStorage: storage });
+
+    const fakeEngine = {
+      start: vi.fn(async (_opts: TrackerSessionOptions, cbs: TrackerEngineCallbacks) => {
+        cbs.onStatus?.("listening");
+        return { stop: vi.fn().mockResolvedValue(undefined), dispose: vi.fn() };
+      }),
+      prewarm: vi.fn().mockResolvedValue(undefined),
+      clearCache: vi.fn().mockResolvedValue(undefined),
+      setStrictness: vi.fn(),
+      dispose: vi.fn().mockResolvedValue(undefined),
+    };
+    mockCreateTajweedFormerEngine.mockReturnValue(fakeEngine);
+
+    const mounted = mountHook(undefined, {
+      engineId: "tajweedformer",
+      strictness: "strict",
+    });
+
+    expect(mockCreateTajweedFormerEngine).not.toHaveBeenCalled();
+    expect(mounted.latest.isModelCached).toBe(true);
+
+    await act(async () => {
+      await mounted.latest.prewarm("full");
+    });
+    expect(mockCreateTajweedFormerEngine).toHaveBeenCalledTimes(1);
+    expect(fakeEngine.prewarm).toHaveBeenCalledWith("full");
+
+    await act(async () => {
+      await mounted.latest.start();
+    });
+    expect(fakeEngine.setStrictness).toHaveBeenCalledWith("strict");
+
+    await act(async () => {
+      await mounted.latest.clearCache();
+    });
+    expect(fakeEngine.clearCache).toHaveBeenCalledTimes(1);
+    expect(fakeEngine.dispose).toHaveBeenCalledTimes(1);
+    expect(mockResetTajweedFormerCache).toHaveBeenCalledTimes(1);
+    expect(storage.getItem("furqan:tajweedformer-model-cached")).toBeNull();
+    expect(storage.getItem("furqan:quranlab-sharing")).toBeNull();
+
+    mounted.unmount();
+  });
+
+  it("builds the error/session ledger, exposes SDK-owned sharing actions, and asks only after the completed-take settle window", async () => {
+    vi.useFakeTimers();
+    const storage = createMemoryStorage();
+    vi.stubGlobal("window", { localStorage: storage });
+
+    let capturedCallbacks!: TrackerEngineCallbacks;
+    const sharing = {
+      isAvailable: true,
+      isOn: false,
+      ask: vi.fn(async () => {
+        sharing.isOn = true;
+        return { yes: true };
+      }),
+      setOn: vi.fn(async (on: boolean) => {
+        sharing.isOn = on;
+      }),
+      delete: vi.fn().mockResolvedValue(undefined),
+    };
+    const sharedAsk = sharing.ask;
+    const sharedSetOn = sharing.setOn;
+    const sharedDelete = vi.fn().mockResolvedValue(undefined);
+    sharing.delete = sharedDelete;
+    const sharingClient = {
+      sharing,
+    };
+    const fakeEngine = {
+      start: vi.fn(async (_opts: TrackerSessionOptions, cbs: TrackerEngineCallbacks) => {
+        capturedCallbacks = cbs;
+        cbs.onStatus?.("listening");
+        cbs.onModelReady?.({
+          id: "tajweedformer",
+          version: "4.1.2",
+          tier: "full",
+          backend: "wasm",
+        });
+        cbs.onSharingAvailable?.(sharingClient as never);
+        return {
+          stop: vi.fn(async () => {
+            cbs.onSessionEnded?.({ completed: true });
+          }),
+          dispose: vi.fn(),
+        };
+      }),
+      getSharing: vi.fn(async () => sharing),
+      dispose: vi.fn().mockResolvedValue(undefined),
+    };
+    mockCreateTajweedFormerEngine.mockReturnValue(fakeEngine);
+
+    const mounted = mountHook(undefined, { engineId: "tajweedformer" });
+    await act(async () => {
+      await mounted.latest.start();
+    });
+    expect(mockCreateTajweedFormerEngine).toHaveBeenCalledTimes(1);
+    expect(storage.getItem("furqan:tajweedformer-model-cached")).toBe("1");
+    expect(mounted.latest.sharingAvailable).toBe(true);
+    expect(mounted.latest.sharingAvailability).toBe("available");
+    expect(mounted.latest.sharingOn).toBe(false);
+    expect(sharedSetOn).not.toHaveBeenCalled();
+    expect(sharedAsk).not.toHaveBeenCalled();
+
+    act(() => {
+      capturedCallbacks.onPosition({
+        state: "locked",
+        word: { surah: 2, ayah: 2, word: 1 },
+        spanStart: { surah: 2, ayah: 2, word: 1 },
+      });
+    });
+    act(() => {
+      capturedCallbacks.onChecker({
+        id: "major-1",
+        state: "confirmed",
+        errorClass: "wrong_word",
+        location: { surah: 2, ayah: 2, word: 1 },
+        confidence: 0.95,
+        severity: "major",
+      });
+    });
+    act(() => {
+      capturedCallbacks.onChecker({
+        id: "tajweed-1",
+        state: "confirmed",
+        errorClass: "tajweed_ikhfa",
+        location: { surah: 2, ayah: 2, word: 1 },
+        confidence: 0.9,
+        severity: "tajweed",
+        detail: { ruleKey: "ikhfa" },
+      });
+    });
+    expect(mounted.latest.mistakeCounts).toEqual({ major: 1, tajweed: 1 });
+    expect(mounted.latest.latestMistake?.id).toBe("tajweed-1");
+
+    await act(async () => {
+      await mounted.latest.stop();
+    });
+    expect(mounted.latest.sessionSummary).toMatchObject({
+      recitedWordCount: 1,
+      totalMistakes: 2,
+      engine: "tajweedformer",
+    });
+    expect(mounted.latest.sessionSummary?.memorizationMistakes).toHaveLength(1);
+    expect(mounted.latest.sessionSummary?.tajweedMistakes).toHaveLength(1);
+    expect(sharedAsk).not.toHaveBeenCalled();
+    await act(async () => {
+      vi.advanceTimersByTime(QURANLAB_SHARING_ASK_SETTLE_MS - 1);
+    });
+    expect(sharedAsk).not.toHaveBeenCalled();
+    await act(async () => {
+      vi.advanceTimersByTime(1);
+      await Promise.resolve();
+    });
+    expect(sharedAsk).toHaveBeenCalledTimes(1);
+    expect(mounted.latest.sharingOn).toBe(true);
+    expect(storage.getItem("furqan:quranlab-sharing")).toBeNull();
+    expect(mounted.latest.mistakeCounts).toEqual({ major: 0, tajweed: 0 });
+    expect(mounted.latest.latestMistake).toBeNull();
+
+    await act(async () => {
+      await mounted.latest.setSharing(false);
+      await mounted.latest.deleteSharedRecordings();
+    });
+    expect(sharedSetOn).toHaveBeenCalledWith(false);
+    expect(sharedDelete).toHaveBeenCalledTimes(1);
+    expect(mounted.latest.sharingOn).toBe(false);
+    expect(storage.getItem("furqan:quranlab-sharing")).toBeNull();
+
+    act(() => {
+      mounted.latest.dismissSessionSummary();
+    });
+    expect(mounted.latest.sessionSummary).toBeNull();
+
+    mounted.unmount();
+    vi.useRealTimers();
+  });
+
+  it("initializes sharing only on explicit Settings intent and never asks after an incomplete take", async () => {
+    vi.useFakeTimers();
+    try {
+      const sharing = {
+        isAvailable: true,
+        isOn: false,
+        ask: vi.fn().mockResolvedValue(null),
+        setOn: vi.fn(async (on: boolean) => {
+          sharing.isOn = on;
+        }),
+        delete: vi.fn().mockResolvedValue(undefined),
+      };
+      let callbacks!: TrackerEngineCallbacks;
+      const engine: RecitationTrackerEngine = {
+        start: vi.fn(async (_opts, nextCallbacks) => {
+          callbacks = nextCallbacks;
+          nextCallbacks.onStatus?.("listening");
+          nextCallbacks.onSharingAvailable?.({ sharing });
+          return {
+            stop: vi.fn(async () => {
+              nextCallbacks.onSessionEnded?.({ completed: false });
+            }),
+            dispose: vi.fn(),
+          };
+        }),
+        getSharing: vi.fn(async () => sharing),
+        dispose: vi.fn().mockResolvedValue(undefined),
+      };
+
+      const mounted = mountHook(engine, { engineId: "tajweedformer" });
+      expect(engine.getSharing).not.toHaveBeenCalled();
+      expect(sharing.setOn).not.toHaveBeenCalled();
+
+      await act(async () => {
+        await mounted.latest.setSharing(true);
+      });
+      expect(engine.getSharing).toHaveBeenCalledTimes(1);
+      expect(sharing.setOn).toHaveBeenCalledWith(true);
+      expect(mounted.latest.sharingOn).toBe(true);
+
+      sharing.isOn = false;
+      await act(async () => {
+        await mounted.latest.start();
+      });
+      act(() => {
+        callbacks.onPosition({
+          state: "locked",
+          word: { surah: 2, ayah: 2, word: 1 },
+          spanStart: { surah: 2, ayah: 2, word: 1 },
+        });
+      });
+      await act(async () => {
+        await mounted.latest.stop();
+        vi.advanceTimersByTime(QURANLAB_SHARING_ASK_SETTLE_MS);
+        await Promise.resolve();
+      });
+      expect(sharing.ask).not.toHaveBeenCalled();
+
+      sharing.isAvailable = false;
+      sharing.setOn.mockClear();
+      await act(async () => {
+        await mounted.latest.setSharing(true);
+      });
+      expect(sharing.setOn).not.toHaveBeenCalled();
+      expect(mounted.latest.sharingAvailability).toBe("unavailable");
+
+      await act(async () => {
+        await mounted.latest.deleteSharedRecordings();
+      });
+      expect(sharing.delete).toHaveBeenCalledTimes(1);
+
+      mounted.unmount();
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it("probes the local Tilawa fallback only when needs-connection occurs and both model and ORT caches exist", async () => {
+    mockIsModelCached.mockResolvedValue(true);
+    mockIsOrtCached.mockResolvedValue(true);
+    const engine: RecitationTrackerEngine = {
+      start: vi.fn().mockRejectedValue({
+        code: "needs-connection",
+        message: "connect to download",
+        needs: "model",
+      }),
+      dispose: vi.fn().mockResolvedValue(undefined),
+    };
+
+    const mounted = mountHook(engine);
+    await act(async () => {
+      await mounted.latest.start();
+      await Promise.resolve();
+    });
+    expect(mounted.latest.status).toBe("error");
+    expect(mounted.latest.error?.code).toBe("needs-connection");
+    expect(mounted.latest.fallbackAvailable).toBe(true);
+    mounted.unmount();
+
+    mockIsOrtCached.mockResolvedValue(false);
+    const mounted2 = mountHook(engine);
+    await act(async () => {
+      await mounted2.latest.start();
+      await Promise.resolve();
+    });
+    expect(mounted2.latest.fallbackAvailable).toBe(false);
+    mounted2.unmount();
+  });
+
+  it("deduplicates multiple memorization mistakes reported for the same word location", async () => {
+    let capturedCallbacks!: TrackerEngineCallbacks;
+    const engine: RecitationTrackerEngine = {
+      start: vi.fn(async (_opts, cbs) => {
+        capturedCallbacks = cbs;
+        cbs.onStatus?.("listening");
+        return { stop: vi.fn().mockResolvedValue(undefined), dispose: vi.fn() };
+      }),
+      dispose: vi.fn().mockResolvedValue(undefined),
+    };
+
+    const mounted = mountHook(engine, { engineId: "tajweedformer" });
+    await act(async () => {
+      await mounted.latest.start();
+    });
+
+    const ref = { surah: 2, ayah: 7, word: 1 };
+    act(() => {
+      capturedCallbacks.onChecker({
+        id: "hold:2:7:1#1",
+        state: "confirmed",
+        errorClass: "wrong_word",
+        location: ref,
+        expected: "خَتَمَ",
+        confidence: 0.9,
+        severity: "major",
+      });
+      capturedCallbacks.onChecker({
+        id: "tajweed:s:2:7:1:wrong",
+        state: "confirmed",
+        errorClass: "wrong_word",
+        location: ref,
+        expected: "خَتَمَ",
+        confidence: 0.9,
+        severity: "major",
+      });
+      capturedCallbacks.onChecker({
+        id: "tajweed:s:2:7:1:omit",
+        state: "confirmed",
+        errorClass: "omitted_word",
+        location: ref,
+        expected: "خَتَمَ",
+        confidence: 0.9,
+        severity: "major",
+      });
+    });
+
+    expect(mounted.latest.mistakeCounts).toEqual({ major: 1, tajweed: 0 });
+    act(() => {
+      mounted.latest.openSessionSummary?.();
+    });
+    expect(mounted.latest.sessionSummary?.memorizationMistakes).toHaveLength(1);
+    expect(mounted.latest.sessionSummary?.memorizationMistakes[0].errorClass).toBe(
+      "omitted_word",
+    );
+
+    mounted.unmount();
+  });
+
+  it("keeps mistake ledger clean across TajweedFormer unverified gaps and preserves judge wrong_word across decoded rewind until checker resolves", async () => {
+    let capturedCallbacks!: TrackerEngineCallbacks;
+    const engine: RecitationTrackerEngine = {
+      start: vi.fn(async (_opts, cbs) => {
+        capturedCallbacks = cbs;
+        cbs.onStatus?.("listening");
+        return { stop: vi.fn().mockResolvedValue(undefined), dispose: vi.fn() };
+      }),
+      dispose: vi.fn().mockResolvedValue(undefined),
+    };
+
+    const mounted = mountHook(engine, { engineId: "tajweedformer" });
+    const events: GateEvent[] = [];
+    mounted.latest.subscribe((ev) => events.push(ev));
+
+    await act(async () => {
+      await mounted.latest.start();
+    });
+
+    // Advance to 3:37:7, then jump to 3:37:10 with skipGapDetection (ambiguous 3:37:8-9 unverified).
+    act(() => {
+      capturedCallbacks.onPosition({
+        state: "locked",
+        word: { surah: 3, ayah: 37, word: 7 },
+        spanStart: { surah: 3, ayah: 37, word: 1 },
+        deferPronunciationResolution: true,
+        skipGapDetection: true,
+      });
+      capturedCallbacks.onPosition({
+        state: "locked",
+        word: { surah: 3, ayah: 37, word: 10 },
+        spanStart: { surah: 3, ayah: 37, word: 10 },
+        deferPronunciationResolution: true,
+        skipGapDetection: true,
+      });
+    });
+    expect(mounted.latest.mistakeCounts).toEqual({ major: 0, tajweed: 0 });
+    expect(events.some((ev) => ev.type === "error")).toBe(false);
+
+    // Confirm a judge wrong_word (cons_sub) on 3:37:7, then rewind onto 3:37:7:
+    // cursor returns to 3:37:7 while ledger keeps the judge finding active until checker resolves it.
+    act(() => {
+      capturedCallbacks.onChecker({
+        id: "tajweed:s1:3:37:7:site-cons_sub",
+        state: "confirmed",
+        errorClass: "wrong_word",
+        location: { surah: 3, ayah: 37, word: 7 },
+        confidence: 0.9,
+        severity: "major",
+        detail: { ruleKey: "cons_sub", severity: "major" },
+      });
+      capturedCallbacks.onPosition({
+        state: "locked",
+        word: { surah: 3, ayah: 37, word: 7 },
+        spanStart: { surah: 3, ayah: 37, word: 7 },
+        deferPronunciationResolution: true,
+        skipGapDetection: true,
+      });
+    });
+    expect(events).toContainEqual(
+      expect.objectContaining({ type: "cursor", location: "3:37:7" }),
+    );
+    expect(mounted.latest.mistakeCounts).toEqual({ major: 1, tajweed: 0 });
+
+    act(() => {
+      capturedCallbacks.onChecker({
+        id: "tajweed:s1:3:37:7:site-cons_sub",
+        state: "resolved",
+        errorClass: "wrong_word",
+        location: { surah: 3, ayah: 37, word: 7 },
+        confidence: 0.9,
+        severity: "major",
+        detail: { ruleKey: "cons_sub", severity: "major" },
+      });
+    });
+    expect(mounted.latest.mistakeCounts).toEqual({ major: 0, tajweed: 0 });
+
+    mounted.unmount();
+  });
+
+  it("excludes unconfirmed or gate-rejected checker events from the ledger and resolves multi-mistake words independently by id", async () => {
+    let capturedCallbacks!: TrackerEngineCallbacks;
+    const engine: RecitationTrackerEngine = {
+      start: vi.fn(async (_opts, cbs) => {
+        capturedCallbacks = cbs;
+        cbs.onStatus?.("listening");
+        return { stop: vi.fn().mockResolvedValue(undefined), dispose: vi.fn() };
+      }),
+      dispose: vi.fn().mockResolvedValue(undefined),
+    };
+
+    const mounted = mountHook(engine, {
+      engineId: "tajweedformer",
+      getActiveWordBounds: () => ({
+        first: { surah: 3, ayah: 35, word: 1 },
+        last: { surah: 3, ayah: 37, word: 10 },
+      }),
+    });
+
+    await act(async () => {
+      await mounted.latest.start();
+    });
+
+    act(() => {
+      capturedCallbacks.onPosition({
+        state: "locked",
+        word: { surah: 3, ayah: 35, word: 1 },
+        spanStart: { surah: 3, ayah: 35, word: 1 },
+        skipGapDetection: true,
+      });
+      // Suspected event (not confirmed) must NOT enter the ledger.
+      capturedCallbacks.onChecker({
+        id: "suspected-1",
+        state: "suspected",
+        errorClass: "short_vowel",
+        location: { surah: 3, ayah: 35, word: 1 },
+        confidence: 0.9,
+        severity: "major",
+      });
+      // Out-of-bounds confirmed event (prior page 3:29:1) rejected by gate must NOT enter ledger.
+      capturedCallbacks.onChecker({
+        id: "oob-1",
+        state: "confirmed",
+        errorClass: "wrong_word",
+        location: { surah: 3, ayah: 29, word: 1 },
+        confidence: 0.9,
+        severity: "major",
+      });
+    });
+
+    expect(mounted.latest.mistakeCounts).toEqual({ major: 0, tajweed: 0 });
+
+    // Confirm BOTH a major and a Tajweed mistake on 3:35:1, then resolve ONLY the major one.
+    act(() => {
+      capturedCallbacks.onChecker({
+        id: "tajweed:s:3:35:1:site-vowel_sub",
+        state: "confirmed",
+        errorClass: "short_vowel",
+        location: { surah: 3, ayah: 35, word: 1 },
+        confidence: 0.9,
+        severity: "major",
+      });
+      capturedCallbacks.onChecker({
+        id: "tajweed:s:3:35:1:madd-2",
+        state: "confirmed",
+        errorClass: "madd_short",
+        location: { surah: 3, ayah: 35, word: 1 },
+        confidence: 0.85,
+        severity: "tajweed",
+      });
+    });
+    expect(mounted.latest.mistakeCounts).toEqual({ major: 1, tajweed: 1 });
+
+    act(() => {
+      capturedCallbacks.onChecker({
+        id: "tajweed:s:3:35:1:site-vowel_sub",
+        state: "resolved",
+        errorClass: "short_vowel",
+        location: { surah: 3, ayah: 35, word: 1 },
+        confidence: 0.9,
+        severity: "major",
+      });
+    });
+    expect(mounted.latest.mistakeCounts).toEqual({ major: 0, tajweed: 1 });
+
+    mounted.unmount();
+  });
+
+  it("archives self-corrected mistakes for sessionSummary while keeping active mistakeCounts clean", async () => {
+    let capturedCallbacks!: TrackerEngineCallbacks;
+    const engine: RecitationTrackerEngine = {
+      start: vi.fn(async (_opts, cbs) => {
+        capturedCallbacks = cbs;
+        cbs.onStatus?.("listening");
+        return { stop: vi.fn().mockResolvedValue(undefined), dispose: vi.fn() };
+      }),
+      dispose: vi.fn().mockResolvedValue(undefined),
+    };
+
+    const mounted = mountHook(engine, { engineId: "tajweedformer" });
+    await act(async () => {
+      await mounted.latest.start();
+    });
+
+    // Confirm a major mistake and a Tajweed mistake.
+    act(() => {
+      capturedCallbacks.onPosition({
+        state: "locked",
+        word: { surah: 2, ayah: 1, word: 1 },
+        spanStart: { surah: 2, ayah: 1, word: 1 },
+        skipGapDetection: true,
+      });
+      capturedCallbacks.onChecker({
+        id: "m-self",
+        state: "confirmed",
+        errorClass: "short_vowel",
+        location: { surah: 2, ayah: 1, word: 1 },
+        confidence: 0.9,
+        severity: "major",
+      });
+      capturedCallbacks.onChecker({
+        id: "m-uncertain",
+        state: "confirmed",
+        errorClass: "madd_short",
+        location: { surah: 2, ayah: 1, word: 2 },
+        confidence: 0.8,
+        severity: "tajweed",
+      });
+    });
+    expect(mounted.latest.mistakeCounts).toEqual({ major: 1, tajweed: 1 });
+
+    // Resolve `m-self` via retry/self-correction -> archived; resolve `m-uncertain` with uncertain -> dropped.
+    act(() => {
+      capturedCallbacks.onChecker({
+        id: "m-self",
+        state: "resolved",
+        errorClass: "short_vowel",
+        location: { surah: 2, ayah: 1, word: 1 },
+        confidence: 0.9,
+        severity: "major",
+      });
+      capturedCallbacks.onChecker({
+        id: "m-uncertain",
+        state: "resolved",
+        errorClass: "madd_short",
+        location: { surah: 2, ayah: 1, word: 2 },
+        confidence: 0.8,
+        severity: "tajweed",
+        detail: { reason: "uncertain" },
+      });
+    });
+    expect(mounted.latest.mistakeCounts).toEqual({ major: 0, tajweed: 0 });
+
+    act(() => {
+      mounted.latest.openSessionSummary?.();
+    });
+    const archived = mounted.latest.sessionSummary?.memorizationMistakes.find(
+      (m) => m.id === "m-self",
+    );
+    expect(archived).toMatchObject({
+      id: "m-self",
+      resolved: true,
+      resolvedReason: "self-corrected",
+    });
+
+    // Re-triggering the same bucket supersedes the archived resolved copy without duplicates.
+    act(() => {
+      capturedCallbacks.onChecker({
+        id: "m-self-again",
+        state: "confirmed",
+        errorClass: "short_vowel",
+        location: { surah: 2, ayah: 1, word: 1 },
+        confidence: 0.95,
+        severity: "major",
+      });
+    });
+    act(() => {
+      mounted.latest.openSessionSummary?.();
+    });
+    const sameLocation =
+      mounted.latest.sessionSummary?.memorizationMistakes.filter(
+        (m) => m.location === "2:1:1",
+      ) ?? [];
+    expect(sameLocation).toHaveLength(1);
+    expect(sameLocation[0].id).toBe("m-self-again");
+    expect(sameLocation[0].resolved).toBeUndefined();
+
+    mounted.unmount();
+  });
+
+  it("clears TajweedFormer models after reload and preserves marker when clearing Tilawa", async () => {
+    const tfClearCache = vi.fn().mockResolvedValue(undefined);
+    const tfDispose = vi.fn().mockResolvedValue(undefined);
+    mockCreateTajweedFormerEngine.mockReturnValue({
+      start: vi.fn(),
+      dispose: tfDispose,
+      clearCache: tfClearCache,
+    });
+
+    window.localStorage.setItem("furqan:tajweedformer-model-cached", "1");
+    const mountedTf = mountHook(undefined, { engineId: "tajweedformer" });
+    await act(async () => {
+      await mountedTf.latest.clearCache();
+    });
+    expect(tfClearCache).toHaveBeenCalledTimes(1);
+    expect(mockResetTajweedFormerCache).toHaveBeenCalledTimes(1);
+    expect(window.localStorage.getItem("furqan:tajweedformer-model-cached")).toBeNull();
+    mountedTf.unmount();
+
+    window.localStorage.setItem("furqan:tajweedformer-model-cached", "1");
+    const tilawaEngine: RecitationTrackerEngine = {
+      start: vi.fn(),
+      dispose: vi.fn().mockResolvedValue(undefined),
+    };
+    const mountedTilawa = mountHook(tilawaEngine, { engineId: "tilawa" });
+    await act(async () => {
+      await mountedTilawa.latest.clearCache();
+    });
+    expect(mockClearModelCache).toHaveBeenCalledTimes(1);
+    expect(window.localStorage.getItem("furqan:tajweedformer-model-cached")).toBe("1");
+    mountedTilawa.unmount();
+  });
+
+  it("matches fallbackTier to whichever Tilawa tier is actually cached", async () => {
+    mockIsModelCached.mockImplementation(async (tier?: string) => tier === "lite");
+    mockIsOrtCached.mockResolvedValue(true);
+    const engine: RecitationTrackerEngine = {
+      start: vi.fn().mockRejectedValue({
+        code: "needs-connection",
+        message: "offline",
+      }),
+      dispose: vi.fn().mockResolvedValue(undefined),
+    };
+    const mounted = mountHook(engine, {
+      engineId: "tajweedformer",
+      defaultTier: "full",
+    });
+    await act(async () => {
+      await mounted.latest.start();
+      await Promise.resolve();
+      await Promise.resolve();
+    });
+    expect(mounted.latest.fallbackAvailable).toBe(true);
+    expect(mounted.latest.fallbackTier).toBe("lite");
+    mounted.unmount();
+  });
+
+  it("live-updates an open session summary when new mistakes or corrections arrive", async () => {
+    let capturedCallbacks!: TrackerEngineCallbacks;
+    const engine: RecitationTrackerEngine = {
+      start: vi.fn(async (_opts, cbs) => {
+        capturedCallbacks = cbs;
+        cbs.onStatus?.("listening");
+        return { stop: vi.fn().mockResolvedValue(undefined), dispose: vi.fn() };
+      }),
+      dispose: vi.fn().mockResolvedValue(undefined),
+    };
+    const mounted = mountHook(engine, { engineId: "tajweedformer" });
+    await act(async () => {
+      await mounted.latest.start();
+    });
+    act(() => {
+      mounted.latest.openSessionSummary?.();
+    });
+    expect(mounted.latest.sessionSummary?.totalMistakes).toBe(0);
+
+    act(() => {
+      capturedCallbacks.onPosition({
+        state: "locked",
+        word: { surah: 2, ayah: 1, word: 1 },
+        spanStart: { surah: 2, ayah: 1, word: 1 },
+        skipGapDetection: true,
+      });
+      capturedCallbacks.onChecker({
+        id: "live-m1",
+        state: "confirmed",
+        errorClass: "short_vowel",
+        location: { surah: 2, ayah: 1, word: 1 },
+        confidence: 0.9,
+        severity: "major",
+      });
+    });
+    expect(mounted.latest.sessionSummary?.totalMistakes).toBe(1);
+    expect(mounted.latest.sessionSummary?.recitedWordCount).toBe(1);
+    mounted.unmount();
   });
 });

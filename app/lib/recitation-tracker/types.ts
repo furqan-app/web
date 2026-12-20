@@ -12,6 +12,19 @@ export type MemorizationPassage = {
 
 export type ModelTierPreference = "auto" | "lite" | "full";
 
+export type MemorizationEngineId = "tajweedformer" | "tilawa";
+
+export const MEMORIZATION_ENGINE_ORDER: readonly MemorizationEngineId[] = [
+  "tajweedformer",
+  "tilawa",
+];
+
+export function isMemorizationEngineId(
+  value: unknown,
+): value is MemorizationEngineId {
+  return value === "tajweedformer" || value === "tilawa";
+}
+
 export type ResolvedModelTier = "lite" | "full";
 
 export const DEFAULT_MODEL_TIER: ModelTierPreference = "auto";
@@ -41,7 +54,9 @@ export const MEMORIZATION_SCOPE_ORDER: readonly MemorizationScope[] = [
 ];
 
 /** Type guard validating persisted or incoming memorization tracking scope values. */
-export function isMemorizationScope(value: unknown): value is MemorizationScope {
+export function isMemorizationScope(
+  value: unknown,
+): value is MemorizationScope {
   return value === "free" || value === "page";
 }
 
@@ -60,11 +75,7 @@ export function isMemorizationStrictness(
 }
 
 export type EngineStatus =
-  | "idle"
-  | "downloading"
-  | "warming-up"
-  | "listening"
-  | "error";
+  "idle" | "downloading" | "warming-up" | "listening" | "error";
 
 export type TrackerLockState = "acquiring" | "locked" | "ambiguous" | "lost";
 
@@ -72,6 +83,8 @@ export type TrackerErrorCode =
   | "mic-denied"
   | "mic-unavailable"
   | "insecure-context"
+  | "needs-connection"
+  | "lease-expired"
   | "offline-model-missing"
   | "model-load-failed"
   | "inference-failed";
@@ -79,6 +92,8 @@ export type TrackerErrorCode =
 export type TrackerError = {
   code: TrackerErrorCode;
   message: string;
+  /** On needs-connection: which resource requires the network. */
+  needs?: "model" | "lease";
 };
 
 export type DownloadProgress = {
@@ -97,10 +112,7 @@ export type TrackerModelInfo = {
 };
 
 export type MemorizationErrorClass =
-  | "wrong_word"
-  | "omitted_word"
-  | "added_word"
-  | "skipped_passage";
+  "wrong_word" | "omitted_word" | "added_word" | "skipped_passage";
 
 export type PronunciationErrorClass =
   | "short_vowel"
@@ -113,9 +125,38 @@ export type PronunciationErrorClass =
   | "consonant_dhal_zay"
   | "consonant_tha_sin"
   | "missing_shadda"
-  | "madd_natural";
+  | "madd_natural"
+  | "madd_short"
+  | "madd_long"
+  | "tajweed_ghunna"
+  | "tajweed_ikhfa"
+  | "tajweed_idgham"
+  | "tajweed_qalqalah"
+  | "tajweed_tafkheem"
+  | "tajweed_shadda";
 
 export type MistakeClass = MemorizationErrorClass | PronunciationErrorClass;
+
+export type MistakeSeverity = "major" | "tajweed";
+
+export type MistakeDetail = {
+  ruleKey?: string;
+  severity?: MistakeSeverity;
+  expectedCount?: number;
+  observedCount?: number;
+  /** Semantic madd class (`fixed2` | `muttasil` | `free` | `lazim`) for rich copy. */
+  maddClass?: string;
+  /** Expected phonetic unit name (formatted into natural prose, never rendered raw). */
+  expectedUnit?: string;
+  /** Distinguishes a connected tanwin phoneme from a written Quran letter. */
+  expectedUnitRole?: "letter" | "tanwin";
+  /** Heard phonetic unit name (formatted into natural prose, never rendered raw). */
+  heardUnit?: string;
+  /** Arabic anchor consonant (e.g. `ب`, `ن`) carrying a vowel/qalqalah/ghunna/shadda issue. */
+  anchorLetter?: string;
+  reason?: string;
+  alternative?: string;
+};
 
 export type ActiveMistake = {
   id: string;
@@ -125,13 +166,24 @@ export type ActiveMistake = {
   expected?: string;
   observed?: string;
   confidence: number;
+  severity?: MistakeSeverity;
+  detail?: MistakeDetail;
+  resolved?: boolean;
+  resolvedReason?: GateResolveReason;
+  pageNumber?: number;
+};
+
+export type SessionSummaryData = {
+  recitedWordCount: number;
+  memorizationMistakes: ActiveMistake[];
+  tajweedMistakes: ActiveMistake[];
+  totalMistakes: number;
+  engine: MemorizationEngineId;
+  endedAt: number;
 };
 
 export type GateResolveReason =
-  | "self-corrected"
-  | "retry"
-  | "hint"
-  | "uncertain";
+  "self-corrected" | "retry" | "hint" | "uncertain";
 
 export type GateEvent =
   | {
@@ -160,6 +212,7 @@ export type GateEvent =
       id: string;
       location: string;
       reason: GateResolveReason;
+      severity?: MistakeSeverity;
     }
   | {
       type: "reset";
@@ -172,6 +225,12 @@ export type RawPositionUpdate = {
   per?: number;
   cost?: number;
   hold?: boolean;
+  /** Pronunciation findings are resolved by the engine's acoustic recheck. */
+  deferPronunciationResolution?: boolean;
+  /** Engine emits explicit omission/skip checker updates; do not synthesize gap omissions. */
+  skipGapDetection?: boolean;
+  /** Verified same-page multi-word recovery may clear a stale skipped_passage block. */
+  clearBlockedOnForwardRecovery?: boolean;
 };
 
 export type RawCheckerUpdate = {
@@ -182,11 +241,14 @@ export type RawCheckerUpdate = {
   expected?: string;
   observed?: string;
   confidence: number;
+  severity?: MistakeSeverity;
+  detail?: MistakeDetail;
 };
 
 export type TrackerSessionOptions = {
   mode?: "free" | "passage";
   passage?: MemorizationPassage;
+  pageBounds?: { first: WordRef; last: WordRef };
   tier?: ModelTierPreference;
   onProgress?: (progress: DownloadProgress) => void;
   signal?: AbortSignal;
@@ -198,6 +260,10 @@ export type TrackerSessionHandle = {
   dispose: () => void;
 };
 
+export type TrackerSessionEnd = {
+  completed: boolean;
+};
+
 export type TrackerEngineCallbacks = {
   onStatus?: (status: EngineStatus) => void;
   onProgress?: (progress: DownloadProgress) => void;
@@ -205,7 +271,9 @@ export type TrackerEngineCallbacks = {
   onPosition: (update: RawPositionUpdate) => void;
   onChecker: (update: RawCheckerUpdate) => void;
   onError: (error: TrackerError) => void;
-  onSessionEnded?: () => void;
+  onSessionEnded?: (result?: TrackerSessionEnd) => void;
+  onEngineReady?: (client: unknown) => void;
+  onSharingAvailable?: (client: unknown) => void;
 };
 
 export type RecitationTrackerEngine = {
@@ -215,4 +283,7 @@ export type RecitationTrackerEngine = {
   ) => Promise<TrackerSessionHandle>;
   prewarm?: (tier?: ModelTierPreference) => Promise<void>;
   dispose: () => Promise<void>;
+  setStrictness?: (level: MemorizationStrictness) => void;
+  clearCache?: () => Promise<void>;
+  getSharing?: () => Promise<unknown>;
 };

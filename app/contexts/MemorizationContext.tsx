@@ -11,9 +11,11 @@ import {
   type ReactNode,
 } from "react";
 import {
+  MEMORIZATION_ENGINE_STORAGE_KEY,
   MEMORIZATION_ERROR_CLASS,
   MEMORIZATION_HINTED_CLASS,
   MEMORIZATION_REVEALED_CLASS,
+  MEMORIZATION_TAJWEED_ERROR_CLASS,
 } from "@/app/constants/recitation";
 import { useIsReaderRoute } from "@/app/hooks/use-is-reader-route";
 import {
@@ -27,6 +29,7 @@ import {
   DEFAULT_MEMORIZATION_STRICTNESS,
   DEFAULT_MODEL_TIER,
   formatWordLocation,
+  isMemorizationEngineId,
   isAppleMobileDevice,
   isMemorizationScope,
   isMemorizationStrictness,
@@ -42,6 +45,7 @@ import {
   type ActivePageWordBounds,
   type EngineStatus,
   type MemorizationDomController,
+  type MemorizationEngineId,
   type MemorizationScope,
   type MemorizationStrictness,
   type ModelTierPreference,
@@ -143,6 +147,156 @@ export function getActivePanelWordBounds(
   return parseWordRangeFromElements(visibleWords);
 }
 
+function getVisibleSpreadContainers(
+  scope: DomQueryRootLike,
+): (DomQueryRootLike & Partial<DomElementLike>)[] {
+  const spreadContainers = Array.from(
+    scope.querySelectorAll(".fq-spread > div"),
+  ) as (DomQueryRootLike & Partial<DomElementLike>)[];
+  if (spreadContainers.length === 0) return [];
+  const hasContainerRects = spreadContainers.some(
+    (container) =>
+      typeof container.getClientRects === "function" &&
+      container.getClientRects().length > 0,
+  );
+  return hasContainerRects
+    ? spreadContainers.filter(
+        (container) =>
+          typeof container.getClientRects === "function" &&
+          container.getClientRects().length > 0,
+      )
+    : spreadContainers;
+}
+
+function isWordWithinBounds(
+  ref: WordRef,
+  bounds: ActivePageWordBounds,
+): boolean {
+  return (
+    compareWordRef(ref, bounds.first) >= 0 &&
+    compareWordRef(ref, bounds.last) <= 0
+  );
+}
+
+function findMatchingSpreadPageBounds(
+  scope: DomQueryRootLike,
+  targetRef: WordRef,
+): {
+  match: ActivePageWordBounds | null;
+  visibleRange: ActivePageWordBounds | null;
+} {
+  const visibleContainers = getVisibleSpreadContainers(scope);
+  let visibleFirst: WordRef | null = null;
+  let visibleLast: WordRef | null = null;
+  let match: ActivePageWordBounds | null = null;
+
+  for (const container of visibleContainers) {
+    const pageBounds = parseWordRangeFromElements(
+      Array.from(
+        container.querySelectorAll(MEMORIZATION_WORD_SELECTOR),
+      ) as DomElementLike[],
+    );
+    if (!pageBounds) continue;
+    if (!visibleFirst || compareWordRef(pageBounds.first, visibleFirst) < 0) {
+      visibleFirst = pageBounds.first;
+    }
+    if (!visibleLast || compareWordRef(pageBounds.last, visibleLast) > 0) {
+      visibleLast = pageBounds.last;
+    }
+    if (!match && isWordWithinBounds(targetRef, pageBounds)) {
+      match = pageBounds;
+    }
+  }
+
+  return {
+    match,
+    visibleRange:
+      visibleFirst && visibleLast
+        ? { first: visibleFirst, last: visibleLast }
+        : null,
+  };
+}
+
+export function getActiveMushafPageWordBounds(
+  root: DomQueryRootLike | null | undefined = typeof document !== "undefined"
+    ? document
+    : null,
+  targetRef?: WordRef | null,
+): ActivePageWordBounds | null {
+  if (!root) return null;
+  const panels = Array.from(root.querySelectorAll(".fq-reader-panel"));
+  const activeScope =
+    (panels.length > 1
+      ? (panels[1] as DomQueryRootLike | undefined)
+      : undefined) ?? root;
+  const spreadContainers = Array.from(
+    activeScope.querySelectorAll(".fq-spread > div"),
+  ) as (DomQueryRootLike & Partial<DomElementLike>)[];
+  if (spreadContainers.length > 0) {
+    if (targetRef) {
+      const { match, visibleRange } = findMatchingSpreadPageBounds(
+        activeScope,
+        targetRef,
+      );
+      if (match) return match;
+
+      // Forward rollover transition: `ReaderPager` mounts `[next][current][prev]`
+      // with `panels[0]` holding the next spread/page. Inspect `panels[0]` only
+      // after `targetRef` genuinely crosses past the visible panel's last word —
+      // never inspect `panels[2]` (previously left page) and never fall back to
+      // a visible container that does not contain `targetRef`.
+      if (
+        panels.length > 1 &&
+        visibleRange !== null &&
+        compareWordRef(targetRef, visibleRange.last) > 0
+      ) {
+        const nextPanel = panels[0] as DomQueryRootLike | undefined;
+        if (nextPanel) {
+          const nextMatch = findMatchingSpreadPageBounds(
+            nextPanel,
+            targetRef,
+          ).match;
+          if (nextMatch) return nextMatch;
+        }
+      }
+      return null;
+    }
+
+    const visibleContainers = getVisibleSpreadContainers(activeScope);
+    const currentPage =
+      visibleContainers.find(
+        (container) =>
+          container.classList !== undefined &&
+          !container.classList.contains("fq-safha-partner"),
+      ) ?? visibleContainers[0];
+    if (!currentPage) return null;
+    return parseWordRangeFromElements(
+      Array.from(
+        currentPage.querySelectorAll(MEMORIZATION_WORD_SELECTOR),
+      ) as DomElementLike[],
+    );
+  }
+  const panelBounds = getActivePanelWordBounds(root);
+  if (!panelBounds) return null;
+  if (targetRef && !isWordWithinBounds(targetRef, panelBounds)) {
+    if (panels.length > 1 && compareWordRef(targetRef, panelBounds.last) > 0) {
+      const nextPanel = panels[0] as DomQueryRootLike | undefined;
+      if (nextPanel) {
+        const nextBounds = parseWordRangeFromElements(
+          Array.from(
+            nextPanel.querySelectorAll(MEMORIZATION_WORD_SELECTOR),
+          ) as DomElementLike[],
+        );
+        if (nextBounds && isWordWithinBounds(targetRef, nextBounds)) {
+          return nextBounds;
+        }
+      }
+    }
+    return null;
+  }
+  return panelBounds;
+}
+
 function resolveActiveReaderScope(root: DomQueryRootLike): DomQueryRootLike {
   const panels = Array.from(root.querySelectorAll(".fq-reader-panel"));
   return (
@@ -207,7 +361,8 @@ export function findNextUnrevealedWordRef(
     if (
       el.classList.contains(MEMORIZATION_REVEALED_CLASS) ||
       el.classList.contains(MEMORIZATION_HINTED_CLASS) ||
-      el.classList.contains(MEMORIZATION_ERROR_CLASS)
+      el.classList.contains(MEMORIZATION_ERROR_CLASS) ||
+      el.classList.contains(MEMORIZATION_TAJWEED_ERROR_CLASS)
     ) {
       continue;
     }
@@ -237,9 +392,21 @@ export type MemorizationContextValue = Pick<
   | "blockedError"
   | "error"
   | "isModelCached"
+  | "mistakeCounts"
+  | "latestMistake"
+  | "getMistakeAtLocation"
+  | "sessionSummary"
+  | "openSessionSummary"
+  | "fallbackAvailable"
+  | "fallbackTier"
+  | "sharingAvailable"
+  | "sharingAvailability"
+  | "sharingOn"
+  | "refreshSharing"
   | "stop"
   | "cancelDownload"
   | "clearCache"
+  | "subscribeAudioLevel"
 > & {
   consentOpen: boolean;
   setConsentOpen: (open: boolean) => void;
@@ -253,6 +420,14 @@ export type MemorizationContextValue = Pick<
   modelTier: ModelTierPreference;
   resolvedModelTier: ResolvedModelTier;
   setModelTier: (tier: ModelTierPreference) => void;
+  engine: MemorizationEngineId;
+  activeEngine: MemorizationEngineId;
+  tajweedFormerAvailable?: boolean;
+  setEngine: (engine: MemorizationEngineId) => void;
+  switchToFallbackEngine: () => void;
+  dismissSessionSummary: () => void;
+  setSharing: (on: boolean) => Promise<void>;
+  deleteSharedRecordings: () => Promise<void>;
   requestStart: () => void;
   prewarmOnIntent: () => void;
   confirmDownloadAndStart: () => void;
@@ -287,6 +462,11 @@ export function MemorizationProvider({ children }: { children: ReactNode }) {
     }
     return computed;
   }, []);
+  const getActivePageWordBounds = useCallback(
+    (reference?: WordRef | null) =>
+      getActiveMushafPageWordBounds(undefined, reference),
+    [],
+  );
   const [strictness, setStrictnessState] = useState<MemorizationStrictness>(
     DEFAULT_MEMORIZATION_STRICTNESS,
   );
@@ -296,6 +476,12 @@ export function MemorizationProvider({ children }: { children: ReactNode }) {
   const [modelTier, setModelTierState] = useState<ModelTierPreference>(
     DEFAULT_MODEL_TIER,
   );
+  const envKeyConfigured = Boolean(process.env.NEXT_PUBLIC_QURANLAB_KEY);
+  const [engine, setEngineState] = useState<MemorizationEngineId>(
+    envKeyConfigured ? "tajweedformer" : "tilawa",
+  );
+  const activeEngine: MemorizationEngineId = envKeyConfigured ? engine : "tilawa";
+  const pendingFallbackStartRef = useRef(false);
 
   useEffect(() => {
     try {
@@ -317,6 +503,14 @@ export function MemorizationProvider({ children }: { children: ReactNode }) {
       if (isModelTierPreference(savedTier)) {
         setModelTierState(savedTier);
       }
+      const savedEngine = window.localStorage.getItem(
+        MEMORIZATION_ENGINE_STORAGE_KEY,
+      );
+      if (isMemorizationEngineId(savedEngine)) {
+        setEngineState(savedEngine);
+      } else if (process.env.NEXT_PUBLIC_QURANLAB_KEY) {
+        setEngineState("tajweedformer");
+      }
     } catch {
       // Ignore storage access errors in restricted browsing contexts.
     }
@@ -335,6 +529,15 @@ export function MemorizationProvider({ children }: { children: ReactNode }) {
     setScopeState(nextScope);
     try {
       window.localStorage.setItem(MEMORIZATION_SCOPE_STORAGE_KEY, nextScope);
+    } catch {
+      // Ignore storage write errors in restricted browsing contexts.
+    }
+  }, []);
+
+  const setEngine = useCallback((nextEngine: MemorizationEngineId) => {
+    setEngineState(nextEngine);
+    try {
+      window.localStorage.setItem(MEMORIZATION_ENGINE_STORAGE_KEY, nextEngine);
     } catch {
       // Ignore storage write errors in restricted browsing contexts.
     }
@@ -379,6 +582,20 @@ export function MemorizationProvider({ children }: { children: ReactNode }) {
     blockedError,
     error,
     isModelCached,
+    mistakeCounts,
+    latestMistake,
+    getMistakeAtLocation,
+    sessionSummary,
+    openSessionSummary,
+    dismissSessionSummary,
+    fallbackAvailable,
+    fallbackTier,
+    sharingAvailable,
+    sharingAvailability,
+    sharingOn,
+    refreshSharing,
+    setSharing,
+    deleteSharedRecordings,
     start,
     prewarm,
     stop,
@@ -386,10 +603,13 @@ export function MemorizationProvider({ children }: { children: ReactNode }) {
     revealHint: triggerTrackerHint,
     clearCache,
     subscribe,
+    subscribeAudioLevel,
   } = useRecitationTracker({
+    engineId: activeEngine,
     defaultTier: modelTier,
     hasWord,
     getActiveWordBounds,
+    getActivePageWordBounds,
     revealStrategy: "quality-gated",
     pendingRevealFlushMs: 450,
     strictness,
@@ -420,6 +640,13 @@ export function MemorizationProvider({ children }: { children: ReactNode }) {
         }
       } else if (event.type === "reset") {
         lastRevealedRef.current = null;
+      } else if (event.type === "error") {
+        playMemorizationCue("mistake");
+      } else if (
+        event.type === "resolve" &&
+        (event.reason === "self-corrected" || event.reason === "retry")
+      ) {
+        playMemorizationCue("corrected");
       }
       controller.applyEvent(event);
     });
@@ -532,6 +759,12 @@ export function MemorizationProvider({ children }: { children: ReactNode }) {
 
   const prewarmOnIntent = useCallback(() => {
     if (!isModelCached || status !== "idle") return;
+    if (activeEngine === "tajweedformer") {
+      // The Quran Lab SDK owns its cache; intent firing is synchronous inside
+      // the gesture and never runs on mount or idle timers.
+      void prewarm(modelTier);
+      return;
+    }
     if (resolvedModelTier === "full" && isAppleMobileDevice()) return;
 
     const hasSwController =
@@ -553,7 +786,14 @@ export function MemorizationProvider({ children }: { children: ReactNode }) {
       if (statusRef.current !== "idle") return;
       await prewarm(modelTier);
     })();
-  }, [isModelCached, modelTier, prewarm, resolvedModelTier, status]);
+  }, [
+    activeEngine,
+    isModelCached,
+    modelTier,
+    prewarm,
+    resolvedModelTier,
+    status,
+  ]);
 
   useEffect(() => {
     return () => {
@@ -562,18 +802,28 @@ export function MemorizationProvider({ children }: { children: ReactNode }) {
     };
   }, []);
 
+  const pendingFallbackTierRef = useRef<ResolvedModelTier | null>(null);
+
   const buildStartOptions = useCallback(() => {
     if (scope === "page") {
       const bounds = getActivePanelWordBounds();
-      if (bounds && bounds.first.surah === bounds.last.surah) {
+      if (bounds) {
+        if (bounds.first.surah === bounds.last.surah) {
+          return {
+            tier: modelTier,
+            mode: "passage" as const,
+            passage: {
+              surah: bounds.first.surah,
+              fromAyah: bounds.first.ayah,
+              toAyah: bounds.last.ayah,
+            },
+            pageBounds: bounds,
+          };
+        }
         return {
           tier: modelTier,
           mode: "passage" as const,
-          passage: {
-            surah: bounds.first.surah,
-            fromAyah: bounds.first.ayah,
-            toAyah: bounds.last.ayah,
-          },
+          pageBounds: bounds,
         };
       }
     }
@@ -608,7 +858,33 @@ export function MemorizationProvider({ children }: { children: ReactNode }) {
     void stop();
   }, [stop]);
 
+  const switchToFallbackEngine = useCallback(() => {
+    pendingFallbackStartRef.current = true;
+    pendingFallbackTierRef.current = fallbackTier ?? null;
+    setEngine("tilawa");
+    void stop();
+  }, [fallbackTier, setEngine, stop]);
+
+  useEffect(() => {
+    if (
+      !pendingFallbackStartRef.current ||
+      activeEngine !== "tilawa" ||
+      status !== "idle"
+    ) {
+      return;
+    }
+    pendingFallbackStartRef.current = false;
+    const tierOverride = pendingFallbackTierRef.current;
+    pendingFallbackTierRef.current = null;
+    primeMemorizationCueAudio();
+    const baseOptions = buildStartOptions();
+    void start(
+      tierOverride ? { ...baseOptions, tier: tierOverride } : baseOptions,
+    );
+  }, [activeEngine, buildStartOptions, start, status]);
+
   const revealHint = useCallback(() => {
+    playMemorizationCue("hint");
     if (blockedError !== null) {
       triggerTrackerHint();
       return;
@@ -634,9 +910,21 @@ export function MemorizationProvider({ children }: { children: ReactNode }) {
       blockedError,
       error,
       isModelCached,
+      mistakeCounts,
+      latestMistake,
+      getMistakeAtLocation,
+      sessionSummary,
+      openSessionSummary,
+      fallbackAvailable,
+      fallbackTier,
+      sharingAvailable,
+      sharingAvailability,
+      sharingOn,
+      refreshSharing,
       stop,
       cancelDownload,
       clearCache,
+      subscribeAudioLevel,
       consentOpen,
       setConsentOpen,
       hideWords,
@@ -649,6 +937,14 @@ export function MemorizationProvider({ children }: { children: ReactNode }) {
       modelTier,
       resolvedModelTier,
       setModelTier,
+      engine,
+      activeEngine,
+      tajweedFormerAvailable: envKeyConfigured,
+      setEngine,
+      switchToFallbackEngine,
+      dismissSessionSummary,
+      setSharing,
+      deleteSharedRecordings,
       requestStart,
       prewarmOnIntent,
       confirmDownloadAndStart,
@@ -664,9 +960,21 @@ export function MemorizationProvider({ children }: { children: ReactNode }) {
       blockedError,
       error,
       isModelCached,
+      mistakeCounts,
+      latestMistake,
+      getMistakeAtLocation,
+      sessionSummary,
+      openSessionSummary,
+      fallbackAvailable,
+      fallbackTier,
+      sharingAvailable,
+      sharingAvailability,
+      sharingOn,
+      refreshSharing,
       stop,
       cancelDownload,
       clearCache,
+      subscribeAudioLevel,
       consentOpen,
       hideWords,
       toggleHideWords,
@@ -678,6 +986,14 @@ export function MemorizationProvider({ children }: { children: ReactNode }) {
       modelTier,
       resolvedModelTier,
       setModelTier,
+      engine,
+      activeEngine,
+      envKeyConfigured,
+      setEngine,
+      switchToFallbackEngine,
+      dismissSessionSummary,
+      setSharing,
+      deleteSharedRecordings,
       requestStart,
       prewarmOnIntent,
       confirmDownloadAndStart,

@@ -13,6 +13,7 @@ import {
   MEMORIZATION_MODE_ACTIVE,
   MEMORIZATION_MODE_ATTR,
   MEMORIZATION_REVEALED_CLASS,
+  MEMORIZATION_TAJWEED_ERROR_CLASS,
 } from "../constants/recitation";
 
 const LONG_PRESS_MS = 400;
@@ -27,7 +28,8 @@ function isMaskedUnrevealedWord(el: HTMLElement | null): boolean {
   return (
     !el.classList.contains(MEMORIZATION_REVEALED_CLASS) &&
     !el.classList.contains(MEMORIZATION_HINTED_CLASS) &&
-    !el.classList.contains(MEMORIZATION_ERROR_CLASS)
+    !el.classList.contains(MEMORIZATION_ERROR_CLASS) &&
+    !el.classList.contains(MEMORIZATION_TAJWEED_ERROR_CLASS)
   );
 }
 
@@ -89,18 +91,43 @@ export const QuranWord = memo(function QuranWord({
       // consume RecitationContext at all — which is what keeps a context that
       // ticks per recited word from re-rendering the whole word tree (ADR 0021).
       data-fq-word={word.location}
+      data-fq-word-text={word.qpc_uthmani_hafs || undefined}
+      data-fq-word-page={word.page_number || undefined}
       onClick={(e) => {
         // In overlay mode, a short tap should reach the ReaderPager strip (nav toggle).
         // Long presses suppress synthetic clicks via e.preventDefault() in onTouchEnd
         // and stop propagation here if a synthetic click still reaches onClick.
-        if (isOverlayMode) {
-          if (didLongPress.current) {
-            e.stopPropagation();
-            didLongPress.current = false;
-          }
+        if (isOverlayMode && didLongPress.current) {
+          e.stopPropagation();
+          didLongPress.current = false;
           return;
         }
         if (isMaskedUnrevealedWord(e.currentTarget)) {
+          return;
+        }
+        const inMemorization = Boolean(
+          e.currentTarget.closest(
+            `[${MEMORIZATION_MODE_ATTR}="${MEMORIZATION_MODE_ACTIVE}"]`,
+          ),
+        );
+        const isFlaggedWord =
+          e.currentTarget.classList.contains(MEMORIZATION_ERROR_CLASS) ||
+          e.currentTarget.classList.contains(MEMORIZATION_TAJWEED_ERROR_CLASS);
+        if (inMemorization && isFlaggedWord) {
+          e.stopPropagation();
+          if (typeof window !== "undefined") {
+            window.dispatchEvent(
+              new CustomEvent("fq:memorization-word-feedback", {
+                detail: {
+                  location: word.location,
+                  text: word.qpc_uthmani_hafs || word.glyph,
+                },
+              }),
+            );
+          }
+          return;
+        }
+        if (isOverlayMode) {
           return;
         }
         onWordClicked(e, word);
