@@ -32,6 +32,7 @@ import { NativeAppLinkListener } from "@components/shell/NativeAppLinkListener";
 import { NativePushTapListener } from "@components/shell/NativePushTapListener";
 import { NativeSignInErrorNotice } from "@components/shell/NativeSignInErrorNotice";
 import { NativeBackButtonListener } from "@components/shell/NativeBackButtonListener";
+import { NativeShellSync } from "@components/shell/NativeShellSync";
 import "../globals.css";
 import { getLanguageDirection } from "../utils/i18n";
 import { Locale } from "../types/config";
@@ -89,6 +90,7 @@ export default async function LocaleLayout({
                                     <NativePushTapListener />
                                     <NativeSignInErrorNotice />
                                     <NativeBackButtonListener />
+                                    <NativeShellSync />
                                     <TafsirReaderSync />
                                     <KeepScreenAwakeSync />
                                     <OfflineInstallPrompt />

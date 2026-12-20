@@ -110,7 +110,7 @@ export async function isTilawaModelCached(
 
 /**
  * Checks whether the pinned ONNX Runtime Web WASM binary is already stored in
- * `tilawa-ort-v2`, ensuring intent pre-warming triggers zero network requests.
+ * `tilawa-ort-v3`, ensuring intent pre-warming triggers zero network requests.
  */
 export async function isTilawaOrtRuntimeCached(): Promise<boolean> {
   if (typeof caches === "undefined") return false;
@@ -126,7 +126,7 @@ export async function isTilawaOrtRuntimeCached(): Promise<boolean> {
 /**
  * Clears cached `@tilawa/core` weights, phoneme reference, and pre-built
  * IndexedDB `ReferenceIndex`. Leaves the Service-Worker-managed ORT runtime
- * cache (`tilawa-ort-v2`) intact.
+ * cache (`tilawa-ort-v3`) intact.
  */
 export async function clearTilawaModelCache(): Promise<void> {
   await Promise.all([

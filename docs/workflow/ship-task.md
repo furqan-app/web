@@ -49,6 +49,7 @@ Record each fold as a one-line entry under a `## Revision History` section at th
 ### 5. Create the PR
 
 - `gh pr create` with a title matching the task ticket title and a body summarizing the change (what/why), linking the task ticket URL
+- If the branch affects Google Play Console declarations or listing (Android/Capacitor permissions, third-party SDKs, data collection/sharing, auth/account deletion, privacy policy, ads/monetization, or major UX/screenshots), include a **Google Play Console** checklist line in the PR body naming the exact section to update (e.g. `Data safety`, `App content`, `Advertising ID`, `Store listing`)
 - Report the PR URL to the user
 
 ### 6. Update the task ticket

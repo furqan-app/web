@@ -7,6 +7,7 @@ import {
   MEMORIZATION_MODE_ACTIVE,
   MEMORIZATION_MODE_ATTR,
   MEMORIZATION_REVEALED_CLASS,
+  MEMORIZATION_TAJWEED_ERROR_CLASS,
 } from "@/app/constants/recitation";
 import {
   compareWordRef,
@@ -73,6 +74,7 @@ export type MemorizationDomState = {
   revealedRanges: readonly WordRange[];
   hintedLocations: readonly string[];
   errorLocations: readonly string[];
+  tajweedErrorLocations: readonly string[];
   activeErrorLocation: string | null;
   activeCurrentLocation: string | null;
 };
@@ -241,6 +243,7 @@ function clearElementClasses(el: MemorizationWordElement): void {
   setClassIfChanged(el, MEMORIZATION_REVEALED_CLASS, false);
   setClassIfChanged(el, MEMORIZATION_HINTED_CLASS, false);
   setClassIfChanged(el, MEMORIZATION_ERROR_CLASS, false);
+  setClassIfChanged(el, MEMORIZATION_TAJWEED_ERROR_CLASS, false);
   setClassIfChanged(el, MEMORIZATION_CURRENT_CLASS, false);
 }
 
@@ -294,6 +297,9 @@ export function createMemorizationDomController(
   let revealedRanges: WordRange[] = [];
   const hintedLocations = new Set<string>();
   const errorLocations = new Set<string>();
+  const tajweedErrorLocations = new Set<string>();
+  const majorErrorIdsByLocation = new Map<string, Set<string>>();
+  const tajweedErrorIdsByLocation = new Map<string, Set<string>>();
   let activeErrorLocation: string | null = null;
   let activeCurrentLocation: string | null = null;
   let observer: MemorizationMutationObserverLike | null = null;
@@ -347,11 +353,14 @@ export function createMemorizationDomController(
       active && ref !== null && isRefInRanges(ref, revealedRanges);
     const shouldHint = active && hintedLocations.has(location);
     const shouldError = active && errorLocations.has(location);
+    const shouldTajweedError =
+      active && tajweedErrorLocations.has(location);
     const shouldCurrent = active && activeCurrentLocation === location;
 
     setClassIfChanged(el, MEMORIZATION_REVEALED_CLASS, shouldReveal);
     setClassIfChanged(el, MEMORIZATION_HINTED_CLASS, shouldHint);
     setClassIfChanged(el, MEMORIZATION_ERROR_CLASS, shouldError);
+    setClassIfChanged(el, MEMORIZATION_TAJWEED_ERROR_CLASS, shouldTajweedError);
     setClassIfChanged(el, MEMORIZATION_CURRENT_CLASS, shouldCurrent);
   }
 
@@ -410,10 +419,28 @@ export function createMemorizationDomController(
     }
   }
 
+  function syncErrorLocationClasses(location: string): void {
+    const hasMajor = (majorErrorIdsByLocation.get(location)?.size ?? 0) > 0;
+    const hasTajweed = (tajweedErrorIdsByLocation.get(location)?.size ?? 0) > 0;
+    if (hasMajor) {
+      errorLocations.add(location);
+      tajweedErrorLocations.delete(location);
+    } else if (hasTajweed) {
+      errorLocations.delete(location);
+      tajweedErrorLocations.add(location);
+    } else {
+      errorLocations.delete(location);
+      tajweedErrorLocations.delete(location);
+    }
+  }
+
   function clearSessionState(): void {
     revealedRanges = [];
     hintedLocations.clear();
     errorLocations.clear();
+    tajweedErrorLocations.clear();
+    majorErrorIdsByLocation.clear();
+    tajweedErrorIdsByLocation.clear();
     activeErrorLocation = null;
     activeCurrentLocation = null;
   }
@@ -515,7 +542,11 @@ export function createMemorizationDomController(
         const prevCurrent = activeCurrentLocation;
         if (event.hinted === true) {
           hintedLocations.add(event.location);
-          if (errorLocations.delete(event.location) && activeErrorLocation === event.location) {
+          majorErrorIdsByLocation.delete(event.location);
+          tajweedErrorIdsByLocation.delete(event.location);
+          errorLocations.delete(event.location);
+          tajweedErrorLocations.delete(event.location);
+          if (activeErrorLocation === event.location) {
             const remaining = Array.from(errorLocations);
             activeErrorLocation = remaining[remaining.length - 1] ?? null;
           }
@@ -605,7 +636,20 @@ export function createMemorizationDomController(
             event.mistake.ref,
           );
         }
-        errorLocations.add(event.mistake.location);
+        if (event.mistake.severity === "tajweed") {
+          let ids = tajweedErrorIdsByLocation.get(event.mistake.location);
+          if (!ids) {
+            ids = new Set<string>();
+            tajweedErrorIdsByLocation.set(event.mistake.location, ids);
+          }
+          ids.add(event.mistake.id);
+        } else {
+          majorErrorIdsByLocation.set(
+            event.mistake.location,
+            new Set<string>([event.mistake.id]),
+          );
+        }
+        syncErrorLocationClasses(event.mistake.location);
         hintedLocations.delete(event.mistake.location);
         if (
           isSkippedPassage ||
@@ -619,15 +663,47 @@ export function createMemorizationDomController(
         }
         return;
       }
-      case "resolve":
-        if (errorLocations.delete(event.location)) {
-          if (activeErrorLocation === event.location) {
+      case "resolve": {
+        const hadMajorBefore = errorLocations.has(event.location);
+        const hadTajweedBefore = tajweedErrorLocations.has(event.location);
+        const majorIds = majorErrorIdsByLocation.get(event.location);
+        const tajweedIds = tajweedErrorIdsByLocation.get(event.location);
+        const removedExactMajor = majorIds?.delete(event.id) ?? false;
+        const removedExactTajweed = tajweedIds?.delete(event.id) ?? false;
+        if (majorIds?.size === 0) {
+          majorErrorIdsByLocation.delete(event.location);
+        }
+        if (tajweedIds?.size === 0) {
+          tajweedErrorIdsByLocation.delete(event.location);
+        }
+        if (!removedExactMajor && !removedExactTajweed) {
+          if (event.severity === "tajweed") {
+            // Do not clear major errors when resolving an unknown/superseded Tajweed ID.
+          } else if (event.severity === "major") {
+            // Never clear Tajweed errors or a newer active major ID when a superseded major ID resolves.
+          } else if (
+            (majorErrorIdsByLocation.get(event.location)?.size ?? 0) === 0 &&
+            (tajweedErrorIdsByLocation.get(event.location)?.size ?? 0) === 0
+          ) {
+            majorErrorIdsByLocation.delete(event.location);
+            tajweedErrorIdsByLocation.delete(event.location);
+          }
+        }
+        syncErrorLocationClasses(event.location);
+        const hasMajorAfter = errorLocations.has(event.location);
+        const hasTajweedAfter = tajweedErrorLocations.has(event.location);
+        if (
+          hadMajorBefore !== hasMajorAfter ||
+          hadTajweedBefore !== hasTajweedAfter
+        ) {
+          if (activeErrorLocation === event.location && !hasMajorAfter) {
             const remaining = Array.from(errorLocations);
             activeErrorLocation = remaining[remaining.length - 1] ?? null;
           }
           if (active) syncLocation(event.location);
         }
         return;
+      }
       case "reset":
         clearSessionState();
         if (active) syncDom();
@@ -649,6 +725,7 @@ export function createMemorizationDomController(
       })),
       hintedLocations: Array.from(hintedLocations),
       errorLocations: Array.from(errorLocations),
+      tajweedErrorLocations: Array.from(tajweedErrorLocations),
       activeErrorLocation,
       activeCurrentLocation,
     };

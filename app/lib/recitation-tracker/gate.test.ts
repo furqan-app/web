@@ -166,6 +166,7 @@ describe("RevealGate", () => {
         id: "err-1",
         location: "2:2:4",
         reason: "self-corrected",
+        severity: "major",
       },
     ]);
     expect(gate.getSnapshot().blockedError).toBeNull();
@@ -191,6 +192,7 @@ describe("RevealGate", () => {
         id: "err-u",
         location: "2:2:5",
         reason: "uncertain",
+        severity: "major",
       },
     ]);
     expect(gate.getSnapshot().blockedError).toBeNull();
@@ -234,6 +236,7 @@ describe("RevealGate", () => {
         id: "err-skip",
         location: "2:2:4",
         reason: "retry",
+        severity: "major",
       },
       {
         type: "reveal",
@@ -262,6 +265,7 @@ describe("RevealGate", () => {
         id: "err-skip-hint",
         location: "2:2:4",
         reason: "hint",
+        severity: "major",
       },
       {
         type: "reveal",
@@ -281,7 +285,7 @@ describe("RevealGate", () => {
     expect(gate.getSnapshot().revealedUpTo).toBeNull();
   });
 
-  it("ignores pronunciation error classes without emitting errors or locking the gate (ADR 0080)", () => {
+  it("marks pronunciation error classes as non-blocking word findings without locking the gate", () => {
     const gate = new RevealGate();
 
     for (const errorClass of ["short_vowel", "madd_natural"] as const) {
@@ -293,7 +297,12 @@ describe("RevealGate", () => {
           location: { surah: 2, ayah: 2, word: 4 },
           confidence: 0.9,
         }),
-      ).toEqual([]);
+      ).toMatchObject([
+        {
+          type: "error",
+          mistake: { id: `pron-${errorClass}`, errorClass, location: "2:2:4" },
+        },
+      ]);
     }
 
     expect(gate.getSnapshot().blockedError).toBeNull();
@@ -332,6 +341,7 @@ describe("RevealGate", () => {
         id: "err-merged",
         location: "8:6:4",
         reason: "retry",
+        severity: "major",
       },
       {
         type: "reveal",
@@ -380,6 +390,7 @@ describe("RevealGate", () => {
         id: "err-hint",
         location: "2:2:2",
         reason: "hint",
+        severity: "major",
       },
       {
         type: "reveal",
@@ -442,6 +453,7 @@ describe("RevealGate", () => {
         id: "skip:2:2:1#1",
         location: "2:2:1",
         reason: "retry",
+        severity: "major",
       },
       {
         type: "reveal",
@@ -631,6 +643,7 @@ describe("RevealGate", () => {
         id: "err-mistake",
         location: "2:2:4",
         reason: "retry",
+        severity: "major",
       },
       {
         type: "reveal",
@@ -1114,6 +1127,39 @@ describe("RevealGate", () => {
     ).toEqual(["2:1:1"]);
   });
 
+  it("rejects cursor and checker emissions from the previous actual page across a same-ayah page boundary", () => {
+    const gate = new RevealGate({
+      getActiveWordBounds: () => ({
+        first: { surah: 2, ayah: 24, word: 12 },
+        last: { surah: 2, ayah: 25, word: 3 },
+      }),
+    });
+    expect(
+      gate.handlePosition({
+        state: "locked",
+        word: { surah: 2, ayah: 24, word: 12 },
+        spanStart: { surah: 2, ayah: 24, word: 12 },
+      }),
+    ).toMatchObject([{ type: "reveal", location: "2:24:12" }]);
+
+    expect(
+      gate.handlePosition({
+        state: "locked",
+        word: { surah: 2, ayah: 24, word: 11 },
+        spanStart: { surah: 2, ayah: 24, word: 11 },
+      }),
+    ).toEqual([]);
+    expect(
+      gate.handleChecker({
+        id: "previous-page",
+        state: "confirmed",
+        errorClass: "wrong_word",
+        location: { surah: 2, ayah: 24, word: 11 },
+        confidence: 0.99,
+      }),
+    ).toEqual([]);
+  });
+
   it("ignores stale jump-back suspected and confirmed checker errors behind revealed ayahs and still allows 1-word lag confirmation", () => {
     const gate = new RevealGate({
       confirmWordBeforeReveal: true,
@@ -1284,7 +1330,13 @@ describe("RevealGate", () => {
         per: 0.02,
       }),
     ).toEqual([
-      { type: "resolve", id: "high-conf-easy", location: "2:1:3", reason: "retry" },
+      {
+        type: "resolve",
+        id: "high-conf-easy",
+        location: "2:1:3",
+        reason: "retry",
+        severity: "major",
+      },
       { type: "cursor", location: "2:1:3", ref: { surah: 2, ayah: 1, word: 3 } },
     ]);
 
@@ -1562,6 +1614,7 @@ describe("RevealGate", () => {
         id: expect.any(String),
         location: "92:11:2",
         reason: "hint",
+        severity: "major",
       },
       {
         type: "reveal",
@@ -1666,6 +1719,7 @@ describe("RevealGate", () => {
         id: "err-10-2",
         location: "92:10:2",
         reason: "retry",
+        severity: "major",
       },
       {
         type: "cursor",
@@ -1689,6 +1743,7 @@ describe("RevealGate", () => {
         id: expect.any(String),
         location: "92:11:2",
         reason: "retry",
+        severity: "major",
       },
       {
         type: "reveal",
@@ -2018,5 +2073,382 @@ describe("RevealGate", () => {
       cost: 0.1,
     });
     expect(forwardPastWrong.some((e) => e.type === "resolve")).toBe(false);
+  });
+});
+
+describe("RevealGate non-memorization word findings", () => {
+  it("keeps pronunciation findings on a decoded retry until the engine resolves them", () => {
+    const gate = new RevealGate({ wordMapper: (ref) => ref });
+    const first = { surah: 2, ayah: 4, word: 1 };
+    const second = { surah: 2, ayah: 4, word: 2 };
+    gate.handlePosition({ state: "locked", word: second, spanStart: first });
+    gate.handleChecker({
+      id: "madd-check",
+      state: "confirmed",
+      errorClass: "madd_short",
+      location: first,
+      confidence: 0.9,
+      severity: "tajweed",
+    });
+    const retry = gate.handlePosition({
+      state: "locked",
+      word: first,
+      spanStart: first,
+      deferPronunciationResolution: true,
+    });
+    expect(retry.some((event) => event.type === "resolve")).toBe(false);
+    expect(gate.handleChecker({
+      id: "madd-check",
+      state: "resolved",
+      errorClass: "madd_short",
+      location: first,
+      confidence: 0.9,
+    })).toContainEqual(expect.objectContaining({ type: "resolve", id: "madd-check" }));
+  });
+
+  it("records pronunciation and Tajweed findings as non-blocking word errors and resolves them on retry", () => {
+    const gate = new RevealGate({ wordMapper: (ref) => ref });
+    gate.handlePosition({
+      state: "locked",
+      word: { surah: 2, ayah: 4, word: 2 },
+      spanStart: { surah: 2, ayah: 4, word: 1 },
+    });
+
+    const suspected = gate.handleChecker({
+      id: "tajweed-1",
+      state: "suspected",
+      errorClass: "tajweed_ikhfa",
+      location: { surah: 2, ayah: 4, word: 1 },
+      confidence: 0.8,
+      severity: "tajweed",
+      detail: { ruleKey: "ikhfa", severity: "tajweed" },
+    });
+    expect(suspected).toEqual([
+      expect.objectContaining({
+        type: "suspected",
+        mistake: expect.objectContaining({
+          errorClass: "tajweed_ikhfa",
+          severity: "tajweed",
+          detail: { ruleKey: "ikhfa", severity: "tajweed" },
+        }),
+      }),
+    ]);
+    expect(gate.getSnapshot().blockedError).toBeNull();
+
+    const confirmed = gate.handleChecker({
+      id: "tajweed-1",
+      state: "confirmed",
+      errorClass: "tajweed_ikhfa",
+      location: { surah: 2, ayah: 4, word: 1 },
+      confidence: 0.9,
+      severity: "tajweed",
+      detail: { ruleKey: "ikhfa", severity: "tajweed" },
+    });
+    expect(confirmed).toMatchObject([
+      {
+        type: "error",
+        mistake: {
+          id: "tajweed-1",
+          location: "2:4:1",
+          severity: "tajweed",
+        },
+      },
+    ]);
+    expect(gate.getSnapshot().blockedError).toBeNull();
+
+    const pronunciation = gate.handleChecker({
+      id: "pron-1",
+      state: "confirmed",
+      errorClass: "madd_short",
+      location: { surah: 2, ayah: 4, word: 2 },
+      confidence: 0.9,
+      severity: "major",
+    });
+    expect(pronunciation).toMatchObject([
+      {
+        type: "error",
+        mistake: { id: "pron-1", location: "2:4:2", severity: "major" },
+      },
+    ]);
+
+    const retried = gate.handlePosition({
+      state: "locked",
+      word: { surah: 2, ayah: 4, word: 1 },
+      spanStart: { surah: 2, ayah: 4, word: 1 },
+      cost: 0.1,
+    });
+    expect(retried).toContainEqual({
+      type: "resolve",
+      id: "tajweed-1",
+      location: "2:4:1",
+      reason: "retry",
+      severity: "tajweed",
+    });
+  });
+
+  it("maps checker word locations through the injected wordMapper", () => {
+    const gate = new RevealGate({
+      wordMapper: (ref) => ({ ...ref, word: ref.word - 1 }),
+    });
+    gate.handlePosition({
+      state: "locked",
+      word: { surah: 2, ayah: 4, word: 2 },
+      spanStart: { surah: 2, ayah: 4, word: 1 },
+    });
+    const events = gate.handleChecker({
+      id: "pron-map",
+      state: "confirmed",
+      errorClass: "madd_short",
+      location: { surah: 2, ayah: 4, word: 2 },
+      confidence: 0.9,
+    });
+    expect(events).toMatchObject([
+      {
+        type: "error",
+        mistake: { location: "2:4:1", ref: { surah: 2, ayah: 4, word: 1 } },
+      },
+    ]);
+  });
+
+  it("does not synthesize omitted_word on an unverified gap when skipGapDetection is set while keeping Tilawa gap detection intact", () => {
+    const gate = new RevealGate({ wordMapper: (ref) => ref });
+    gate.handlePosition({
+      state: "locked",
+      word: { surah: 3, ayah: 37, word: 7 },
+      spanStart: { surah: 3, ayah: 37, word: 1 },
+      skipGapDetection: true,
+    });
+
+    // Unverified two-word gap (3:37:8-9) followed by anchor 3:37:10.
+    const tajweedGap = gate.handlePosition({
+      state: "locked",
+      word: { surah: 3, ayah: 37, word: 10 },
+      spanStart: { surah: 3, ayah: 37, word: 10 },
+      deferPronunciationResolution: true,
+      skipGapDetection: true,
+    });
+    expect(tajweedGap.some((event) => event.type === "error")).toBe(false);
+    expect(tajweedGap).toContainEqual(
+      expect.objectContaining({
+        type: "reveal",
+        location: "3:37:10",
+        spanStart: "3:37:7",
+      }),
+    );
+
+    // Tilawa path (skipGapDetection omitted) still detects genuine 1-2 word omissions.
+    const tilawaGate = new RevealGate({ wordMapper: (ref) => ref });
+    tilawaGate.handlePosition({
+      state: "locked",
+      word: { surah: 3, ayah: 37, word: 7 },
+      spanStart: { surah: 3, ayah: 37, word: 1 },
+    });
+    const tilawaGap = tilawaGate.handlePosition({
+      state: "locked",
+      word: { surah: 3, ayah: 37, word: 9 },
+      spanStart: { surah: 3, ayah: 37, word: 9 },
+    });
+    expect(tilawaGap).toContainEqual(
+      expect.objectContaining({
+        type: "error",
+        mistake: expect.objectContaining({
+          errorClass: "omitted_word",
+          location: "3:37:8",
+        }),
+      }),
+    );
+  });
+
+  it("keeps judge wrong_word (cons_sub/cons_del) active across decoded retries until checker resolves, while returning cursor on rewind", () => {
+    const gate = new RevealGate({ wordMapper: (ref) => ref });
+    const w1 = { surah: 3, ayah: 37, word: 1 };
+    const w2 = { surah: 3, ayah: 37, word: 2 };
+    const w3 = { surah: 3, ayah: 37, word: 3 };
+    gate.handlePosition({
+      state: "locked",
+      word: w3,
+      spanStart: w1,
+      skipGapDetection: true,
+    });
+    gate.handleChecker({
+      id: "tajweed:s1:3:37:1:site-cons_sub",
+      state: "confirmed",
+      errorClass: "wrong_word",
+      location: w1,
+      confidence: 0.9,
+      severity: "major",
+      detail: { ruleKey: "cons_sub", severity: "major" },
+    });
+
+    // Rewind back to 3:37:1: cursor returns to 3:37:1, but judge cons_sub stays active.
+    const rewind = gate.handlePosition({
+      state: "locked",
+      word: w1,
+      spanStart: w1,
+      deferPronunciationResolution: true,
+      skipGapDetection: true,
+    });
+    expect(rewind).toContainEqual(
+      expect.objectContaining({ type: "cursor", location: "3:37:1" }),
+    );
+    expect(rewind.some((event) => event.type === "resolve")).toBe(false);
+
+    // Passing acoustic re-check clears the error.
+    const resolved = gate.handleChecker({
+      id: "tajweed:s1:3:37:1:site-cons_sub",
+      state: "resolved",
+      errorClass: "wrong_word",
+      location: w1,
+      confidence: 0.9,
+      severity: "major",
+      detail: { ruleKey: "cons_sub", severity: "major" },
+    });
+    expect(resolved).toContainEqual(
+      expect.objectContaining({
+        type: "resolve",
+        id: "tajweed:s1:3:37:1:site-cons_sub",
+        location: "3:37:1",
+      }),
+    );
+
+    // Plain recall wrong_word still resolves on decoded retry after rewinding back onto w2.
+    gate.handlePosition({
+      state: "locked",
+      word: w3,
+      spanStart: w3,
+      deferPronunciationResolution: true,
+      skipGapDetection: true,
+    });
+    gate.handleChecker({
+      id: "tajweed:s1:3:37:2:wrong",
+      state: "confirmed",
+      errorClass: "wrong_word",
+      location: w2,
+      confidence: 0.9,
+      severity: "major",
+      detail: { ruleKey: "wrong_word", severity: "major" },
+    });
+    const recallRetry = gate.handlePosition({
+      state: "locked",
+      word: w2,
+      spanStart: w2,
+      deferPronunciationResolution: true,
+      skipGapDetection: true,
+    });
+    expect(recallRetry).toContainEqual(
+      expect.objectContaining({
+        type: "resolve",
+        id: "tajweed:s1:3:37:2:wrong",
+        location: "3:37:2",
+      }),
+    );
+  });
+
+  it("unblocks skipped_passage on verified forward recovery, supports 2-ayah rewind window, and resolves multi-mistake words by id", () => {
+    const gate = new RevealGate({
+      wordMapper: (ref) => ref,
+      maxRewindAyahs: 2,
+    });
+
+    gate.handlePosition({
+      state: "locked",
+      word: { surah: 3, ayah: 35, word: 1 },
+      spanStart: { surah: 3, ayah: 35, word: 1 },
+      skipGapDetection: true,
+    });
+    gate.handlePosition({
+      state: "locked",
+      word: { surah: 3, ayah: 37, word: 1 },
+      spanStart: { surah: 3, ayah: 37, word: 1 },
+      skipGapDetection: true,
+    });
+
+    // 2 ayahs behind revealedUpTo (3:35 while at 3:37) is accepted when maxRewindAyahs=2.
+    const twoAyahsBack = gate.handleChecker({
+      id: "tajweed:s:3:35:1:madd-2",
+      state: "confirmed",
+      errorClass: "madd_short",
+      location: { surah: 3, ayah: 35, word: 1 },
+      confidence: 0.85,
+      severity: "tajweed",
+    });
+    expect(twoAyahsBack).toContainEqual(
+      expect.objectContaining({ type: "error" }),
+    );
+
+    // Add a second distinct mistake on the same word (3:35:1), then resolve only the first id.
+    gate.handleChecker({
+      id: "tajweed:s:3:35:1:site-vowel_sub",
+      state: "confirmed",
+      errorClass: "short_vowel",
+      location: { surah: 3, ayah: 35, word: 1 },
+      confidence: 0.85,
+      severity: "major",
+    });
+    const resolveFirst = gate.handleChecker({
+      id: "tajweed:s:3:35:1:madd-2",
+      state: "resolved",
+      errorClass: "madd_short",
+      location: { surah: 3, ayah: 35, word: 1 },
+      confidence: 0.85,
+      severity: "tajweed",
+    });
+    expect(resolveFirst).toEqual([
+      {
+        type: "resolve",
+        id: "tajweed:s:3:35:1:madd-2",
+        location: "3:35:1",
+        reason: "self-corrected",
+        severity: "tajweed",
+      },
+    ]);
+    // Resolving the second id still finds it in markedErrors (it was not wiped by the first resolve).
+    const resolveSecond = gate.handleChecker({
+      id: "tajweed:s:3:35:1:site-vowel_sub",
+      state: "resolved",
+      errorClass: "short_vowel",
+      location: { surah: 3, ayah: 35, word: 1 },
+      confidence: 0.85,
+      severity: "major",
+    });
+    expect(resolveSecond).toEqual([
+      {
+        type: "resolve",
+        id: "tajweed:s:3:35:1:site-vowel_sub",
+        location: "3:35:1",
+        reason: "self-corrected",
+        severity: "major",
+      },
+    ]);
+
+    // A skipped_passage block at 3:37:2 unblocks cleanly when clearBlockedOnForwardRecovery is set.
+    gate.handleChecker({
+      id: "tajweed:s:3:37:2:skip",
+      state: "confirmed",
+      errorClass: "skipped_passage",
+      location: { surah: 3, ayah: 37, word: 2 },
+      confidence: 0.95,
+      severity: "major",
+    });
+    expect(gate.getSnapshot().blockedError?.location).toBe("3:37:2");
+
+    const unblockEvents = gate.handlePosition({
+      state: "locked",
+      word: { surah: 3, ayah: 37, word: 8 },
+      spanStart: { surah: 3, ayah: 37, word: 8 },
+      skipGapDetection: true,
+      clearBlockedOnForwardRecovery: true,
+    });
+    expect(gate.getSnapshot().blockedError).toBeNull();
+    expect(unblockEvents).toContainEqual({
+      type: "resolve",
+      id: "tajweed:s:3:37:2:skip",
+      location: "3:37:2",
+      reason: "uncertain",
+      severity: "major",
+    });
+    expect(unblockEvents).toContainEqual(
+      expect.objectContaining({ type: "reveal", location: "3:37:8" }),
+    );
   });
 });

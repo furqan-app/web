@@ -8,6 +8,7 @@ import {
   MEMORIZATION_MODE_ACTIVE,
   MEMORIZATION_MODE_ATTR,
   MEMORIZATION_REVEALED_CLASS,
+  MEMORIZATION_TAJWEED_ERROR_CLASS,
 } from "@/app/constants/recitation";
 import {
   createMemorizationDomController,
@@ -278,9 +279,68 @@ describe("createMemorizationDomController", () => {
       revealedRanges: [],
       hintedLocations: [],
       errorLocations: [],
+      tajweedErrorLocations: [],
       activeErrorLocation: null,
       activeCurrentLocation: null,
     });
+  });
+
+  it("routes Tajweed-severity errors to the non-destructive Tajweed class and clears them on resolve", () => {
+    const w1 = createFakeElement("2:4:1");
+    const w2 = createFakeElement("2:4:2");
+    const controller = createMemorizationDomController({
+      root: createFakeRoot([w1, w2]),
+      observeTarget: null,
+    });
+    controller.activate();
+    controller.applyEvent({
+      type: "reveal",
+      location: "2:4:1",
+      ref: { surah: 2, ayah: 4, word: 1 },
+      spanStart: "2:4:1",
+      verseKey: "2:4",
+    });
+    controller.applyEvent({
+      type: "error",
+      mistake: {
+        id: "t-1",
+        errorClass: "tajweed_ikhfa",
+        location: "2:4:1",
+        ref: { surah: 2, ayah: 4, word: 1 },
+        confidence: 0.8,
+        severity: "tajweed",
+      },
+    });
+    expect(w1.classes.contains(MEMORIZATION_TAJWEED_ERROR_CLASS)).toBe(true);
+    expect(w1.classes.contains(MEMORIZATION_ERROR_CLASS)).toBe(false);
+    expect(w1.classes.contains(MEMORIZATION_REVEALED_CLASS)).toBe(true);
+    expect(w2.classes.contains(MEMORIZATION_TAJWEED_ERROR_CLASS)).toBe(false);
+    expect(controller.getState().tajweedErrorLocations).toEqual(["2:4:1"]);
+    expect(controller.getState().errorLocations).toEqual([]);
+
+    controller.applyEvent({
+      type: "resolve",
+      id: "t-1",
+      location: "2:4:1",
+      reason: "retry",
+    });
+    expect(w1.classes.contains(MEMORIZATION_TAJWEED_ERROR_CLASS)).toBe(false);
+    expect(w1.classes.contains(MEMORIZATION_REVEALED_CLASS)).toBe(true);
+    expect(controller.getState().tajweedErrorLocations).toEqual([]);
+
+    controller.applyEvent({
+      type: "error",
+      mistake: {
+        id: "t-2",
+        errorClass: "tajweed_qalqalah",
+        location: "2:4:2",
+        ref: { surah: 2, ayah: 4, word: 2 },
+        confidence: 0.8,
+        severity: "tajweed",
+      },
+    });
+    controller.deactivate();
+    expect(w2.classes.contains(MEMORIZATION_TAJWEED_ERROR_CLASS)).toBe(false);
   });
 
   it("expands contiguous and cross-ayah reveal spans without leaking across non-contiguous jumps", () => {
@@ -498,12 +558,24 @@ describe("createMemorizationDomController", () => {
     expect(w6.classes.contains(MEMORIZATION_ERROR_CLASS)).toBe(true);
     expect(controller.getState().errorLocations).toEqual(["2:2:5", "2:2:6"]);
 
-    // Non-matching resolve leaves w6 error intact and clears only w5.
+    // Non-matching superseded resolve leaves both w5 (`m-trim`) and w6 (`m-2`) active.
     controller.applyEvent({
       type: "resolve",
       id: "m-1",
       location: "2:2:5",
       reason: "uncertain",
+      severity: "major",
+    });
+    expect(w5.classes.contains(MEMORIZATION_ERROR_CLASS)).toBe(true);
+    expect(w6.classes.contains(MEMORIZATION_ERROR_CLASS)).toBe(true);
+
+    // Matching resolve clears only w5 while keeping w6 active.
+    controller.applyEvent({
+      type: "resolve",
+      id: "m-trim",
+      location: "2:2:5",
+      reason: "uncertain",
+      severity: "major",
     });
     expect(w5.classes.contains(MEMORIZATION_ERROR_CLASS)).toBe(false);
     expect(w6.classes.contains(MEMORIZATION_ERROR_CLASS)).toBe(true);
@@ -798,6 +870,114 @@ describe("createMemorizationDomController", () => {
     expect(w2.classes.contains(MEMORIZATION_REVEALED_CLASS)).toBe(true);
     expect(w2.classes.contains(MEMORIZATION_CURRENT_CLASS)).toBe(true);
     expect(unrelated.classes.contains(MEMORIZATION_REVEALED_CLASS)).toBe(false);
+    controller.dispose();
+  });
+
+  it("preserves a remaining Tajweed underline when a major mistake on the same word resolves by id", () => {
+    const w1 = createFakeElement("3:37:1");
+    const controller = createMemorizationDomController({
+      root: createFakeRoot([w1]),
+      observeTarget: null,
+    });
+    controller.activate();
+
+    controller.applyEvent({
+      type: "error",
+      mistake: {
+        id: "err-major",
+        errorClass: "short_vowel",
+        location: "3:37:1",
+        ref: { surah: 3, ayah: 37, word: 1 },
+        confidence: 0.9,
+        severity: "major",
+      },
+    });
+    controller.applyEvent({
+      type: "error",
+      mistake: {
+        id: "err-tajweed",
+        errorClass: "madd_short",
+        location: "3:37:1",
+        ref: { surah: 3, ayah: 37, word: 1 },
+        confidence: 0.85,
+        severity: "tajweed",
+      },
+    });
+    // Major keeps visual precedence over Tajweed while both are active.
+    expect(w1.classes.contains(MEMORIZATION_ERROR_CLASS)).toBe(true);
+    expect(w1.classes.contains(MEMORIZATION_TAJWEED_ERROR_CLASS)).toBe(false);
+
+    // Resolving only the major mistake leaves the Tajweed underline active.
+    controller.applyEvent({
+      type: "resolve",
+      id: "err-major",
+      location: "3:37:1",
+      reason: "self-corrected",
+    });
+    expect(w1.classes.contains(MEMORIZATION_ERROR_CLASS)).toBe(false);
+    expect(w1.classes.contains(MEMORIZATION_TAJWEED_ERROR_CLASS)).toBe(true);
+
+    // Resolving the Tajweed mistake clears the word completely.
+    controller.applyEvent({
+      type: "resolve",
+      id: "err-tajweed",
+      location: "3:37:1",
+      reason: "self-corrected",
+    });
+    expect(w1.classes.contains(MEMORIZATION_TAJWEED_ERROR_CLASS)).toBe(false);
+    controller.dispose();
+  });
+
+  it("does not clear a newer major or active Tajweed underline when a superseded major ID resolves", () => {
+    const w1 = createFakeElement("3:37:1");
+    const controller = createMemorizationDomController({
+      root: createFakeRoot([w1]),
+      observeTarget: null,
+    });
+    controller.activate();
+
+    controller.applyEvent({
+      type: "error",
+      mistake: {
+        id: "err-major-new",
+        errorClass: "wrong_word",
+        location: "3:37:1",
+        ref: { surah: 3, ayah: 37, word: 1 },
+        confidence: 0.95,
+        severity: "major",
+      },
+    });
+    controller.applyEvent({
+      type: "error",
+      mistake: {
+        id: "err-tajweed-active",
+        errorClass: "madd_short",
+        location: "3:37:1",
+        ref: { surah: 3, ayah: 37, word: 1 },
+        confidence: 0.9,
+        severity: "tajweed",
+      },
+    });
+
+    controller.applyEvent({
+      type: "resolve",
+      id: "err-major-old",
+      location: "3:37:1",
+      reason: "self-corrected",
+      severity: "major",
+    });
+    expect(w1.classes.contains(MEMORIZATION_ERROR_CLASS)).toBe(true);
+    // Resolving the newer major mistake reveals the still-active Tajweed underline.
+    controller.applyEvent({
+      type: "resolve",
+      id: "err-major-new",
+      location: "3:37:1",
+      reason: "self-corrected",
+      severity: "major",
+    });
+    expect(w1.classes.contains(MEMORIZATION_ERROR_CLASS)).toBe(false);
+    expect(w1.classes.contains(MEMORIZATION_TAJWEED_ERROR_CLASS)).toBe(true);
+    expect(controller.getState().tajweedErrorLocations).toEqual(["3:37:1"]);
     controller.dispose();
   });
 });

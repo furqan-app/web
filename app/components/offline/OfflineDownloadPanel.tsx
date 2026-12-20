@@ -1,5 +1,6 @@
 "use client";
 
+import type { ComponentType, ReactNode } from "react";
 import { useLocale, useTranslations as useIntlTranslations } from "next-intl";
 import {
   BookOpenCheck,
@@ -40,6 +41,8 @@ type Props = {
    * wrapper, which cannot fill ICU arguments (docs/standards/i18n.md).
    */
   leadIn?: string;
+  /** Optional heading element for the idle title (e.g. Radix DialogTitle). */
+  TitleComponent?: ComponentType<{ className?: string; children?: ReactNode }>;
 };
 
 /**
@@ -57,6 +60,7 @@ export const OfflineDownloadPanel = ({
   dismissLabel,
   title,
   leadIn,
+  TitleComponent,
 }: Props) => {
   const locale = useLocale();
   const t = useTranslations();
@@ -161,12 +165,13 @@ export const OfflineDownloadPanel = ({
 
   // `idle` — the only state that offers the download, and only on a tap.
   const sizeNotice = tp("sizeNotice", { size: num(OFFLINE_DOWNLOAD_MB) });
+  const Heading = TitleComponent ?? "h2";
 
   return (
     <div className="space-y-4">
       <div className="space-y-1.5 text-center">
         <BookOpenCheck className="mx-auto size-8 text-primary" strokeWidth={1.6} />
-        <h2 className="text-sm font-semibold">{title}</h2>
+        <Heading className="text-sm font-semibold">{title}</Heading>
         <p className="text-sm text-muted-foreground">
           {leadIn ? `${leadIn} ${sizeNotice}` : sizeNotice}
         </p>
