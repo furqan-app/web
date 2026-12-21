@@ -21,7 +21,7 @@ export async function POST(request: NextRequest) {
 
   const outcome = await dispatchNotification(
     {
-      recipient: { userId: user.id, email: user.email ?? null, locale: body?.locale ?? "ar" },
+      recipient: { userId: user.id, locale: body?.locale ?? "ar" },
       type: "system.test",
       payload: { message: body?.message },
     },

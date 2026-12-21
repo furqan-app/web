@@ -6,7 +6,6 @@
  * never needs to change (Open/Closed).
  */
 
-import { escapeHtml } from "@/app/lib/notifications/html";
 import { toLocaleNumeral } from "@/app/utils/i18n";
 import { formatRawVerseKey } from "@/app/lib/plans/ui-helpers";
 import { PLAN_TEMPLATE_UI } from "@/app/constants/plan-ui";
@@ -14,7 +13,7 @@ import { PLAN_TEMPLATE_UI } from "@/app/constants/plan-ui";
 // The channel registry (app/lib/notifications/channels/registry.ts) is the
 // single source of truth for which channels actually exist at runtime; this
 // is a type-only enumeration of the possible keys, not a second list.
-export type NotificationChannelKey = "push" | "email" | "native_push";
+export type NotificationChannelKey = "push" | "native_push";
 
 export const MAX_GENERAL_WIRD_REMINDERS = 3;
 
@@ -22,12 +21,6 @@ export type NotificationContent = {
   title: string;
   body: string;
   url?: string;
-};
-
-export type NotificationEmailContent = {
-  subject: string;
-  html: string;
-  text: string;
 };
 
 export type RenderContext = {
@@ -49,8 +42,6 @@ export type NotificationTypeDef<P = unknown> = {
   defaultChannels: NotificationChannelKey[];
   /** Used for push (title/body/url). */
   render: (payload: P, ctx: RenderContext) => NotificationContent;
-  /** Used for email. Falls back to a generic text/html shell built from `render` when absent. */
-  renderEmail?: (payload: P, ctx: RenderContext) => NotificationEmailContent;
 };
 
 export type PlanDailyReminderPayload = {
@@ -148,7 +139,7 @@ export const NOTIFICATION_TYPES: Record<string, NotificationTypeDef> = {
 
   "system.test": {
     key: "system.test",
-    defaultChannels: ["push", "email", "native_push"],
+    defaultChannels: ["push", "native_push"],
     render: (payload: SystemTestPayload, { t, locale }) => ({
       title: t("notifications.types.systemTest.title", "Test notification"),
       body: payload.message ?? t("notifications.types.systemTest.body", "This is a test notification."),
@@ -156,14 +147,6 @@ export const NOTIFICATION_TYPES: Record<string, NotificationTypeDef> = {
       // through NativePushTapListener (`isSafeLocalePath`) on Android.
       url: locale === "en" || locale === "ar" ? `/${locale}` : "/ar",
     }),
-    renderEmail: (payload: SystemTestPayload, { t }) => {
-      const body = payload.message ?? t("notifications.types.systemTest.body", "This is a test notification.");
-      return {
-        subject: t("notifications.types.systemTest.title", "Test notification"),
-        text: body,
-        html: `<p>${escapeHtml(body)}</p>`,
-      };
-    },
   } satisfies NotificationTypeDef<SystemTestPayload> as NotificationTypeDef,
 };
 

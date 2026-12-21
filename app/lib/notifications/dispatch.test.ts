@@ -5,7 +5,7 @@ import type { ChannelRegistry, NotificationStore, Recipient } from "@/app/lib/no
 import type { FqLogger } from "@/lib/fq-logger";
 import { NOTIFICATION_TYPES } from "@/app/constants/notifications";
 
-const recipient: Recipient = { userId: 1, email: "a@b.com", locale: "en" };
+const recipient: Recipient = { userId: 1, locale: "en" };
 
 const fakeLogger: FqLogger = {
   trace: vi.fn(),
@@ -28,7 +28,6 @@ const makeStore = (): NotificationStore => {
     savePushSubscription: vi.fn(),
     deletePushSubscriptionByHash: vi.fn(),
     touchPushSubscription: vi.fn(),
-    getRecipient: vi.fn(),
     upsertScheduledReminder: vi.fn(),
     listScheduledRemindersForUser: vi.fn(async () => []),
     claimDueReminders: vi.fn(),
@@ -77,11 +76,11 @@ describe("dispatchNotification", () => {
 
   it("one failing channel does not block or fail the others", async () => {
     const push = { key: "push" as const, send: vi.fn(async () => ({ status: "sent" as const })) };
-    const email = {
-      key: "email" as const,
+    const nativePush = {
+      key: "native_push" as const,
       send: vi.fn(async () => ({ status: "failed" as const, error: "boom" })),
     };
-    const deps = baseDeps({ push, email });
+    const deps = baseDeps({ push, native_push: nativePush });
 
     const outcome = await dispatchNotification(
       {
@@ -93,7 +92,7 @@ describe("dispatchNotification", () => {
     );
 
     expect(outcome.results.push).toEqual({ status: "sent" });
-    expect(outcome.results.email).toEqual({ status: "failed", error: "boom" });
+    expect(outcome.results.native_push).toEqual({ status: "failed", error: "boom" });
   });
 
   it("an unknown type returns null notificationId without throwing", async () => {
@@ -108,21 +107,21 @@ describe("dispatchNotification", () => {
   });
 
   it("respects an explicit channels override and records unavailable ones as skipped", async () => {
-    const email = { key: "email" as const, send: vi.fn(async () => ({ status: "sent" as const })) };
-    const deps = baseDeps({ email });
+    const nativePush = { key: "native_push" as const, send: vi.fn(async () => ({ status: "sent" as const })) };
+    const deps = baseDeps({ native_push: nativePush });
 
     const outcome = await dispatchNotification(
       {
         recipient,
         type: "system.test",
         payload: {},
-        channels: ["email", "push"],
+        channels: ["native_push", "push"],
       },
       deps
     );
 
-    expect(email.send).toHaveBeenCalledTimes(1);
-    expect(outcome.results.email).toEqual({ status: "sent" });
+    expect(nativePush.send).toHaveBeenCalledTimes(1);
+    expect(outcome.results.native_push).toEqual({ status: "sent" });
     expect(outcome.results.push).toEqual({ status: "skipped", reason: "channel_unavailable" });
   });
 
@@ -131,14 +130,13 @@ describe("dispatchNotification", () => {
     expect(NOTIFICATION_TYPES["system.test"]).toBeDefined();
   });
 
-  it("system.test targets push, email, and native_push by default with a locale tap URL", async () => {
+  it("system.test targets push and native_push by default with a locale tap URL", async () => {
     const push = { key: "push" as const, send: vi.fn(async () => ({ status: "sent" as const })) };
-    const email = { key: "email" as const, send: vi.fn(async () => ({ status: "sent" as const })) };
     const nativePush = {
       key: "native_push" as const,
       send: vi.fn(async () => ({ status: "skipped" as const, reason: "no_token" })),
     };
-    const deps = baseDeps({ push, email, native_push: nativePush });
+    const deps = baseDeps({ push, native_push: nativePush });
 
     const outcome = await dispatchNotification(
       { recipient, type: "system.test", payload: {} },
@@ -146,7 +144,6 @@ describe("dispatchNotification", () => {
     );
 
     expect(push.send).toHaveBeenCalledTimes(1);
-    expect(email.send).toHaveBeenCalledTimes(1);
     expect(nativePush.send).toHaveBeenCalledTimes(1);
     expect(nativePush.send).toHaveBeenCalledWith(
       expect.objectContaining({
@@ -155,7 +152,6 @@ describe("dispatchNotification", () => {
     );
     expect(outcome.results).toEqual({
       push: { status: "sent" },
-      email: { status: "sent" },
       native_push: { status: "skipped", reason: "no_token" },
     });
   });

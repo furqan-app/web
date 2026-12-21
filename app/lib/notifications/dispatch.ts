@@ -51,12 +51,10 @@ export const dispatchNotification = async (
 
   let notificationId: number;
   let content: ReturnType<typeof typeDef.render>;
-  let emailContent: ReturnType<NonNullable<typeof typeDef.renderEmail>> | undefined;
 
   try {
     const ctx = deps.renderContext(input.recipient.locale);
     content = typeDef.render(input.payload, ctx);
-    emailContent = typeDef.renderEmail?.(input.payload, ctx);
 
     const created = await deps.store.createNotification({
       userId: input.recipient.userId,
@@ -94,7 +92,6 @@ export const dispatchNotification = async (
           type: input.type,
           payload: input.payload,
           content,
-          emailContent,
           typeDef,
           recipient: input.recipient,
         });

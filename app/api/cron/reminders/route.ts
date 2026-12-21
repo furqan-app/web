@@ -120,14 +120,10 @@ const handle = async (request: NextRequest) => {
       }
     }
 
-    let recipientEmail: string | null = null;
     try {
-      const recipient = await deps.store.getRecipient(reminder.user_id);
-      recipientEmail = recipient?.email ?? null;
-
       await dispatchNotification(
         {
-          recipient: { userId: reminder.user_id, email: recipientEmail, locale },
+          recipient: { userId: reminder.user_id, locale },
           type: reminder.type,
           payload: resolvedPayload,
           channels: reminder.channels ?? undefined,

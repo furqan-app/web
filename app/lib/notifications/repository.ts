@@ -167,11 +167,6 @@ export const createNotificationStore = (prisma: AppPrismaClient, logger: FqLogge
     });
   },
 
-  getRecipient: async (userId) => {
-    const user = await prisma.user.findUnique({ where: { id: userId }, select: { email: true } });
-    return user ? { email: user.email } : null;
-  },
-
   upsertScheduledReminder: async ({
     userId,
     type,
