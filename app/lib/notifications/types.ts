@@ -1,13 +1,11 @@
 import type {
   NotificationChannelKey,
   NotificationContent,
-  NotificationEmailContent,
   NotificationTypeDef,
 } from "@/app/constants/notifications";
 
 export type Recipient = {
   userId: number;
-  email: string | null;
   locale: string;
 };
 
@@ -22,8 +20,6 @@ export type ChannelSendInput = {
   payload: unknown;
   /** Rendered once by dispatch.ts (render-context built from the recipient's locale) — used by push. */
   content: NotificationContent;
-  /** Rendered once by dispatch.ts via `typeDef.renderEmail`, when present — used by email. */
-  emailContent?: NotificationEmailContent;
   typeDef: NotificationTypeDef;
   recipient: Recipient;
 };
@@ -85,7 +81,6 @@ export type NotificationStore = {
   >;
   /** Raw token read — only the native-push channel calls this, at send time. */
   getDeviceToken: (userId: number, tokenHash: string) => Promise<string | null>;
-  getRecipient: (userId: number) => Promise<{ email: string | null } | null>;
   upsertScheduledReminder: (input: {
     userId: number;
     type: string;

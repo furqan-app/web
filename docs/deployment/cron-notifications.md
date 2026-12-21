@@ -29,14 +29,3 @@ Save as `CRON_SECRET` in Hostinger's environment variable panel.
    ```bash
    curl -s -X POST -H "x-cron-secret: <CRON_SECRET>" https://furqan.app/api/cron/reminders > /dev/null 2>&1
    ```
-
-## 4. SMTP Email Delivery (Optional)
-
-If email delivery is desired, configure:
-- `SMTP_HOST`: SMTP host (e.g. `smtp.hostinger.com`)
-- `SMTP_PORT`: `587`
-- `SMTP_USER`: SMTP username
-- `SMTP_PASS`: SMTP password
-- `EMAIL_FROM`: `Furqan <no-reply@furqan.app>`
-
-If unset, email delivery safely falls back to structured logger output without throwing.

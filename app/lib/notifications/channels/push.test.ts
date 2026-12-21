@@ -27,7 +27,7 @@ const baseInput: ChannelSendInput = {
   payload: {},
   content: { title: "t", body: "b" },
   typeDef: { key: "system.test", defaultChannels: [], render: () => ({ title: "t", body: "b" }) },
-  recipient: { userId: 1, email: null, locale: "en" },
+  recipient: { userId: 1, locale: "en" },
 };
 
 const makeStore = (subscriptions: ReturnType<typeof sub>[]): NotificationStore =>

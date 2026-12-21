@@ -102,13 +102,6 @@ VAPID_PRIVATE_KEY=<same command, private half>
 VAPID_SUBJECT=mailto:support@furqan.app
 NEXT_PUBLIC_VAPID_PUBLIC_KEY=<same value as VAPID_PUBLIC_KEY — exposed client-side>
 
-# Notification system — email (falls back to a log-only transport if unset)
-SMTP_HOST=<your SMTP host>
-SMTP_PORT=587
-SMTP_USER=<your SMTP user>
-SMTP_PASS=<your SMTP password>
-EMAIL_FROM=no-reply@furqan.app
-
 # Notification system — cron reminder dispatch
 CRON_SECRET=<run `openssl rand -base64 32` locally to generate>
 ```
