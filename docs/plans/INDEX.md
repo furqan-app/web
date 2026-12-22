@@ -2,7 +2,7 @@
 
 Generated from each plan's YAML frontmatter by `.claude/skills/scripts/gen-plans-index.sh` ([ADR 0059](../architecture/adr/0059-plan-lifecycle-frontmatter-and-index.md)). Do not hand-edit — regenerate after adding or changing a plan.
 
-146 active plans.
+147 active plans.
 
 104 finished plans are archived — see [archive/INDEX.md](archive/INDEX.md). Never load an archived plan for background context; its durable content lives in `docs/architecture/decisions/*.md` + ADRs.
 
@@ -36,6 +36,7 @@ Generated from each plan's YAML frontmatter by `.claude/skills/scripts/gen-plans
 | ci | [Local E2E runs against a production build, like CI](local-e2e-build-path.md) | implemented | chore |
 | ci | [Security - safe same-major patches for critical and high runtime packages](patch-critical-high-runtime-deps.md) | implemented | chore |
 | ci | [Security cleanup - remove unused packages and move @capacitor/cli to devDependencies](cleanup-unused-packages.md) | implemented | chore |
+| ci | [Security: Update dev/build tools & safe transitive lockfile dependencies](update-dev-build-deps.md) | implemented | chore |
 | ci | [Skip visual e2e on config-only PRs](skip-e2e-config-changes.md) | implemented | feature |
 | ci | [Visual E2E Testing in the Workflow](visual-e2e-testing.md) | implemented | feature |
 | db | [Adopt Prisma Migrations for furqan_app](adopt-prisma-migrations.md) | implemented | feature |
