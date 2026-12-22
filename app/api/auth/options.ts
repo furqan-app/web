@@ -62,7 +62,7 @@ export const authOptions: NextAuthOptions = {
     // Every OAuth/sign-in failure becomes a redirect, never a throw, so the
     // instrumentation onRequestError hook never sees these — this logger is
     // the sole Sentry capture path (verified payload shapes against
-    // next-auth@4.24.10 core/routes/*: Error objects + provider ids only).
+    // next-auth@4.24.15 core/routes/*: Error objects + provider ids only).
     error: (code: string, ...message: unknown[]) => {
       getLogger().error(`auth.nextauth.${code}`, {
         detail: toLogDetail(message),
