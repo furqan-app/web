@@ -80,7 +80,7 @@
   "devDependencies": {
     "@babel/parser": "^7.26.2",
     "@babel/traverse": "^7.25.9",
-    "@capacitor/cli": "^8.5.2",
+    "@capacitor/cli": "^8.7.1",
     "@playwright/test": "^1.61.1",
     "@svgr/webpack": "^8.1.0",
     "@types/node": "^20.19.0",
