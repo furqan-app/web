@@ -5,7 +5,7 @@ import { act, create, type ReactTestRenderer } from "react-test-renderer";
 import { MemorizationListeningWave } from "./MemorizationListeningWave";
 
 declare global {
-  // eslint-disable-next-line no-var
+
   var IS_REACT_ACT_ENVIRONMENT: boolean | undefined;
 }
 
@@ -86,10 +86,11 @@ describe("MemorizationListeningWave", () => {
         <MemorizationListeningWave active subscribeLevel={subscribeLevel} />,
         {
           createNodeMock: (el) => {
-            if (el.props.className?.includes("opacity-20")) {
+            const className = (el.props as { className?: string })?.className;
+            if (className?.includes("opacity-20")) {
               return { style: outerStyle, getClientRects: () => [{ width: 36 }] };
             }
-            if (el.props.className?.includes("opacity-30")) {
+            if (className?.includes("opacity-30")) {
               return { style: innerStyle, getClientRects: () => [{ width: 36 }] };
             }
             return { style: barStyle, getClientRects: () => [{ width: 36 }] };
@@ -169,7 +170,9 @@ describe("MemorizationListeningWave", () => {
         <MemorizationListeningWave active subscribeLevel={subscribeLevel} />,
         {
           createNodeMock: (el) => ({
-            style: el.props.className?.includes("opacity-20") ? outerStyle : {},
+            style: (el.props as { className?: string })?.className?.includes("opacity-20")
+              ? outerStyle
+              : {},
             getClientRects: () => [{ width: 36 }],
           }),
         },

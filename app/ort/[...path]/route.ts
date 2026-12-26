@@ -11,7 +11,7 @@ const ALLOWED_FILENAMES = new Set([
   "ort-wasm-simd-threaded.wasm",
 ]);
 
-type RouteContext = { params: { path: string[] } };
+type RouteContext = { params: Promise<{ path: string[] }> };
 
 function notFound(): Response {
   return new Response("Not Found", {
@@ -84,7 +84,7 @@ async function handle(
   method: "GET" | "HEAD",
   { params }: RouteContext,
 ): Promise<Response> {
-  const segments = params?.path;
+  const segments = (await params)?.path;
   if (!Array.isArray(segments) || segments.length !== 2) {
     return notFound();
   }

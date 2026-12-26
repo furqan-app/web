@@ -14,7 +14,7 @@ on:
       - ".mcp.json"
       - ".mcp.json.example"
       - "furqan-workflow.excalidraw"
-      - ".eslintrc.json"
+      - "eslint.config.mjs"
       - "tsconfig.json"
 
 permissions:
@@ -43,7 +43,7 @@ jobs:
 
       - uses: actions/setup-node@v5
         with:
-          node-version: 20
+          node-version: 22
           cache: npm
 
       - run: npm ci

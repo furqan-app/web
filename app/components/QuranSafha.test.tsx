@@ -102,7 +102,7 @@ describe("QuranSafha mobile orientation and footer", () => {
       return (el.props?.className ?? "").includes("fq-safha-ribbon");
     });
     expect(ribbonElements).toHaveLength(0);
-    renderer?.unmount();
+    act(() => { renderer?.unmount(); });
   });
 
   it("renders mobile open-book indicator aligned to the outer left edge for even (left) pages", async () => {
@@ -142,7 +142,7 @@ describe("QuranSafha mobile orientation and footer", () => {
     expect(activeNumeral).toBeDefined();
     expect(activeNumeral.props.className).toContain("text-[11px]");
     expect(activeNumeral.children).toContain("٢٠");
-    renderer?.unmount();
+    act(() => { renderer?.unmount(); });
   });
 
   it("renders mobile open-book indicator aligned to the outer right edge for odd (right) pages", async () => {
@@ -182,7 +182,7 @@ describe("QuranSafha mobile orientation and footer", () => {
     expect(activeNumeral).toBeDefined();
     expect(activeNumeral.props.className).toContain("text-[11px]");
     expect(activeNumeral.children).toContain("٢١");
-    renderer?.unmount();
+    act(() => { renderer?.unmount(); });
   });
 
   it("renders 3-digit page numbers with text-[9px] tracking-tight inside open-book indicator", async () => {
@@ -209,7 +209,7 @@ describe("QuranSafha mobile orientation and footer", () => {
     expect(activeNumeral.props.className).toContain("tracking-tight");
     expect(activeNumeral.props.className).toContain("pl-1");
     expect(activeNumeral.children).toContain("٥٦٢");
-    renderer?.unmount();
+    act(() => { renderer?.unmount(); });
   });
 
   it("preserves centered diamonds footer for md+ screens", async () => {
@@ -231,7 +231,7 @@ describe("QuranSafha mobile orientation and footer", () => {
     const desktopFooter = root.find((el) => (el.props?.className ?? "").includes("hidden md:flex"));
     expect(desktopFooter).toBeDefined();
     expect(desktopFooter.children).toBeDefined();
-    renderer?.unmount();
+    act(() => { renderer?.unmount(); });
   });
 
   it("shows the skeleton when the page's face is not registered, even though check() reports true (#833)", async () => {
@@ -255,6 +255,6 @@ describe("QuranSafha mobile orientation and footer", () => {
     expect(
       root.findAll((el) => (el.props?.className ?? "").includes("fq-skeleton-lines")),
     ).not.toHaveLength(0);
-    renderer?.unmount();
+    act(() => { renderer?.unmount(); });
   });
 });

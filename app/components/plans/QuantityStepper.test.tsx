@@ -1,12 +1,18 @@
+import React from "react";
 import { describe, it, expect, vi } from "vitest";
 import { create, act } from "react-test-renderer";
 import { QuantityStepper } from "./QuantityStepper";
 
 declare global {
-  // eslint-disable-next-line no-var
+
   var IS_REACT_ACT_ENVIRONMENT: boolean | undefined;
 }
 globalThis.IS_REACT_ACT_ENVIRONMENT = true;
+function mount(el: React.ReactElement) {
+  let r!: ReturnType<typeof create>;
+  act(() => { r = create(el); });
+  return r;
+}
 
 describe("QuantityStepper Component", () => {
   it("transitions smoothly 0.5 <-> 1 <-> 2 when min is 0.5 and step is 1", () => {
@@ -15,7 +21,7 @@ describe("QuantityStepper Component", () => {
       value = next;
     });
 
-    const renderer = create(
+    const renderer = mount(
       <QuantityStepper
         value={value}
         onChange={onChange}
@@ -38,14 +44,16 @@ describe("QuantityStepper Component", () => {
     expect(onChange).toHaveBeenLastCalledWith(1);
 
     // 3. Re-render with value 1
-    renderer.update(
+    act(() => {
+      renderer.update(
       <QuantityStepper
         value={1}
         onChange={onChange}
         min={0.5}
         step={1}
       />
-    );
+      );
+    });
     expect(root.findByProps({ "aria-label": "-" }).props.disabled).toBe(false);
 
     // 4. Click plus from 1 -> should be 2
@@ -55,14 +63,16 @@ describe("QuantityStepper Component", () => {
     expect(onChange).toHaveBeenLastCalledWith(2);
 
     // 5. Re-render with value 2
-    renderer.update(
+    act(() => {
+      renderer.update(
       <QuantityStepper
         value={2}
         onChange={onChange}
         min={0.5}
         step={1}
       />
-    );
+      );
+    });
 
     // 6. Click minus from 2 -> should be 1
     act(() => {
@@ -71,14 +81,16 @@ describe("QuantityStepper Component", () => {
     expect(onChange).toHaveBeenLastCalledWith(1);
 
     // 7. Re-render with value 1
-    renderer.update(
+    act(() => {
+      renderer.update(
       <QuantityStepper
         value={1}
         onChange={onChange}
         min={0.5}
         step={1}
       />
-    );
+      );
+    });
 
     // 8. Click minus from 1 -> should be 0.5
     act(() => {
@@ -89,7 +101,7 @@ describe("QuantityStepper Component", () => {
 
   it("commits typed '0.5' and '1' values correctly", () => {
     const onChange = vi.fn();
-    const renderer = create(
+    const renderer = mount(
       <QuantityStepper
         value={1}
         onChange={onChange}
@@ -119,7 +131,7 @@ describe("QuantityStepper Component", () => {
       value = next;
     });
 
-    const renderer = create(
+    const renderer = mount(
       <QuantityStepper
         value={value}
         onChange={onChange}

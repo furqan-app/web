@@ -7,7 +7,7 @@ import type { MemorizationContextValue } from "@/app/contexts/MemorizationContex
 type TrackerStatus = MemorizationContextValue["status"];
 
 declare global {
-  // eslint-disable-next-line no-var
+
   var IS_REACT_ACT_ENVIRONMENT: boolean | undefined;
 }
 

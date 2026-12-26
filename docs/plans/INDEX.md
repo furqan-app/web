@@ -2,7 +2,7 @@
 
 Generated from each plan's YAML frontmatter by `.claude/skills/scripts/gen-plans-index.sh` ([ADR 0059](../architecture/adr/0059-plan-lifecycle-frontmatter-and-index.md)). Do not hand-edit — regenerate after adding or changing a plan.
 
-148 active plans.
+149 active plans.
 
 104 finished plans are archived — see [archive/INDEX.md](archive/INDEX.md). Never load an archived plan for background context; its durable content lives in `docs/architecture/decisions/*.md` + ADRs.
 
@@ -34,6 +34,7 @@ Generated from each plan's YAML frontmatter by `.claude/skills/scripts/gen-plans
 | ci | [CI Quality Gate: PR Lint, Typecheck & Vitest Workflow](ci-quality-gate.md) | implemented | feature |
 | ci | [Dev Ergonomics: Local Dev Server for Playwright & Build Worker CPU Limit](local-build-and-test-ergonomics.md) | implemented | feature |
 | ci | [Local E2E runs against a production build, like CI](local-e2e-build-path.md) | implemented | chore |
+| ci | [Next 16 foundation: Next + React 19 + next-intl 4 + ESLint 9 + async sweep](next16-foundation.md) | implemented | chore |
 | ci | [Security - safe same-major patches for critical and high runtime packages](patch-critical-high-runtime-deps.md) | implemented | chore |
 | ci | [Security cleanup - remove unused packages and move @capacitor/cli to devDependencies](cleanup-unused-packages.md) | implemented | chore |
 | ci | [Security: Update @capacitor/cli to 8.7.1 (tar 8, xcode 4) and document deferrals](capacitor-cli-tar8.md) | implemented | chore |

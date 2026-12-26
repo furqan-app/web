@@ -53,7 +53,7 @@ const req = (path: string[], method: "GET" | "HEAD" = "GET") =>
     method,
   });
 
-const ctx = (path: string[]) => ({ params: { path } });
+const ctx = (path: string[]) => ({ params: Promise.resolve({ path }) });
 
 describe("app/ort/[...path] route handler", () => {
   beforeEach(() => {

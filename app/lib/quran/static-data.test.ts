@@ -103,7 +103,7 @@ describe("static-data & getPageWords", () => {
 describe("GET /api/quran/verses/[verseKey]", () => {
   it("returns normalized verse text with words_uthmani_hafs and plain text stripping ۞", async () => {
     const req1 = new NextRequest("http://localhost:3000/api/quran/verses/1:1");
-    const res1 = await getVerseText(req1, { params: { verseKey: "1:1" } });
+    const res1 = await getVerseText(req1, { params: Promise.resolve({ verseKey: "1:1" }) });
     const body1 = await res1.json();
     expect(body1.code).toBe(200);
     expect(body1.data.verse_key).toBe("1:1");
@@ -112,7 +112,7 @@ describe("GET /api/quran/verses/[verseKey]", () => {
 
     // Verse 2:142 starts with rub marker ۞ in raw text_uthmani.
     const req2 = new NextRequest("http://localhost:3000/api/quran/verses/2:142");
-    const res2 = await getVerseText(req2, { params: { verseKey: "2:142" } });
+    const res2 = await getVerseText(req2, { params: Promise.resolve({ verseKey: "2:142" }) });
     const body2 = await res2.json();
     expect(body2.code).toBe(200);
     expect(body2.data.text_uthmani).toContain("۞");
@@ -120,7 +120,7 @@ describe("GET /api/quran/verses/[verseKey]", () => {
 
     // Underscore separator normalizes to canonical colon key.
     const reqAlt = new NextRequest("http://localhost:3000/api/quran/verses/1_1");
-    const resAlt = await getVerseText(reqAlt, { params: { verseKey: "1_1" } });
+    const resAlt = await getVerseText(reqAlt, { params: Promise.resolve({ verseKey: "1_1" }) });
     const bodyAlt = await resAlt.json();
     expect(bodyAlt.code).toBe(200);
     expect(bodyAlt.data.verse_key).toBe("1:1");
@@ -128,14 +128,14 @@ describe("GET /api/quran/verses/[verseKey]", () => {
 
   it("returns 422 on invalid format and 404 on unknown verse", async () => {
     const badReq = new NextRequest("http://localhost:3000/api/quran/verses/bad");
-    const badRes = await getVerseText(badReq, { params: { verseKey: "bad" } });
+    const badRes = await getVerseText(badReq, { params: Promise.resolve({ verseKey: "bad" }) });
     expect((await badRes.json()).code).toBe(422);
 
     const missingReq = new NextRequest(
       "http://localhost:3000/api/quran/verses/999:1",
     );
     const missingRes = await getVerseText(missingReq, {
-      params: { verseKey: "999:1" },
+      params: Promise.resolve({ verseKey: "999:1" }),
     });
     expect((await missingRes.json()).code).toBe(404);
   });
@@ -147,7 +147,7 @@ describe("GET /api/quran/pages/[pageId]/bounds", () => {
       "http://localhost:3000/api/quran/pages/120/bounds?mushaf=2",
     );
     const body2 = await (
-      await getPageBounds(req2, { params: { pageId: "120" } })
+      await getPageBounds(req2, { params: Promise.resolve({ pageId: "120" }) })
     ).json();
     expect(body2.code).toBe(200);
     expect(body2.data).toEqual({
@@ -161,7 +161,7 @@ describe("GET /api/quran/pages/[pageId]/bounds", () => {
       "http://localhost:3000/api/quran/pages/120/bounds?mushaf=19",
     );
     const body19 = await (
-      await getPageBounds(req19, { params: { pageId: "120" } })
+      await getPageBounds(req19, { params: Promise.resolve({ pageId: "120" }) })
     ).json();
     expect(body19.code).toBe(200);
     expect(body19.data).toEqual({
@@ -175,7 +175,7 @@ describe("GET /api/quran/pages/[pageId]/bounds", () => {
       "http://localhost:3000/api/quran/pages/120/bounds?mushaf=999",
     );
     const bodyFallback = await (
-      await getPageBounds(reqFallback, { params: { pageId: "120" } })
+      await getPageBounds(reqFallback, { params: Promise.resolve({ pageId: "120" }) })
     ).json();
     expect(bodyFallback.data).toEqual(body2.data);
   });
@@ -185,7 +185,7 @@ describe("GET /api/quran/pages/[pageId]/bounds", () => {
       "http://localhost:3000/api/quran/pages/abc/bounds",
     );
     expect(
-      (await (await getPageBounds(badReq, { params: { pageId: "abc" } })).json())
+      (await (await getPageBounds(badReq, { params: Promise.resolve({ pageId: "abc" }) })).json())
         .code,
     ).toBe(422);
 
@@ -195,7 +195,7 @@ describe("GET /api/quran/pages/[pageId]/bounds", () => {
     expect(
       (
         await (
-          await getPageBounds(missingReq, { params: { pageId: "605" } })
+          await getPageBounds(missingReq, { params: Promise.resolve({ pageId: "605" }) })
         ).json()
       ).code,
     ).toBe(404);
@@ -208,7 +208,7 @@ describe("GET /api/quran/juz/[juzNumber]/bounds", () => {
       "http://localhost:3000/api/quran/juz/1/bounds",
     );
     const body1 = await (
-      await getJuzBounds(req1, { params: { juzNumber: "1" } })
+      await getJuzBounds(req1, { params: Promise.resolve({ juzNumber: "1" }) })
     ).json();
     expect(body1.code).toBe(200);
     expect(body1.data).toEqual({
@@ -222,7 +222,7 @@ describe("GET /api/quran/juz/[juzNumber]/bounds", () => {
       "http://localhost:3000/api/quran/juz/30/bounds",
     );
     const body30 = await (
-      await getJuzBounds(req30, { params: { juzNumber: "30" } })
+      await getJuzBounds(req30, { params: Promise.resolve({ juzNumber: "30" }) })
     ).json();
     expect(body30.code).toBe(200);
     expect(body30.data.firstVerseKey).toBe("78:1");
@@ -237,7 +237,7 @@ describe("GET /api/quran/juz/[juzNumber]/bounds", () => {
         `http://localhost:3000/api/quran/juz/${bad}/bounds`,
       );
       const body = await (
-        await getJuzBounds(req, { params: { juzNumber: bad } })
+        await getJuzBounds(req, { params: Promise.resolve({ juzNumber: bad }) })
       ).json();
       expect(body.code).toBe(422);
     }
@@ -250,7 +250,7 @@ describe("GET /api/quran/verses/[verseKey]/stop-point", () => {
       "http://localhost:3000/api/quran/verses/5:77/stop-point?scope=page&mushaf=2",
     );
     expect(
-      (await (await getStopPoint(reqP2, { params: { verseKey: "5:77" } })).json())
+      (await (await getStopPoint(reqP2, { params: Promise.resolve({ verseKey: "5:77" }) })).json())
         .data,
     ).toEqual({ verseKey: "5:82", chapterId: 5 });
 
@@ -258,7 +258,7 @@ describe("GET /api/quran/verses/[verseKey]/stop-point", () => {
       "http://localhost:3000/api/quran/verses/5:77/stop-point?scope=page&mushaf=19",
     );
     expect(
-      (await (await getStopPoint(reqP19, { params: { verseKey: "5:77" } })).json())
+      (await (await getStopPoint(reqP19, { params: Promise.resolve({ verseKey: "5:77" }) })).json())
         .data,
     ).toEqual({ verseKey: "5:77", chapterId: 5 });
 
@@ -268,7 +268,7 @@ describe("GET /api/quran/verses/[verseKey]/stop-point", () => {
     expect(
       (
         await (
-          await getStopPoint(reqRubFirst, { params: { verseKey: "2:142" } })
+          await getStopPoint(reqRubFirst, { params: Promise.resolve({ verseKey: "2:142" }) })
         ).json()
       ).data,
     ).toEqual({ verseKey: "2:142", chapterId: 2 });
@@ -279,7 +279,7 @@ describe("GET /api/quran/verses/[verseKey]/stop-point", () => {
     expect(
       (
         await (
-          await getStopPoint(reqRub, { params: { verseKey: "2:142" } })
+          await getStopPoint(reqRub, { params: Promise.resolve({ verseKey: "2:142" }) })
         ).json()
       ).data,
     ).toEqual({ verseKey: "2:157", chapterId: 2 });
@@ -290,7 +290,7 @@ describe("GET /api/quran/verses/[verseKey]/stop-point", () => {
       "http://localhost:3000/api/quran/verses/2:142/stop-point?scope=hizb",
     );
     const bodyHizb = await (
-      await getStopPoint(reqHizb, { params: { verseKey: "2:142" } })
+      await getStopPoint(reqHizb, { params: Promise.resolve({ verseKey: "2:142" }) })
     ).json();
     expect(bodyHizb.code).toBe(200);
     expect(bodyHizb.data).toEqual({
@@ -303,7 +303,7 @@ describe("GET /api/quran/verses/[verseKey]/stop-point", () => {
       "http://localhost:3000/api/quran/verses/2:142/stop-point?scope=juz",
     );
     const bodyJuz = await (
-      await getStopPoint(reqJuz, { params: { verseKey: "2:142" } })
+      await getStopPoint(reqJuz, { params: Promise.resolve({ verseKey: "2:142" }) })
     ).json();
     expect(bodyJuz.code).toBe(200);
     expect(bodyJuz.data).toEqual({
@@ -365,7 +365,7 @@ describe("GET /api/quran/verses/[verseKey]/stop-point", () => {
     expect(
       (
         await (
-          await getStopPoint(badScope, { params: { verseKey: "1:1" } })
+          await getStopPoint(badScope, { params: Promise.resolve({ verseKey: "1:1" }) })
         ).json()
       ).code,
     ).toBe(422);
@@ -376,7 +376,7 @@ describe("GET /api/quran/verses/[verseKey]/stop-point", () => {
     expect(
       (
         await (
-          await getStopPoint(missingVerse, { params: { verseKey: "999:1" } })
+          await getStopPoint(missingVerse, { params: Promise.resolve({ verseKey: "999:1" }) })
         ).json()
       ).code,
     ).toBe(404);

@@ -1,3 +1,4 @@
+import React from "react";
 import { describe, it, expect, vi, beforeEach } from "vitest";
 import { create, act } from "react-test-renderer";
 import { Bookmark } from "lucide-react";
@@ -26,10 +27,15 @@ import { EmptyStateCard } from "../EmptyStateCard";
 import { SegmentedTabs } from "../SegmentedTabs";
 
 declare global {
-  // eslint-disable-next-line no-var
+
   var IS_REACT_ACT_ENVIRONMENT: boolean | undefined;
 }
 globalThis.IS_REACT_ACT_ENVIRONMENT = true;
+function mount(el: React.ReactElement) {
+  let r!: ReturnType<typeof create>;
+  act(() => { r = create(el); });
+  return r;
+}
 
 describe("Shared UI primitives", () => {
   beforeEach(() => {
@@ -39,7 +45,7 @@ describe("Shared UI primitives", () => {
   });
 
   it("PageShell renders <main> with requested maxWidth", () => {
-    const renderer = create(
+    const renderer = mount(
       <PageShell maxWidth="6xl">
         <span>content</span>
       </PageShell>,
@@ -50,7 +56,7 @@ describe("Shared UI primitives", () => {
   });
 
   it("PageHeader renders centered H1, subtitle, and .fq-rule-mark ornaments", () => {
-    const renderer = create(
+    const renderer = mount(
       <PageHeader title="Shared Mushaf" subtitle="Share with others" />,
     );
     const h1 = renderer.root.findByType("h1");
@@ -70,7 +76,7 @@ describe("Shared UI primitives", () => {
   });
 
   it("PageHeader keeps action CTA inside <header> when action slot is provided", () => {
-    const renderer = create(
+    const renderer = mount(
       <PageHeader
         title="Plans"
         action={<button type="button">New wird</button>}
@@ -94,7 +100,7 @@ describe("Shared UI primitives", () => {
   });
 
   it("SurfaceCard applies .fq-card and differentiates default vs hero variants", () => {
-    const defaultRenderer = create(
+    const defaultRenderer = mount(
       <SurfaceCard data-testid="default-card">
         <span>body</span>
       </SurfaceCard>,
@@ -103,7 +109,7 @@ describe("Shared UI primitives", () => {
     expect(defaultCard.props.className).toContain("fq-card");
     expect(defaultCard.props.className).not.toContain("fq-card-hero");
 
-    const heroRenderer = create(
+    const heroRenderer = mount(
       <SurfaceCard variant="hero" padding="lg" data-testid="card">
         <span>body</span>
       </SurfaceCard>,
@@ -115,7 +121,7 @@ describe("Shared UI primitives", () => {
   });
 
   it("SignedOutCard routes sign-in to Google web or native sign-in", () => {
-    const renderer = create(
+    const renderer = mount(
       <SignedOutCard
         icon={Bookmark}
         description="Sign in to view"
@@ -137,7 +143,7 @@ describe("Shared UI primitives", () => {
   });
 
   it("EmptyStateCard renders variants, title, hint, and centered action", () => {
-    const cardRenderer = create(
+    const cardRenderer = mount(
       <EmptyStateCard
         variant="card"
         icon={<span>icon</span>}
@@ -159,12 +165,12 @@ describe("Shared UI primitives", () => {
     expect(actionWrapper).toBeDefined();
     expect(cardRenderer.root.findByType("button").props.children).toBe("Add");
 
-    const groupRenderer = create(
+    const groupRenderer = mount(
       <EmptyStateCard variant="group" icon={<span>i</span>} title="Grouped" />,
     );
     expect(groupRenderer.root.findAllByType("div")[0].props.className).toContain("fq-section-group");
 
-    const plainRenderer = create(
+    const plainRenderer = mount(
       <EmptyStateCard variant="plain" icon={<span>i</span>} title="Plain" />,
     );
     const plainClass = plainRenderer.root.findAllByType("div")[0].props.className;
@@ -174,7 +180,7 @@ describe("Shared UI primitives", () => {
 
   it("SegmentedTabs sets tablist/tab semantics, ids, badge, srOnlyTestId, and switches value", () => {
     const onChange = vi.fn();
-    const renderer = create(
+    const renderer = mount(
       <SegmentedTabs
         value="today"
         onChange={onChange}

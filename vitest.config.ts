@@ -22,6 +22,11 @@ export default defineConfig({
     },
   },
   test: {
+    server: {
+      deps: {
+        inline: ["next-intl"],
+      },
+    },
     include: [
       "app/**/*.test.{ts,tsx}",
       "lib/**/*.test.{ts,tsx}",

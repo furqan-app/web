@@ -135,12 +135,10 @@ const withSerwist = withSerwistInit({
 
 /** @type {import('next').NextConfig} */
 const nextConfig = {
-  eslint: {
-    ignoreDuringBuilds: true,
-  },
-  // Required pre-Next-15 for instrumentation.ts to run (see ADR 0017).
+  // Disable Next 16's automatic AGENTS.md mutations during `next dev`.
+  agentRules: false,
   experimental: {
-    instrumentationHook: true,
+    agentUpgrade: false,
     // Limit static generation worker concurrency on local builds to 2 CPUs (or NEXT_BUILD_CPUS)
     // to avoid pinning all host CPU cores and freezing the system on 1,208 pages. CI uses all runner cores.
     cpus: process.env.CI
@@ -181,9 +179,9 @@ const nextConfig = {
       use: ['@svgr/webpack'],
     })
 
-    // @tilawa/core@2.0.1 uses ES2025 `with { type: "json" }` import attributes,
-    // which Next.js 14's Webpack 5 / acorn parser rejects; strip only the
-    // attribute so Webpack handles the JSON import natively (ADR 0080).
+    // @tilawa/core@2.0.1 uses ES2025 `with { type: "json" }` import attributes;
+    // keep stripping only the attribute in our webpack loader while webpack is
+    // active for predictable JSON bundling across parser versions (ADR 0080).
     config.module.rules.push({
       test: /node_modules[\\/]@tilawa[\\/]core[\\/]dist[\\/].*\.js$/,
       use: [
@@ -196,8 +194,8 @@ const nextConfig = {
     })
 
     // Default `onnxruntime-web/all` resolves to `dist/ort.all.bundle.min.mjs`,
-    // which fails Next.js 14 Terser (`import.meta`) and pulls the 28.3 MB
-    // JSEP/WebGPU WASM binary even though `@tilawa/core/web` hardcodes
+    // which pulls the 28.3 MB JSEP/WebGPU WASM binary (and failed older Terser
+    // passes on `import.meta`) even though `@tilawa/core/web` hardcodes
     // `providers: ["wasm"]`. Alias to pure-WASM `ort.wasm.min.js` (49 KB,
     // zero `import.meta`; loads 14.2 MB `ort-wasm-simd-threaded.wasm` from
     // same-origin `/ort/1.30.0/` cached by `app/sw.ts` — ADR 0080 Addendum 2).

@@ -40,7 +40,7 @@ Active decisions for testing & CI — Playwright e2e, CI gates, dev ergonomics. 
 
 **Status:** active
 
-**Decision:** `.github/workflows/e2e.yml` uses `on.pull_request.paths-ignore` (not an allowlist) to skip the suite when every changed file in a PR matches: `docs/**`, `.claude/**`, `.agents/**`, `.opencode/**`, `**/*.md`, `.mcp.json`, `.mcp.json.example`, `furqan-workflow.excalidraw`, `.eslintrc.json`, `tsconfig.json`. See `docs/plans/skip-e2e-config-changes.md`.
+**Decision:** `.github/workflows/e2e.yml` uses `on.pull_request.paths-ignore` (not an allowlist) to skip the suite when every changed file in a PR matches: `docs/**`, `.claude/**`, `.agents/**`, `.opencode/**`, `**/*.md`, `.mcp.json`, `.mcp.json.example`, `furqan-workflow.excalidraw`, `eslint.config.mjs`, `tsconfig.json`. See `docs/plans/skip-e2e-config-changes.md`.
 
 **Rationale:** An ignore-list defaults safe — any new/unrecognized path still triggers the suite. An allowlist would default unsafe, silently skipping e2e for new UI-affecting paths until someone remembers to add them.
 
@@ -54,14 +54,14 @@ Active decisions for testing & CI — Playwright e2e, CI gates, dev ergonomics. 
 
 **Status:** active
 
-**Decision:** `.github/workflows/ci.yml` runs on every `pull_request` as a fast, database-free quality gate executing `npm run lint`, `npm run type-check` (`tsc --noEmit`), and `npm test` (`vitest run`) sequentially on a single runner. It uses `concurrency` cancellation and `on.pull_request.paths-ignore` for `docs/**`, `.claude/**`, `.agents/**`, `.opencode/**`, `**/*.md`, `.mcp.json`, `.mcp.json.example`, `furqan-workflow.excalidraw`. See `docs/plans/ci-quality-gate.md`.
+**Decision:** `.github/workflows/ci.yml` runs on every `pull_request` as a fast, database-free quality gate executing `npm run lint`, `npm run type-check` (`next typegen && tsc --noEmit`), and `npm test` (`vitest run`) sequentially on a single runner. It uses `concurrency` cancellation and `on.pull_request.paths-ignore` for `docs/**`, `.claude/**`, `.agents/**`, `.opencode/**`, `**/*.md`, `.mcp.json`, `.mcp.json.example`, `furqan-workflow.excalidraw`. See `docs/plans/ci-quality-gate.md`.
 
 **Rationale:** Provides instant feedback on PRs without provisioning Docker containers or MySQL databases, while catching lint, TypeScript, and unit test regressions before merging.
 
 **Constraints:**
-- Do not ignore `.eslintrc.json` or `tsconfig.json` in `ci.yml` — configuration changes must trigger lint and type-checking.
+- Do not ignore `eslint.config.mjs` or `tsconfig.json` in `ci.yml` — configuration changes must trigger lint and type-checking.
 - Must not depend on running database containers; client generation is handled offline via `npm ci`'s `postinstall`.
-- `next-env.d.ts` is tracked in git (unignored) so `tsc --noEmit` runs deterministically without relying on prior `next lint` generation.
+- `next-env.d.ts` is tracked in git (unignored) and updated by `next typegen` (including `.next/dev/types` for Next 16) so `npm run type-check` runs deterministically on clean checkouts.
 - Quality steps run with `if: steps.install.outcome == 'success'` so all diagnostics run after successful install, but skip cleanly if dependency installation fails.
 
 ---

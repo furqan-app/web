@@ -6,8 +6,9 @@ import { toVersePlainText } from "@/app/utils/share-verse";
 
 export async function GET(
   _request: NextRequest,
-  { params }: { params: { verseKey: string } },
+  context: { params: Promise<{ verseKey: string }> },
 ) {
+  const params = await context.params;
   const rawKey = decodeURIComponent(params.verseKey).trim();
   if (!/^(\d{1,3})\s*[:_]\s*(\d{1,3})$/.test(rawKey)) {
     return jsonResponse({ code: 422, message: "Invalid verse key format" });

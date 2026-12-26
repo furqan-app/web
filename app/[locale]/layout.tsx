@@ -33,10 +33,13 @@ import { NativePushTapListener } from "@components/shell/NativePushTapListener";
 import { NativeSignInErrorNotice } from "@components/shell/NativeSignInErrorNotice";
 import { NativeBackButtonListener } from "@components/shell/NativeBackButtonListener";
 import { NativeShellSync } from "@components/shell/NativeShellSync";
-import "../globals.css";
 import { getLanguageDirection } from "../utils/i18n";
 import { Locale } from "../types/config";
+import { DocumentShell, sharedMetadata, sharedViewport } from "@components/DocumentShell";
 import SessionProvider from "@/app/providers/SessionProvider";
+
+export const metadata = sharedMetadata;
+export const viewport = sharedViewport;
 
 export function generateStaticParams() {
   return routing.locales.map((locale) => ({ locale }));
@@ -44,24 +47,27 @@ export function generateStaticParams() {
 
 export default async function LocaleLayout({
   children,
-  params: { locale },
+  params,
 }: {
   children: React.ReactNode;
-  params: { locale: Locale };
+  params: Promise<{ locale: string }>;
 }) {
-  if (!routing.locales.includes(locale)) {
+  const { locale: rawLocale } = await params;
+  if (!routing.locales.includes(rawLocale as Locale)) {
     notFound();
   }
+  const locale = rawLocale as Locale;
 
   setRequestLocale(locale);
 
   const messages = await getMessages();
 
   return (
-    <div
-      dir={getLanguageDirection(locale)}
-      className="bg-background antialiased"
-    >
+    <DocumentShell locale={locale}>
+      <div
+        dir={getLanguageDirection(locale)}
+        className="bg-background antialiased"
+      >
       <NextIntlClientProvider messages={messages}>
         <SessionProvider>
           <DesktopQuranFontSizeProvider>
@@ -111,6 +117,7 @@ export default async function LocaleLayout({
           </DesktopQuranFontSizeProvider>
         </SessionProvider>
       </NextIntlClientProvider>
-    </div>
+      </div>
+    </DocumentShell>
   );
 }

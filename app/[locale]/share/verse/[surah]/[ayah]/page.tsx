@@ -16,7 +16,7 @@ export const revalidate = 300;
 export const dynamicParams = true;
 
 type ShareVersePageProps = {
-  params: { locale: Locale; surah: string; ayah: string };
+  params: Promise<{ locale: Locale; surah: string; ayah: string }>;
 };
 
 function redirectPath(locale: Locale, pageNumber: number, verseKey: string): string {
@@ -28,7 +28,7 @@ function redirectPath(locale: Locale, pageNumber: number, verseKey: string): str
   })}`;
 }
 
-async function resolve({ locale, surah, ayah }: ShareVersePageProps["params"]) {
+async function resolve({ locale, surah, ayah }: Awaited<ShareVersePageProps["params"]>) {
   if (!routing.locales.includes(locale)) return null;
   const surahNum = parseSegment(surah);
   const ayahNum = parseSegment(ayah);
@@ -39,10 +39,11 @@ async function resolve({ locale, surah, ayah }: ShareVersePageProps["params"]) {
 export async function generateMetadata({
   params,
 }: ShareVersePageProps): Promise<Metadata> {
-  const data = await resolve(params);
+  const resolvedParams = await params;
+  const data = await resolve(resolvedParams);
   if (!data) notFound();
 
-  const { locale } = params;
+  const { locale } = resolvedParams;
   const t = await getTranslations({ locale, namespace: "markModal" });
   const surahName = locale === "ar" ? data.surahNameArabic : data.surahNameSimple;
   const ref = t("shareVersePageTitle", {
@@ -77,10 +78,11 @@ export async function generateMetadata({
 }
 
 export default async function ShareVersePage({ params }: ShareVersePageProps) {
-  const { locale } = params;
+  const resolvedParams = await params;
+  const { locale } = resolvedParams;
   setRequestLocale(locale);
 
-  const data = await resolve(params);
+  const data = await resolve(resolvedParams);
   if (!data) notFound();
 
   const t = await getTranslations({ locale, namespace: "markModal" });

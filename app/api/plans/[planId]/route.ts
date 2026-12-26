@@ -48,7 +48,7 @@ async function cancelDedicatedIfLeavingActive(
 ): Promise<void> {
   if (newStatus !== undefined && newStatus !== "active") {
     try {
-      const deps = getNotificationDeps();
+      const deps = await getNotificationDeps();
       await cancelDedicatedWirdReminder(userId, planId, deps.store);
     } catch (err) {
       console.error(
@@ -81,7 +81,7 @@ async function rederiveDedicatedIfCadenceChanged(
     if (before.recurrence === after.recurrence && before.weekday === after.weekday) {
       return;
     }
-    const deps = getNotificationDeps();
+    const deps = await getNotificationDeps();
     const row = await deps.store.getScheduledReminderByDedupeKey(
       `plans.daily_reminder:${userId}:plan:${planId}`
     );
@@ -118,8 +118,9 @@ async function rederiveDedicatedIfCadenceChanged(
  */
 export async function PATCH(
   request: NextRequest,
-  { params }: { params: { planId: string } }
+  context: { params: Promise<{ planId: string }> }
 ) {
+  const params = await context.params;
   const user = extractUser(request);
   if (!user) return jsonResponse({ code: 401, message: "Unauthorized" });
 

@@ -51,8 +51,9 @@ async function resolvePageStop(verseKey: string, mushafId: number) {
 // that stopPoint.
 export async function GET(
   request: NextRequest,
-  { params }: { params: { verseKey: string } },
+  context: { params: Promise<{ verseKey: string }> },
 ) {
+  const params = await context.params;
   const verseKey = decodeURIComponent(params.verseKey);
   const scope = request.nextUrl.searchParams.get("scope");
 

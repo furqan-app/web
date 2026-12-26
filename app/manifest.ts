@@ -31,7 +31,7 @@ export default function manifest(): MetadataRoute.Manifest {
     // "focus-existing", NOT "navigate-existing" — the latter focuses AND
     // navigates the open window to the launch URL, which would yank a user
     // sitting on Settings or Marks back into the reader. Chromium/Android only;
-    // iOS ignores it. Next 14 mistypes this field as { platform, url } (the
+    // iOS ignores it. Next's manifest type models this field as { platform, url } (the
     // related_applications shape) rather than the spec's { client_mode }, hence
     // the cast.
     ...({ launch_handler: { client_mode: "focus-existing" } } as object),

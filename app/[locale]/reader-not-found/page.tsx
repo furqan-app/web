@@ -9,10 +9,11 @@ import { Locale } from "@/app/types/config";
 // (preserving locale, dir, Nav, and Return to Reading) without caching
 // arbitrary invalid URLs under `.next/server/app/`.
 export default async function ReaderNotFoundPage({
-  params: { locale },
+  params,
 }: {
-  params: { locale: Locale };
+  params: Promise<{ locale: Locale }>;
 }) {
+  const { locale } = await params;
   if ((LOCALES as readonly string[]).includes(locale)) {
     setRequestLocale(locale);
   }

@@ -35,8 +35,9 @@ const PLAN_HISTORY_LIMIT = 50;
  */
 export async function GET(
   request: NextRequest,
-  { params }: { params: { planId: string } }
+  context: { params: Promise<{ planId: string }> }
 ) {
+  const params = await context.params;
   const user = extractUser(request);
   if (!user) return jsonResponse({ code: 401, message: "Unauthorized" });
 
@@ -77,8 +78,9 @@ export async function GET(
  */
 export async function POST(
   request: NextRequest,
-  { params }: { params: { planId: string } }
+  context: { params: Promise<{ planId: string }> }
 ) {
+  const params = await context.params;
   const user = extractUser(request);
   if (!user) return jsonResponse({ code: 401, message: "Unauthorized" });
 
@@ -233,8 +235,9 @@ export async function POST(
  */
 export async function DELETE(
   request: NextRequest,
-  { params }: { params: { planId: string } }
+  context: { params: Promise<{ planId: string }> }
 ) {
+  const params = await context.params;
   const user = extractUser(request);
   if (!user) return jsonResponse({ code: 401, message: "Unauthorized" });
 

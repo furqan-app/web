@@ -10,12 +10,13 @@ import { Locale } from "@/app/types/config";
 // Dynamic per-grant view — deliberately NOT statically generated (unlike the
 // self reader). Access is guarded by both layout and page (ADR 0012).
 type MushafGrantPageProps = {
-  params: { id: string; locale: Locale; grant: string };
+  params: Promise<{ id: string; locale: Locale; grant: string }>;
 };
 
 const MushafGrantPage = async ({
-  params: { id: pageId, locale, grant },
+  params,
 }: MushafGrantPageProps) => {
+  const { id: pageId, locale, grant } = await params;
   setRequestLocale(locale);
 
   const session = await getServerSession(authOptions);

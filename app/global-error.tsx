@@ -8,9 +8,9 @@ type Props = {
   reset: () => void;
 };
 
-// Replaces the ENTIRE root layout (app/layout.tsx) on error, so none of its
-// theme flash-prevention script, fonts, or locale context are available here
-// — this must render its own <html>/<body> with safe, self-contained styling
+// Replaces the entire layout tree (including `DocumentShell`'s theme
+// flash-prevention script, fonts, and locale context) on unhandled root error,
+// so this must render its own <html>/<body> with safe, self-contained styling
 // rather than the app's theme tokens (see plan: docs/plans/sentry-error-tracking.md).
 export default function GlobalError({ error, reset }: Props) {
   useEffect(() => {
@@ -61,6 +61,7 @@ export default function GlobalError({ error, reset }: Props) {
             <button className="fq-error-btn" onClick={reset}>
               Try again
             </button>
+            {/* eslint-disable-next-line @next/next/no-html-link-for-pages -- Root error boundary replaces root layout; full reload recovers cleanly. */}
             <a className="fq-error-btn" href="/">
               Go back to Home
             </a>

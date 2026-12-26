@@ -22,10 +22,11 @@ const SECTIONS = [
 // Static public document (also serves as the Play Console privacy-policy URL).
 // No session, no user data — safe to pre-render for both locales.
 export default async function PrivacyPage({
-  params: { locale },
+  params,
 }: {
-  params: { locale: Locale };
+  params: Promise<{ locale: Locale }>;
 }) {
+  const { locale } = await params;
   setRequestLocale(locale);
 
   const t = await getTranslations("privacy");

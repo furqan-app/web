@@ -3,8 +3,9 @@ import { getChapterAudio } from "@/app/lib/recitation/registry";
 
 export async function GET(
   _request: Request,
-  { params }: { params: { reciterId: string; chapterId: string } },
+  context: { params: Promise<{ reciterId: string; chapterId: string }> },
 ) {
+  const params = await context.params;
   const reciterId = Number(params.reciterId);
   const chapterId = Number(params.chapterId);
 

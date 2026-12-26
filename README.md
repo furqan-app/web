@@ -1,6 +1,6 @@
 # Furqan
 
-A word-focused Qur'an reading app. Next.js 14 (App Router), MySQL/Prisma (`furqan_app`), static Quran JSON (`public/quran/`), NextAuth (Google/GitHub), next-intl (ar/en), Tailwind/shadcn.
+A word-focused Qur'an reading app. Next.js 16 (App Router), MySQL/Prisma (`furqan_app`), static Quran JSON (`public/quran/`), NextAuth (Google/GitHub), next-intl (ar/en), Tailwind/shadcn.
 
 ## Architecture at a glance
 

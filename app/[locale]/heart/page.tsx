@@ -9,10 +9,11 @@ import { PageShell } from "@/app/components/ui/PageShell";
 import { PageHeader } from "@/app/components/ui/PageHeader";
 
 export default async function HeartPage({
-  params: { locale },
+  params,
 }: {
-  params: { locale: Locale };
+  params: Promise<{ locale: Locale }>;
 }) {
+  const { locale } = await params;
   setRequestLocale(locale);
 
   const [session, t] = await Promise.all([

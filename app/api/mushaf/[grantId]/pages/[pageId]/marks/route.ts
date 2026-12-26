@@ -18,19 +18,20 @@ import { getLogger } from "@/lib/fq-logger";
  */
 export async function GET(
   request: NextRequest,
-  context: { params: { grantId: string; pageId: string } }
+  context: { params: Promise<{ grantId: string; pageId: string }> }
 ) {
+  const { grantId, pageId } = await context.params;
   const user = extractUser(request);
   if (!user) {
-    getLogger().warn("mushaf.marks.list.unauthorized");
+    (await getLogger()).warn("mushaf.marks.list.unauthorized");
     return jsonResponse({ code: 401, message: "Unauthorized" });
   }
 
-  const grant = await getGrantForViewer(context.params.grantId, user.id);
+  const grant = await getGrantForViewer(grantId, user.id);
   if (!grant) {
-    getLogger().warn("mushaf.marks.list.forbidden", {
+    (await getLogger()).warn("mushaf.marks.list.forbidden", {
       userId: user.id,
-      grantId: context.params.grantId,
+      grantId,
     });
     return jsonResponse({ code: 403, message: "Forbidden" });
   }
@@ -38,7 +39,7 @@ export async function GET(
   const marks = await appPrisma.mark.findMany({
     where: {
       to_user: grant.owner_user,
-      page_number: Number(context.params.pageId),
+      page_number: Number(pageId),
     },
   });
 
@@ -47,19 +48,20 @@ export async function GET(
 
 export async function POST(
   request: NextRequest,
-  context: { params: { grantId: string; pageId: string } }
+  context: { params: Promise<{ grantId: string; pageId: string }> }
 ) {
+  const { grantId, pageId } = await context.params;
   const user = extractUser(request);
   if (!user) {
-    getLogger().warn("mushaf.marks.create.unauthorized");
+    (await getLogger()).warn("mushaf.marks.create.unauthorized");
     return jsonResponse({ code: 401, message: "Unauthorized" });
   }
 
-  const grant = await getGrantForViewer(context.params.grantId, user.id);
+  const grant = await getGrantForViewer(grantId, user.id);
   if (!grant) {
-    getLogger().warn("mushaf.marks.create.forbidden", {
+    (await getLogger()).warn("mushaf.marks.create.forbidden", {
       userId: user.id,
-      grantId: context.params.grantId,
+      grantId,
     });
     return jsonResponse({ code: 403, message: "Forbidden" });
   }
@@ -69,11 +71,11 @@ export async function POST(
   const ok = await upsertMark(
     grant.owner_user,
     user.id,
-    Number(context.params.pageId),
+    Number(pageId),
     body
   );
   if (!ok) {
-    getLogger().warn("mushaf.marks.create.invalid_fields", { userId: user.id });
+    (await getLogger()).warn("mushaf.marks.create.invalid_fields", { userId: user.id });
     return jsonResponse({ code: 422, message: "Missing required fields" });
   }
 
@@ -82,19 +84,20 @@ export async function POST(
 
 export async function DELETE(
   request: NextRequest,
-  context: { params: { grantId: string; pageId: string } }
+  context: { params: Promise<{ grantId: string; pageId: string }> }
 ) {
+  const { grantId } = await context.params;
   const user = extractUser(request);
   if (!user) {
-    getLogger().warn("mushaf.marks.delete.unauthorized");
+    (await getLogger()).warn("mushaf.marks.delete.unauthorized");
     return jsonResponse({ code: 401, message: "Unauthorized" });
   }
 
-  const grant = await getGrantForViewer(context.params.grantId, user.id);
+  const grant = await getGrantForViewer(grantId, user.id);
   if (!grant) {
-    getLogger().warn("mushaf.marks.delete.forbidden", {
+    (await getLogger()).warn("mushaf.marks.delete.forbidden", {
       userId: user.id,
-      grantId: context.params.grantId,
+      grantId,
     });
     return jsonResponse({ code: 403, message: "Forbidden" });
   }
@@ -103,13 +106,13 @@ export async function DELETE(
   try {
     body = await request.json();
   } catch {
-    getLogger().warn("mushaf.marks.delete.invalid_body", { userId: user.id });
+    (await getLogger()).warn("mushaf.marks.delete.invalid_body", { userId: user.id });
     return jsonResponse({ code: 422, message: "Invalid request body" });
   }
 
   const ok = await deleteMark(grant.owner_user, body);
   if (!ok) {
-    getLogger().warn("mushaf.marks.delete.invalid_fields", { userId: user.id });
+    (await getLogger()).warn("mushaf.marks.delete.invalid_fields", { userId: user.id });
     return jsonResponse({ code: 422, message: "Missing required fields" });
   }
 

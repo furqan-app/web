@@ -14,7 +14,7 @@ export async function GET(request: NextRequest) {
   const user = extractUser(request);
 
   if (!user) {
-    getLogger().warn("mushaf.grants.list.unauthorized");
+    (await getLogger()).warn("mushaf.grants.list.unauthorized");
     return jsonResponse({ code: 401, message: "Unauthorized" });
   }
 

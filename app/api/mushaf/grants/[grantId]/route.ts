@@ -12,26 +12,27 @@ import { getLogger } from "@/lib/fq-logger";
  */
 export async function DELETE(
   request: NextRequest,
-  context: { params: { grantId: string } }
+  context: { params: Promise<{ grantId: string }> }
 ) {
+  const { grantId } = await context.params;
   const user = extractUser(request);
 
   if (!user) {
-    getLogger().warn("mushaf.grants.revoke.unauthorized");
+    (await getLogger()).warn("mushaf.grants.revoke.unauthorized");
     return jsonResponse({ code: 401, message: "Unauthorized" });
   }
 
   const grant = await appPrisma.mushafAccessGrant.findUnique({
-    where: { id: context.params.grantId },
+    where: { id: grantId },
   });
 
   if (!grant) {
-    getLogger().warn("mushaf.grants.revoke.not_found", { userId: user.id, grantId: context.params.grantId });
+    (await getLogger()).warn("mushaf.grants.revoke.not_found", { userId: user.id, grantId: grantId });
     return jsonResponse({ code: 404, message: "Grant not found" });
   }
 
   if (grant.owner_user !== user.id && grant.viewer_user !== user.id) {
-    getLogger().warn("mushaf.grants.revoke.forbidden", { userId: user.id, grantId: grant.id });
+    (await getLogger()).warn("mushaf.grants.revoke.forbidden", { userId: user.id, grantId: grant.id });
     return jsonResponse({ code: 403, message: "Forbidden" });
   }
 

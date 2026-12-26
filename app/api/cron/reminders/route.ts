@@ -39,7 +39,7 @@ const handle = async (request: NextRequest) => {
     return jsonResponse({ code: 401, message: "Unauthorized" });
   }
 
-  const deps = getNotificationDeps();
+  const deps = await getNotificationDeps();
   const now = deps.clock();
   const claimId = randomUUID();
 

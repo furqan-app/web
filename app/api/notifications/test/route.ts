@@ -17,7 +17,7 @@ export async function POST(request: NextRequest) {
   }
 
   const body = await request.json().catch(() => ({}));
-  const deps = getNotificationDeps();
+  const deps = await getNotificationDeps();
 
   const outcome = await dispatchNotification(
     {
