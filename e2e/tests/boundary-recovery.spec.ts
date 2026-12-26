@@ -98,17 +98,33 @@ test.describe("Boundary Recovery & Error Routes", () => {
         path: string;
         locale: "en" | "ar";
         dir: "ltr" | "rtl";
+        title: string;
+        homeLabel: string;
       }> = [
-        { path: "/en/nonexistent", locale: "en", dir: "ltr" },
-        { path: "/ar/nonexistent", locale: "ar", dir: "rtl" },
+        {
+          path: "/en/nonexistent",
+          locale: "en",
+          dir: "ltr",
+          title: "404 - Page Not Found",
+          homeLabel: "Go back to Home",
+        },
+        {
+          path: "/ar/nonexistent",
+          locale: "ar",
+          dir: "rtl",
+          title: "404 - الصفحة غير موجودة",
+          homeLabel: "العودة إلى الصفحة الرئيسية",
+        },
       ];
-      for (const { path, locale, dir } of cases) {
+      for (const { path, locale, dir, title, homeLabel } of cases) {
         const res = await page.goto(path);
         expect(res, path).not.toBeNull();
         expect(res!.status(), path).toBe(404);
-        await expect(page.getByText("404", { exact: true })).toBeVisible();
-        await expect(page.locator(`a[href="/${locale}"]`)).toBeVisible();
-        await expect(page.locator(`a[href="/${locale}/mushaf"]`)).toBeVisible();
+        const heading = page.getByRole("heading", { name: title, exact: true });
+        await expect(heading).toBeVisible();
+        const view = heading.locator("xpath=../..");
+        await expect(view.locator(`a[href="/${locale}"]`)).toHaveText(homeLabel);
+        await expect(view.locator(`a[href="/${locale}/mushaf"]`)).toBeVisible();
         await expect(page.locator("html")).toHaveAttribute("lang", locale);
         await expect(page.locator("html")).toHaveAttribute("dir", dir);
         await expect(page.locator("html")).toHaveClass(
