@@ -40,7 +40,7 @@ export async function POST(request: NextRequest) {
     return jsonResponse({ code: 422, message: "Unrecognized push endpoint" });
   }
 
-  const { store } = getNotificationDeps();
+  const { store } = await getNotificationDeps();
   await store.savePushSubscription({
     userId: user.id,
     endpoint,
@@ -62,7 +62,7 @@ export async function DELETE(request: NextRequest) {
   const endpoint = body?.endpoint as string | undefined;
   if (!endpoint) return jsonResponse({ code: 422, message: "Missing endpoint" });
 
-  const { store } = getNotificationDeps();
+  const { store } = await getNotificationDeps();
   await store.deletePushSubscriptionByHash(user.id, hashEndpoint(endpoint));
 
   return jsonResponse({ data: { unregistered: true } });

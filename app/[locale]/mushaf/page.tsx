@@ -10,12 +10,13 @@ import { PageShell } from "@/app/components/ui/PageShell";
 import { PageHeader } from "@/app/components/ui/PageHeader";
 
 export default async function MushafHubPage({
-  params: { locale },
+  params,
   searchParams,
 }: {
-  params: { locale: Locale };
-  searchParams: { removed?: string };
+  params: Promise<{ locale: Locale }>;
+  searchParams: Promise<{ removed?: string }>;
 }) {
+  const [{ locale }, resolvedSearchParams] = await Promise.all([params, searchParams]);
   setRequestLocale(locale);
 
   const [session, t] = await Promise.all([
@@ -29,7 +30,7 @@ export default async function MushafHubPage({
 
       {session?.user ? (
         <div className="flex flex-col gap-5">
-          {searchParams?.removed ? <AccessRemovedBanner /> : null}
+          {resolvedSearchParams?.removed ? <AccessRemovedBanner /> : null}
           <MushafHub />
         </div>
       ) : (

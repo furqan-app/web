@@ -8,11 +8,12 @@ import { Locale } from "@/app/types/config";
 // (session + viewer check) so useReaderBasePath() resolves verse/surah links
 // inside the granted mushaf instead of dropping the viewer into their own
 // (ADR 0012).
-export default function GrantSearchPage({
-  params: { locale },
+export default async function GrantSearchPage({
+  params,
 }: {
-  params: { locale: Locale; grant: string };
+  params: Promise<{ locale: Locale; grant: string }>;
 }) {
+  const { locale } = await params;
   setRequestLocale(locale);
 
   return (

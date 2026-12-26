@@ -4,11 +4,12 @@ import { setRequestLocale } from "next-intl/server";
 import SearchResultsPage from "@/app/components/search/SearchResultsPage";
 import { Locale } from "@/app/types/config";
 
-export default function SearchPage({
-  params: { locale },
+export default async function SearchPage({
+  params,
 }: {
-  params: { locale: Locale };
+  params: Promise<{ locale: Locale }>;
 }) {
+  const { locale } = await params;
   setRequestLocale(locale);
 
   // useSearchParams() inside the view requires a Suspense boundary for

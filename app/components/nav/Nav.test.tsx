@@ -58,6 +58,7 @@ vi.mock("@components/recitation/RecitationReturnStrip", () => ({
 
 vi.mock("./ContinueReadingLink", () => ({
   ContinueReadingLink: ({ className }: { className?: string }) => (
+    // eslint-disable-next-line @next/next/no-html-link-for-pages -- Test stub for mocked Link component.
     <a data-testid="continue-reading-link" className={className} href="/ar/pages/1">
       Continue Reading
     </a>
@@ -73,6 +74,7 @@ vi.mock("../SettingsSidebar", () => ({
 }));
 
 vi.mock("./FurqanLogo", () => ({
+  // eslint-disable-next-line @next/next/no-html-link-for-pages -- Test stub for mocked logo link.
   FurqanLogo: () => <a data-testid="furqan-logo" href="/ar" />,
 }));
 

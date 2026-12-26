@@ -55,7 +55,7 @@ Stack: Tailwind + shadcn + Radix, CSS transitions only — no JS animation libra
 
 ## Fonts
 
-- **UI text:** `IBM Plex Sans Arabic` (loaded in `app/layout.tsx` via `next/font/google`, weights `300`–`700`, mapped to `font-sans` via `--tajawal`). Never use `font-extrabold` (weight 800 is not loaded and causes faux-bolding), cap non-reader UI at `font-semibold` (`600`, headings/KPIs only; interactive controls/labels use `font-medium`), never use sub-`11px` UI text, and follow the canonical UI Type Scale in [ADR 0081](../architecture/adr/0081-ui-type-scale-and-surface-primitives.md).
+- **UI text:** `IBM Plex Sans Arabic` (loaded in `app/components/DocumentShell.tsx` via `next/font/google`, weights `300`–`700`, mapped to `font-sans` via `--tajawal`). Never use `font-extrabold` (weight 800 is not loaded and causes faux-bolding), cap non-reader UI at `font-semibold` (`600`, headings/KPIs only; interactive controls/labels use `font-medium`), never use sub-`11px` UI text, and follow the canonical UI Type Scale in [ADR 0081](../architecture/adr/0081-ui-type-scale-and-surface-primitives.md).
 - **Quran and surah name fonts:** see [quran-rendering.md](quran-rendering.md).
 
 ## Shared Surface & Layout Primitives

@@ -13,11 +13,13 @@ const Sidebar = dynamic(() => import("@/app/components/nav/Sidebar"));
 
 export default async function MushafGrantLayout({
   children,
-  params: { locale, grant },
+  params,
 }: {
   children: React.ReactNode;
-  params: { locale: Locale; grant: string };
+  params: Promise<{ locale: string; grant: string }>;
 }) {
+  const { locale: rawLocale, grant } = await params;
+  const locale = rawLocale as Locale;
   setRequestLocale(locale);
 
   const session = await getServerSession(authOptions);

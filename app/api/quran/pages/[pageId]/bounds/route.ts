@@ -12,8 +12,9 @@ import { DEFAULT_MUSHAF_ID, MUSHAF_EDITIONS } from "@/app/utils/mushaf-editions"
 // docs/plans/listening-wird-inline-playback.md.
 export async function GET(
   request: NextRequest,
-  { params }: { params: { pageId: string } },
+  context: { params: Promise<{ pageId: string }> },
 ) {
+  const params = await context.params;
   const pageId = parseInt(params.pageId);
   if (Number.isNaN(pageId)) {
     return jsonResponse({ code: 422, message: "Invalid page id" });

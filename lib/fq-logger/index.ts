@@ -17,8 +17,8 @@ const REQUEST_ID_HEADER = "x-request-id";
  * Components/Actions/Route Handlers) — `headers()` throws outside one, so
  * never call this from scripts, seeders, or other build-time code.
  */
-export const getLogger = (): FqLogger => {
-  const requestId = headers().get(REQUEST_ID_HEADER) ?? undefined;
+export const getLogger = async (): Promise<FqLogger> => {
+  const requestId = (await headers()).get(REQUEST_ID_HEADER) ?? undefined;
   return requestId ? logger.child({ requestId }) : logger;
 };
 

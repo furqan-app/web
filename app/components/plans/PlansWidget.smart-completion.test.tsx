@@ -20,12 +20,14 @@ import { PlansWidget } from "./PlansWidget";
 
 declare global {
   // Required by react-test-renderer's act(); `var` is mandatory syntax here.
-  // eslint-disable-next-line no-var
+
   var IS_REACT_ACT_ENVIRONMENT: boolean | undefined;
 }
 
 vi.mock("next/navigation", () => ({
   usePathname: () => "/ar/pages/77",
+  redirect: vi.fn(),
+  permanentRedirect: vi.fn(),
 }));
 
 vi.mock("next-auth/react", () => ({
@@ -220,7 +222,7 @@ describe("PlansWidget smart completion", () => {
     }
     expect(hostAll("plans-widget-trigger").length).toBe(0);
 
-    renderer?.unmount();
+    act(() => { renderer?.unmount(); });
     queryClient.clear();
   }, 30000);
 });

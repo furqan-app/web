@@ -13,7 +13,7 @@ import type { TodayPlanAssignments } from "@/app/api/plans/today/route";
 import type { TrackAssignment } from "@/app/lib/plans/engine";
 
 declare global {
-  // eslint-disable-next-line no-var
+
   var IS_REACT_ACT_ENVIRONMENT: boolean | undefined;
 }
 
@@ -279,7 +279,7 @@ describe("useSmartCompletion listening playback detection", () => {
     });
     expect(onCheckOff).not.toHaveBeenCalled();
 
-    renderer?.unmount();
+    act(() => { renderer?.unmount(); });
   });
 
   it("auto-records and flourishes when auto-write is enabled without activeOverrideId", () => {
@@ -356,7 +356,7 @@ describe("useSmartCompletion listening playback detection", () => {
       activity: "listen",
     });
 
-    renderer?.unmount();
+    act(() => { renderer?.unmount(); });
   });
 
   it("does not track playback for verses outside the assignment range", () => {
@@ -406,6 +406,6 @@ describe("useSmartCompletion listening playback detection", () => {
     expect(latestResult?.activeOffer).toBeNull();
     expect(onCheckOff).not.toHaveBeenCalled();
 
-    renderer?.unmount();
+    act(() => { renderer?.unmount(); });
   });
 });

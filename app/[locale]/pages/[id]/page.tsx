@@ -30,12 +30,13 @@ export async function generateStaticParams({
 }
 
 type QuranPageByIdProps = {
-  params: { id: string; locale: Locale };
+  params: Promise<{ id: string; locale: Locale }>;
 };
 
 const QuranPageById = async ({
-  params: { id: pageId, locale },
+  params,
 }: QuranPageByIdProps) => {
+  const { id: pageId, locale } = await params;
   // Defense-in-depth behind `withReaderPageGate`: reject unknown locales or
   // non-canonical/out-of-range page IDs before reading static page JSON.
   if (!(LOCALES as readonly string[]).includes(locale)) {

@@ -13,8 +13,9 @@ import { getStaticRubs, RUBS_PER_JUZ } from "@/app/lib/quran/static-data";
 // starts in chapter 1, ends at 2:141 in chapter 2).
 export async function GET(
   _request: NextRequest,
-  { params }: { params: { juzNumber: string } },
+  context: { params: Promise<{ juzNumber: string }> },
 ) {
+  const params = await context.params;
   // A bare digit-string check before parseInt — parseInt alone accepts
   // leading-numeric garbage like "1foo" or "1.5" as valid.
   if (!/^[0-9]+$/.test(params.juzNumber)) {

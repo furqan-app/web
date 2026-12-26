@@ -4,7 +4,7 @@ import { NextAuthOptions } from "next-auth";
 import Google from "next-auth/providers/google";
 import CredentialsProvider from "next-auth/providers/credentials";
 import { OAuth2Client } from "google-auth-library";
-import { getLogger } from "@/lib/fq-logger";
+import { getLogger, logger } from "@/lib/fq-logger";
 
 const googleIdTokenClient = new OAuth2Client();
 
@@ -14,7 +14,7 @@ export async function verifyNativeGoogleIdToken(
   try {
     const audience = process.env.GOOGLE_CLIENT_ID;
     if (!audience) {
-      getLogger().error("auth.native_google.missing_client_id", {});
+      (await getLogger()).error("auth.native_google.missing_client_id", {});
       return null;
     }
     const ticket = await googleIdTokenClient.verifyIdToken({
@@ -27,7 +27,7 @@ export async function verifyNativeGoogleIdToken(
     }
     return { email: payload.email, name: payload.name || payload.email };
   } catch (e) {
-    getLogger().warn("auth.native_google.verify_failed", { err: e });
+    (await getLogger()).warn("auth.native_google.verify_failed", { err: e });
     return null;
   }
 }
@@ -63,13 +63,16 @@ export const authOptions: NextAuthOptions = {
     // instrumentation onRequestError hook never sees these — this logger is
     // the sole Sentry capture path (verified payload shapes against
     // next-auth@4.24.15 core/routes/*: Error objects + provider ids only).
+    // NextAuth v4 invokes these callbacks synchronously, so use the
+    // synchronous `logger` singleton directly rather than fire-and-forget
+    // `await getLogger()` (avoids Node 22 unhandled rejections and lost scope).
     error: (code: string, ...message: unknown[]) => {
-      getLogger().error(`auth.nextauth.${code}`, {
+      logger.error(`auth.nextauth.${code}`, {
         detail: toLogDetail(message),
       });
     },
     warn: (code: string, ...message: unknown[]) => {
-      getLogger().warn(`auth.nextauth.${code}`, {
+      logger.warn(`auth.nextauth.${code}`, {
         detail: toLogDetail(message),
       });
     },
@@ -89,7 +92,7 @@ export const authOptions: NextAuthOptions = {
         });
         return true;
       } catch (e) {
-        getLogger().error("auth.signIn.failed", { err: e, email: user.email });
+        (await getLogger()).error("auth.signIn.failed", { err: e, email: user.email });
         return false;
       }
     },
@@ -104,7 +107,7 @@ export const authOptions: NextAuthOptions = {
         session.user = userData;
         return session;
       } catch (e) {
-        getLogger().warn("auth.session.lookup_failed", {
+        (await getLogger()).warn("auth.session.lookup_failed", {
           err: e,
           email: session?.user?.email,
         });
@@ -126,7 +129,7 @@ export const authOptions: NextAuthOptions = {
         if (!userData) throw new Error("Failed to get user data");
         return { ...sanitizedToken, ...userData };
       } catch (e) {
-        getLogger().warn("auth.jwt.lookup_failed", {
+        (await getLogger()).warn("auth.jwt.lookup_failed", {
           err: e,
           email: sanitizedToken?.email,
         });

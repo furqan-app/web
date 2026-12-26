@@ -23,7 +23,7 @@ export async function POST(request: NextRequest) {
     return jsonResponse({ code: 422, message: "Missing or invalid provider/token" });
   }
 
-  const { store } = getNotificationDeps();
+  const { store } = await getNotificationDeps();
   await store.saveDeviceToken({ userId: user.id, provider, token, tokenHash: hashToken(token) });
 
   return jsonResponse({ data: { registered: true } });
@@ -40,7 +40,7 @@ export async function DELETE(request: NextRequest) {
     return jsonResponse({ code: 422, message: "Missing token" });
   }
 
-  const { store } = getNotificationDeps();
+  const { store } = await getNotificationDeps();
   await store.deleteDeviceTokenByHash(user.id, hashToken(token));
 
   return jsonResponse({ data: { unregistered: true } });

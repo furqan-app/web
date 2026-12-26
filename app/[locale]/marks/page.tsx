@@ -6,10 +6,11 @@ import { PageShell } from "@/app/components/ui/PageShell";
 import { PageHeader } from "@/app/components/ui/PageHeader";
 
 export default async function MarksPage({
-  params: { locale },
+  params,
 }: {
-  params: { locale: Locale };
+  params: Promise<{ locale: Locale }>;
 }) {
+  const { locale } = await params;
   setRequestLocale(locale);
 
   const t = await getTranslations();

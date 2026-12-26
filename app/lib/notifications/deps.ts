@@ -22,8 +22,8 @@ if (process.env.VAPID_PUBLIC_KEY && process.env.VAPID_PRIVATE_KEY) {
  * so `getLogger()` (request-id-correlated) is safe to use here, unlike in
  * the pure-function modules below it.
  */
-export const getNotificationDeps = (): DispatchDeps => {
-  const requestLogger: FqLogger = getLogger();
+export const getNotificationDeps = async (): Promise<DispatchDeps> => {
+  const requestLogger: FqLogger = await getLogger();
   const store = createNotificationStore(appPrisma, requestLogger);
   // Native push sender (ADR 0076): built only when FCM credentials are set —
   // absent credentials keep the channel's deliberate no_sender skip path.

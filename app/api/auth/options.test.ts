@@ -1,8 +1,12 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
 
-const { mockVerifyIdToken } = vi.hoisted(() => ({
-  mockVerifyIdToken: vi.fn(),
-}));
+const { mockVerifyIdToken, mockLoggerError, mockLoggerWarn, mockLoggerInfo } =
+  vi.hoisted(() => ({
+    mockVerifyIdToken: vi.fn(),
+    mockLoggerError: vi.fn(),
+    mockLoggerWarn: vi.fn(),
+    mockLoggerInfo: vi.fn(),
+  }));
 
 vi.mock("google-auth-library", () => {
   return {
@@ -22,11 +26,16 @@ vi.mock("@/app/utils/db", () => ({
 }));
 
 vi.mock("@/lib/fq-logger", () => ({
-  getLogger: () => ({
-    warn: vi.fn(),
-    error: vi.fn(),
-    info: vi.fn(),
-  }),
+  logger: {
+    warn: mockLoggerWarn,
+    error: mockLoggerError,
+    info: mockLoggerInfo,
+  },
+  getLogger: vi.fn(async () => ({
+    warn: mockLoggerWarn,
+    error: mockLoggerError,
+    info: mockLoggerInfo,
+  })),
 }));
 
 import { verifyNativeGoogleIdToken, authOptions } from "./options";
@@ -132,7 +141,7 @@ describe("verifyNativeGoogleIdToken", () => {
 });
 
 describe("authOptions google-native provider and callbacks", () => {
-  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+
   const getNativeAuthorize = () => {
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
     const nativeProvider = authOptions.providers.find((p: any) =>
@@ -231,7 +240,7 @@ describe("authOptions google-native provider and callbacks", () => {
       email: "user@example.com",
     });
 
-    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+
     const sessionResult = await authOptions.callbacks?.session?.({
       session: {
         user: { email: "user@example.com" },
@@ -266,7 +275,7 @@ describe("authOptions google-native provider and callbacks", () => {
       updated_at: new Date(),
     };
 
-    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+
     const jwtResult = await authOptions.callbacks?.jwt?.({
       token: tokenWithStaleKeys,
       // eslint-disable-next-line @typescript-eslint/no-explicit-any
@@ -294,7 +303,7 @@ describe("authOptions google-native provider and callbacks", () => {
       updated_at: new Date(),
     };
 
-    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+
     const jwtResult = await authOptions.callbacks?.jwt?.({
       token: tokenWithStaleKeys,
       // eslint-disable-next-line @typescript-eslint/no-explicit-any
@@ -303,5 +312,19 @@ describe("authOptions google-native provider and callbacks", () => {
     expect((jwtResult as Record<string, unknown>).password).toBeUndefined();
     expect((jwtResult as Record<string, unknown>).created_at).toBeUndefined();
     expect((jwtResult as Record<string, unknown>).updated_at).toBeUndefined();
+  });
+
+  it("logs NextAuth framework error and warn callbacks synchronously via logger singleton", () => {
+    authOptions.logger?.error?.("OAUTH_CALLBACK_ERROR", new Error("oauth boom"));
+    authOptions.logger?.warn?.("DEBUG_ENABLED");
+
+    expect(mockLoggerError).toHaveBeenCalledWith(
+      "auth.nextauth.OAUTH_CALLBACK_ERROR",
+      expect.objectContaining({ detail: expect.anything() }),
+    );
+    expect(mockLoggerWarn).toHaveBeenCalledWith(
+      "auth.nextauth.DEBUG_ENABLED",
+      expect.objectContaining({ detail: expect.anything() }),
+    );
   });
 });

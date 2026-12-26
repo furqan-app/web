@@ -14,7 +14,7 @@ export async function GET(request: NextRequest) {
   const user = extractUser(request);
 
   if (!user) {
-    getLogger().warn("mushaf.codes.list.unauthorized");
+    (await getLogger()).warn("mushaf.codes.list.unauthorized");
     return jsonResponse({ code: 401, message: "Unauthorized" });
   }
 
@@ -35,7 +35,7 @@ export async function POST(request: NextRequest) {
   const user = extractUser(request);
 
   if (!user) {
-    getLogger().warn("mushaf.codes.create.unauthorized");
+    (await getLogger()).warn("mushaf.codes.create.unauthorized");
     return jsonResponse({ code: 401, message: "Unauthorized" });
   }
 
@@ -55,10 +55,10 @@ export async function POST(request: NextRequest) {
       // error already headed to onRequestError/Sentry, so .error() here is
       // the only report it gets (ADR 0019).
       if (!isUniqueViolation) throw error;
-      getLogger().warn("mushaf.codes.create.collision", { attempt, userId: user.id });
+      (await getLogger()).warn("mushaf.codes.create.collision", { attempt, userId: user.id });
     }
   }
 
-  getLogger().error("mushaf.codes.create.exhausted", { userId: user.id });
+  (await getLogger()).error("mushaf.codes.create.exhausted", { userId: user.id });
   return jsonResponse({ code: 500, message: "Could not generate a code" });
 }

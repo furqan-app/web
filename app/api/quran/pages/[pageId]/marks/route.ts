@@ -11,19 +11,20 @@ import { getLogger } from "@/lib/fq-logger";
 
 export async function GET(
   request: NextRequest,
-  context: { params: { pageId: string } }
+  context: { params: Promise<{ pageId: string }> }
 ) {
+  const { pageId } = await context.params;
   const user = extractUser(request);
 
   if (!user) {
-    getLogger().warn("marks.list.unauthorized");
+    (await getLogger()).warn("marks.list.unauthorized");
     return jsonResponse({ code: 401, message: "Unauthorized" });
   }
 
   const marks = await appPrisma.mark.findMany({
     where: {
       to_user: user.id,
-      page_number: parseInt(context.params.pageId),
+      page_number: parseInt(pageId),
     },
   });
 
@@ -38,24 +39,25 @@ export async function GET(
  */
 export async function POST(
   request: NextRequest,
-  context: { params: { pageId: string } }
+  context: { params: Promise<{ pageId: string }> }
 ) {
+  const { pageId } = await context.params;
   const body = await request.json();
   const user = extractUser(request);
 
   if (!user) {
-    getLogger().warn("marks.create.unauthorized");
+    (await getLogger()).warn("marks.create.unauthorized");
     return jsonResponse({ code: 401, message: "Unauthorized" });
   }
 
   const ok = await upsertMark(
     user.id,
     user.id,
-    Number(context.params.pageId),
+    Number(pageId),
     body
   );
   if (!ok) {
-    getLogger().warn("marks.create.invalid_fields", { userId: user.id });
+    (await getLogger()).warn("marks.create.invalid_fields", { userId: user.id });
     return jsonResponse({ code: 422, message: "Missing required fields" });
   }
 
@@ -75,19 +77,19 @@ export async function DELETE(request: NextRequest) {
   try {
     body = await request.json();
   } catch {
-    getLogger().warn("marks.delete.invalid_body");
+    (await getLogger()).warn("marks.delete.invalid_body");
     return jsonResponse({ code: 422, message: "Invalid request body" });
   }
   const user = extractUser(request);
 
   if (!user) {
-    getLogger().warn("marks.delete.unauthorized");
+    (await getLogger()).warn("marks.delete.unauthorized");
     return jsonResponse({ code: 401, message: "Unauthorized" });
   }
 
   const ok = await deleteMark(user.id, body);
   if (!ok) {
-    getLogger().warn("marks.delete.invalid_fields", { userId: user.id });
+    (await getLogger()).warn("marks.delete.invalid_fields", { userId: user.id });
     return jsonResponse({ code: 422, message: "Missing required fields" });
   }
 

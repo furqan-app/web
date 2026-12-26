@@ -38,7 +38,7 @@ function resolveCookieLocale(req: NextRequest): string {
 /**
  * Middleware canonical page-ID gate (ADR 0084).
  *
- * Next.js 14 App Router caches `notFound()` responses from ISR routes
+ * Next.js App Router caches `notFound()` responses from ISR routes
  * (`dynamicParams = true`, `revalidate = 300`) to `.next/server/app/`.
  * This gate intercepts non-canonical or out-of-range `/{locale}/pages/{id}`
  * requests (and temporarily disabled `/pages/vertical`) BEFORE App Router

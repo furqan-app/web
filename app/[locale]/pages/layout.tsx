@@ -8,12 +8,13 @@ const Sidebar = dynamic(() => import("@/app/components/nav/Sidebar"));
 
 export default async function PagesLayout({
   children,
-  params: { locale },
+  params,
 }: {
   children: React.ReactNode;
-  params: { locale: Locale };
+  params: Promise<{ locale: string }>;
 }) {
-  setRequestLocale(locale);
+  const { locale } = await params;
+  setRequestLocale(locale as Locale);
 
   const [surahs, rubs] = await Promise.all([getSurahs(), getRubs()]);
 

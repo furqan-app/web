@@ -1,7 +1,7 @@
 # Deploy Furqan to Hostinger
 
 Target: https://furqan.athar-group.com  
-Stack: Next.js 14, MySQL (`furqan_app`), static Quran JSON (`public/quran/`), NextAuth Google OAuth
+Stack: Next.js 16, MySQL (`furqan_app`), static Quran JSON (`public/quran/`), NextAuth Google OAuth
 
 ---
 
@@ -121,7 +121,7 @@ After saving, push any change to `prod` (or manually trigger a redeploy in hPane
 
 1. hPanel → **Websites** → your site → **Node.js**
 2. Set:
-   - **Node.js version**: 20.x (latest LTS)
+   - **Node.js version**: 22.x (latest LTS)
    - **Application root**: path to your site folder
    - **Application startup file**: leave as default or point to `server.js`
    - **Start command**: `npm start`

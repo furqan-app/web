@@ -64,12 +64,12 @@ export async function POST(request: Request) {
   const resource = request.headers.get("sentry-hook-resource");
 
   if (!isValidSignature(rawBody, signature)) {
-    getLogger().warn("webhooks.sentry.invalid_signature");
+    (await getLogger()).warn("webhooks.sentry.invalid_signature");
     return jsonResponse({ code: 401, message: "Invalid signature" });
   }
 
   if (resource !== "event_alert") {
-    getLogger().info("webhooks.sentry.dropped", { resource });
+    (await getLogger()).info("webhooks.sentry.dropped", { resource });
     return jsonResponse({ data: { relayed: false } });
   }
 
@@ -89,6 +89,6 @@ export async function POST(request: Request) {
     throw new Error(`Slack webhook post failed with status ${slackResponse.status}`);
   }
 
-  getLogger().info("webhooks.sentry.relayed", { triggeredRule: payload.data.triggered_rule });
+  (await getLogger()).info("webhooks.sentry.relayed", { triggeredRule: payload.data.triggered_rule });
   return jsonResponse({ data: { relayed: true } });
 }

@@ -62,7 +62,7 @@ describe("NativeSignInErrorNotice", () => {
     });
 
     expect(renderer?.toJSON()).toBeNull();
-    renderer?.unmount();
+    act(() => { renderer?.unmount(); });
   });
 
   it("renders role=alert when native, verifies motion-reduce class, and hides after 5000ms", async () => {
@@ -92,7 +92,7 @@ describe("NativeSignInErrorNotice", () => {
     });
 
     expect(renderer?.toJSON()).toBeNull();
-    renderer?.unmount();
+    act(() => { renderer?.unmount(); });
     vi.useRealTimers();
   });
 });

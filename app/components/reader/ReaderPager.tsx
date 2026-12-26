@@ -315,7 +315,7 @@ export function ReaderPager({
   // freshly-swapped content (a one-frame flash of the wrong page). `flushSync`
   // forces React to apply the new content synchronously; setting the transform
   // right after, still in the same task, guarantees a single seamless paint. A
-  // useLayoutEffect reset is NOT reliable here — React 18 can yield to a paint
+  // useLayoutEffect reset is NOT reliable here — React can yield to a paint
   // before it runs (see docs/plans/fix-safha-swipe-flicker.md).
   const commitTo = useCallback(
     (target: number) => {
@@ -617,7 +617,6 @@ export function ReaderPager({
     // page, never the SSR document's own page. Runs whether or not jumpTo fired
     // (a matching pathname means the gate never engaged, so this is a no-op).
     document.documentElement.classList.remove("fq-pending-jump");
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
   // Physical ArrowLeft/ArrowRight keys commit the same page step as the click

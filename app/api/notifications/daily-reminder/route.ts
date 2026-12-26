@@ -112,7 +112,7 @@ export async function GET(request: NextRequest) {
   const user = extractUser(request);
   if (!user) return jsonResponse({ code: 401, message: "Unauthorized" });
 
-  const deps = getNotificationDeps();
+  const deps = await getNotificationDeps();
   const pref = await getDailyWirdReminders(user.id, deps.store);
 
   return jsonResponse({
@@ -171,7 +171,7 @@ export async function POST(request: NextRequest) {
     return jsonResponse({ code: 422, message: "Invalid or missing 'enabled' flag" });
   }
 
-  const deps = getNotificationDeps();
+  const deps = await getNotificationDeps();
   const isDedicated = body.type === "dedicated" || body.planId !== undefined;
 
   if (isDedicated) {
