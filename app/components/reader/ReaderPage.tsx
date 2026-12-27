@@ -2,6 +2,7 @@ import { getPageWords } from "@/app/hooks/get-page-words";
 import { getPagePair } from "@/app/utils/quran-pages";
 import { Locale } from "@/app/types/config";
 import { ReaderPager } from "@/app/components/reader/ReaderPager";
+import { InlineScript } from "@/app/components/InlineScript";
 
 type ReaderPageProps = {
   pageId: string;
@@ -73,8 +74,8 @@ export const ReaderPage = async ({
 
   return (
     <>
-      <script dangerouslySetInnerHTML={{ __html: jumpGateScript }} />
-      <script dangerouslySetInnerHTML={{ __html: coverRevealScript }} />
+      <InlineScript code={jumpGateScript} />
+      <InlineScript code={coverRevealScript} />
       {/* Static splash-continuity layer (ADR 0065, #858): hidden by default
           via CSS, shown only while <html> carries `fq-launch-cover`. Colored
           emblem via CSS background-image over the already-precached

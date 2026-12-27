@@ -676,8 +676,8 @@ async function ensureCached(cache: Cache, url: string) {
 // ~2.6 MB SSR HTML (ADR 0028). The persistent pager renders any page
 // client-side from this JSON + font once the app shell is loaded, so
 // bulk-caching per-page HTML (~1.5 GB for 604 pages) is unnecessary. Visited
-// page HTML is still runtime-cached (isSelfReaderPage, NetworkFirst) for
-// offline cold-entry.
+// page HTML is still runtime-cached (isSelfReaderPage, per-deploy CacheFirst
+// with ADR 0014 Addendum 6's four-row decision tree) for offline cold-entry.
 async function cachePage(cache: Cache, mushafId: number, id: number) {
   const results = await Promise.all([
     ensureCached(cache, pageFontUrl(mushafId, id)),

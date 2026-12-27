@@ -6,6 +6,7 @@ import { Locale } from "@/app/types/config";
 import { routing } from "@/i18n/routing";
 import { highlight } from "@/app/utils/highlight";
 import { toLocaleNumeral } from "@/app/utils/i18n";
+import { InlineScript } from "@/app/components/InlineScript";
 import { getShareVerseData } from "./verse-data";
 import { parseSegment } from "./params";
 
@@ -106,11 +107,7 @@ export default async function ShareVersePage({ params }: ShareVersePageProps) {
       <a href={target} className="text-primary underline">
         {t("shareVerseOpenReader")}
       </a>
-      <script
-        dangerouslySetInnerHTML={{
-          __html: `location.replace(${JSON.stringify(target)})`,
-        }}
-      />
+      <InlineScript code={`location.replace(${JSON.stringify(target)})`} />
     </main>
   );
 }
