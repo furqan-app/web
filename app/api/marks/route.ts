@@ -17,7 +17,7 @@ export type MarksPage = {
 };
 
 /**
- * This request is protected by the global middleware in middleware.ts
+ * This request is protected by the global proxy in proxy.ts
  *
  * Full-sync contract (ADR 0061 / #545): this returns EVERY mark for the caller in
  * one response — no cursor, no limit. The marks sync engine's pull phase

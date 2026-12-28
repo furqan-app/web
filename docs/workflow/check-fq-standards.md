@@ -120,7 +120,7 @@ Apply on every task, scoped to the domains actually touched.
 - Switch over typed unions (mark categories, scheduling rule kinds, notification channels) exhaustively — let TS catch a missing case, don't add a silent `default`.
 
 **PWA**
-- A new asset directory under `public/` must be added to `middleware.ts`'s matcher exclusion list, or `intl-middleware` 404s it behind a locale prefix.
+- A new asset directory under `public/` must be added to `proxy.ts`'s (formerly `middleware.ts`) matcher exclusion list, or `intl-middleware` 404s it behind a locale prefix.
 - Any new precache rule needs an explicit consent gate — `display-mode` alone is never sufficient.
 
 **Database schema (Prisma — `furqan_app`)**

@@ -9,7 +9,7 @@
     "build": "prisma migrate deploy --schema prisma/app/schema.prisma && next build --webpack",
     "build:local": "node scripts/copy-ort-wasm.mjs && dotenv -e .env.local -- npx prisma migrate deploy --schema prisma/app/schema.prisma && next build --webpack",
     "start": "next start",
-    "lint": "eslint app components lib i18n middleware.ts instrumentation.ts instrumentation-client.ts",
+    "lint": "eslint app components lib i18n proxy.ts instrumentation.ts instrumentation-client.ts",
     "type-check": "next typegen && tsc --noEmit",
     "app-studio": "dotenv -e .env.local -- npx prisma studio --schema prisma/app/schema.prisma",
     "app-generate": "dotenv -e .env.local -- npx prisma generate --schema prisma/app/schema.prisma",

@@ -13,7 +13,7 @@ const read = (rel: string) => fs.readFileSync(path.join(ROOT, rel), "utf8");
 describe("Service worker & Serwist contract (#760)", () => {
   const sw = read("app/sw.ts");
   const nextConfig = read("next.config.mjs");
-  const middleware = read("middleware.ts");
+  const proxy = read("proxy.ts");
 
   it("references self.__SW_MANIFEST exactly once in code for InjectManifest", () => {
     const codeOnly = sw
@@ -53,6 +53,7 @@ describe("Service worker & Serwist contract (#760)", () => {
       'url.pathname.startsWith("/api/qdc/tafsirs/")',
       "sameOrigin && isMarksApi(url)",
       "sameOrigin && isMemorizationApi(url)",
+      "sameOrigin && (isGrantWorkspaceApi(url) || isGrantWorkspacePage(url))",
       "isTilawaModelOrReferenceUrl(url)",
       "isQuranLabSdkUrl(url)",
     ];
@@ -122,7 +123,7 @@ describe("Service worker & Serwist contract (#760)", () => {
     expect(configCode).toContain('value: "no-store"');
   });
 
-  it("preserves middleware pipe order and static-asset matcher exclusions", () => {
+  it("preserves proxy pipe order and static-asset matcher exclusions", () => {
     const order = [
       "withInit",
       "withRequestId",
@@ -130,14 +131,14 @@ describe("Service worker & Serwist contract (#760)", () => {
       "withIntl",
       "withAuth",
     ];
-    const pipeBlock = middleware.slice(
-      middleware.indexOf("pipeMiddlewares(["),
-      middleware.indexOf("]);"),
+    const pipeBlock = proxy.slice(
+      proxy.indexOf("pipeMiddlewares(["),
+      proxy.indexOf("]);"),
     );
     let prev = -1;
     for (const step of order) {
       const idx = pipeBlock.indexOf(step);
-      expect(idx, `missing middleware: ${step}`).toBeGreaterThan(prev);
+      expect(idx, `missing proxy step: ${step}`).toBeGreaterThan(prev);
       prev = idx;
     }
 
@@ -151,8 +152,9 @@ describe("Service worker & Serwist contract (#760)", () => {
       "quran/*",
       "ort/*",
     ]) {
-      expect(middleware).toContain(exclusion);
+      expect(proxy).toContain(exclusion);
     }
+    expect(proxy).not.toContain("icon\\\\.svg");
   });
 
   it("keeps PRECACHE_MUSHAF_ID pinned independently of DEFAULT_MUSHAF_ID (ADR 0066)", () => {

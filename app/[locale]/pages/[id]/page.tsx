@@ -14,7 +14,7 @@ import { LOCALES } from "@/i18n/locales.mjs";
 export const revalidate = 300;
 // Non-default locales render pages 2..MAX_MUSHAF_PAGES on demand via ISR
 // (ADR 0084). Invalid/non-canonical page IDs are rejected upstream by
-// `withReaderPageGate` in middleware.ts so Next.js never caches 404s to disk.
+// `withReaderPageGate` in proxy.ts so Next.js never caches 404s to disk.
 export const dynamicParams = true;
 
 // Default locale (`ar`) pre-renders all 604 pages at build time for zero cold

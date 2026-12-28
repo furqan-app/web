@@ -3,10 +3,10 @@ import { reportToSentry } from "./sentry-bridge";
 import type { FqLogger, LogContext } from "./types";
 
 /**
- * Edge-runtime counterpart to `node.ts` — pino's worker-thread transports
- * don't run under Next's Edge runtime (used by middleware.ts/auth-middleware.ts),
- * so this is a plain console-based shim exposing the same FqLogger API.
- * Import this directly from Edge-runtime files; never import the Node entry
+ * Lightweight console-based counterpart to `node.ts` — keeps `pino`/`pino-pretty`
+ * out of the `proxy.ts`/`auth-middleware.ts` bundle (originally written for Next's
+ * Edge runtime), exposing the same FqLogger API.
+ * Import this directly from proxy/auth-middleware files; never import the Node entry
  * (`@/lib/fq-logger`) from there, since it pulls in `pino` itself.
  */
 

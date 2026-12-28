@@ -14,7 +14,7 @@ import {
 
 /**
  * List the caller's unredeemed (still-active) one-time codes.
- * Protected by the global middleware (see middleware.ts / auth-middleware).
+ * Protected by the global proxy (see proxy.ts / auth-middleware).
  */
 export async function GET(request: NextRequest) {
   const user = extractUser(request);
