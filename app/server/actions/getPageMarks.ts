@@ -1,4 +1,4 @@
-import { redirectToRemovedGrant } from "./mushaf/accessGrants";
+import { handleGrantApiError } from "./mushaf/accessGrants";
 
 export type PageMark = {
   marked_id: string;
@@ -41,20 +41,20 @@ export const getPageMarks = async (
       },
     });
 
-    if (grantId && res.status === 403) {
-      redirectToRemovedGrant();
-      return {};
-    }
-
     const json = await res.json();
     const {
       data: marks,
       success,
       code,
-    }: { data: Array<ApiMark>; success: boolean; code?: number } = json;
+      error,
+    }: {
+      data: Array<ApiMark>;
+      success: boolean;
+      code?: number;
+      error?: unknown;
+    } = json;
 
-    if (grantId && code === 403) {
-      redirectToRemovedGrant();
+    if (grantId && handleGrantApiError({ code: code ?? res.status, error })) {
       return {};
     }
 

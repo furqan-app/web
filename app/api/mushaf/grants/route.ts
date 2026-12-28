@@ -3,6 +3,7 @@ import { jsonResponse } from "@/app/api/response";
 import { extractUser } from "@/app/api/request";
 import { appPrisma } from "@/app/utils/db";
 import { getLogger } from "@/lib/fq-logger";
+import { resolveGrantPermissions } from "@/app/lib/mushaf/permissions";
 
 /**
  * The caller's access relationships, both directions:
@@ -51,12 +52,14 @@ export async function GET(request: NextRequest) {
     grantId: g.id,
     user: byId.get(g.owner_user) ?? null,
     created_at: g.created_at,
+    permissions: resolveGrantPermissions(g.permissions),
   }));
 
   const viewers = asOwner.map((g) => ({
     grantId: g.id,
     user: byId.get(g.viewer_user) ?? null,
     created_at: g.created_at,
+    permissions: resolveGrantPermissions(g.permissions),
   }));
 
   return jsonResponse({ data: { accessible, viewers } });

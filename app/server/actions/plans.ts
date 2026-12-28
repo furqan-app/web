@@ -12,6 +12,7 @@ import type {
   CreateCustomPlanBody,
   PatchCustomPlanBody,
 } from "@/app/lib/plans/validate-custom-definition";
+import { handleGrantApiError } from "@/app/server/actions/mushaf/accessGrants";
 
 export type {
   UserPlanListItem,
@@ -23,11 +24,22 @@ export type {
 
 const JSON_HEADERS = { "Content-Type": "application/json" };
 
-export const getMyPlans = async (): Promise<UserPlanListItem[]> => {
+const plansBaseUrl = (grantId?: string) =>
+  grantId ? `/api/mushaf/${grantId}/plans` : "/api/plans";
+
+const checkGrantError = (json: unknown, grantId?: string) => {
+  if (grantId && json && typeof json === "object") {
+    handleGrantApiError(json as { code?: number; error?: unknown });
+  }
+};
+
+export const getMyPlans = async (grantId?: string): Promise<UserPlanListItem[]> => {
   try {
-    const { data, success } = await fetch("/api/plans", {
+    const json = await fetch(plansBaseUrl(grantId), {
       headers: JSON_HEADERS,
     }).then((r) => r.json());
+    checkGrantError(json, grantId);
+    const { data, success } = json;
     return success && data ? data : [];
   } catch (e) {
     console.error(e);
@@ -42,6 +54,7 @@ export const enrollInPlan = async ({
   targetJuzStart,
   targetJuzEnd,
   name,
+  grantId,
 }: {
   templateKey: string;
   params?: UserPlanParams;
@@ -50,9 +63,10 @@ export const enrollInPlan = async ({
   targetJuzStart?: number;
   targetJuzEnd?: number;
   name?: string;
+  grantId?: string;
 }): Promise<UserPlanListItem | null> => {
   try {
-    const { data, success } = await fetch("/api/plans", {
+    const json = await fetch(plansBaseUrl(grantId), {
       method: "POST",
       headers: JSON_HEADERS,
       body: JSON.stringify({
@@ -64,6 +78,8 @@ export const enrollInPlan = async ({
         target_juz_end: targetJuzEnd,
       }),
     }).then((r) => r.json());
+    checkGrantError(json, grantId);
+    const { data, success } = json;
     return success ? data : null;
   } catch (e) {
     console.error(e);
@@ -74,17 +90,20 @@ export const enrollInPlan = async ({
 export const updatePlanStatus = async ({
   planId,
   status,
+  grantId,
 }: {
   planId: number;
   status: UserPlanStatus;
+  grantId?: string;
 }): Promise<boolean> => {
   try {
-    const { success } = await fetch(`/api/plans/${planId}`, {
+    const json = await fetch(`${plansBaseUrl(grantId)}/${planId}`, {
       method: "PATCH",
       headers: JSON_HEADERS,
       body: JSON.stringify({ status }),
     }).then((r) => r.json());
-    return Boolean(success);
+    checkGrantError(json, grantId);
+    return Boolean(json.success);
   } catch (e) {
     console.error(e);
     return false;
@@ -102,15 +121,17 @@ export const updatePlanParams = async ({
   targetJuzStart,
   targetJuzEnd,
   name,
+  grantId,
 }: {
   planId: number;
   params: UserPlanParams;
   targetJuzStart?: number;
   targetJuzEnd?: number;
   name?: string;
+  grantId?: string;
 }): Promise<boolean> => {
   try {
-    const { success } = await fetch(`/api/plans/${planId}`, {
+    const json = await fetch(`${plansBaseUrl(grantId)}/${planId}`, {
       method: "PATCH",
       headers: JSON_HEADERS,
       body: JSON.stringify({
@@ -120,7 +141,8 @@ export const updatePlanParams = async ({
         target_juz_end: targetJuzEnd,
       }),
     }).then((r) => r.json());
-    return Boolean(success);
+    checkGrantError(json, grantId);
+    return Boolean(json.success);
   } catch (e) {
     console.error(e);
     return false;
@@ -145,14 +167,16 @@ const readErrorMessage = (body: unknown): string | null => {
 };
 
 export const enrollCustomPlan = async (
-  body: CreateCustomPlanBody
+  body: CreateCustomPlanBody,
+  grantId?: string
 ): Promise<EnrollCustomPlanResult> => {
   try {
-    const json = await fetch("/api/plans", {
+    const json = await fetch(plansBaseUrl(grantId), {
       method: "POST",
       headers: JSON_HEADERS,
       body: JSON.stringify(body),
     }).then((r) => r.json());
+    checkGrantError(json, grantId);
     const { data, success } = json;
     return success
       ? { plan: data, errorMessage: null }
@@ -163,16 +187,17 @@ export const enrollCustomPlan = async (
   }
 };
 
-export const updateCustomPlan = async ({
-  planId,
-  ...body
-}: { planId: number } & PatchCustomPlanBody): Promise<UpdateCustomPlanResult> => {
+export const updateCustomPlan = async (
+  { planId, ...body }: { planId: number } & PatchCustomPlanBody,
+  grantId?: string
+): Promise<UpdateCustomPlanResult> => {
   try {
-    const json = await fetch(`/api/plans/${planId}`, {
+    const json = await fetch(`${plansBaseUrl(grantId)}/${planId}`, {
       method: "PATCH",
       headers: JSON_HEADERS,
       body: JSON.stringify(body),
     }).then((r) => r.json());
+    checkGrantError(json, grantId);
     const ok = Boolean(json.success);
     return {
       success: ok,
@@ -194,13 +219,16 @@ export const getLocalDateString = () => {
 };
 
 export const getTodayAssignments = async (
-  date: string
+  date: string,
+  grantId?: string
 ): Promise<TodayPlanAssignments[]> => {
   try {
-    const { data, success } = await fetch(
-      `/api/plans/today?date=${encodeURIComponent(date)}`,
+    const json = await fetch(
+      `${plansBaseUrl(grantId)}/today?date=${encodeURIComponent(date)}`,
       { headers: JSON_HEADERS }
     ).then((r) => r.json());
+    checkGrantError(json, grantId);
+    const { data, success } = json;
     return success && data ? data : [];
   } catch (e) {
     console.error(e);
@@ -209,12 +237,15 @@ export const getTodayAssignments = async (
 };
 
 export const getPlanHistory = async (
-  planId: number
+  planId: number,
+  grantId?: string
 ): Promise<PlanProgressHistoryEntry[]> => {
   try {
-    const { data, success } = await fetch(`/api/plans/${planId}/progress`, {
+    const json = await fetch(`${plansBaseUrl(grantId)}/${planId}/progress`, {
       headers: JSON_HEADERS,
     }).then((r) => r.json());
+    checkGrantError(json, grantId);
+    const { data, success } = json;
     return success && data ? data : [];
   } catch (e) {
     console.error(e);
@@ -222,12 +253,17 @@ export const getPlanHistory = async (
   }
 };
 
-export const getPlanStreak = async (date: string): Promise<StreakResult> => {
+export const getPlanStreak = async (
+  date: string,
+  grantId?: string
+): Promise<StreakResult> => {
   try {
-    const { data, success } = await fetch(
-      `/api/plans/streak?date=${encodeURIComponent(date)}`,
-      { headers: JSON_HEADERS }
-    ).then((r) => r.json());
+    const url = grantId
+      ? `/api/mushaf/${grantId}/streak?date=${encodeURIComponent(date)}`
+      : `/api/plans/streak?date=${encodeURIComponent(date)}`;
+    const json = await fetch(url, { headers: JSON_HEADERS }).then((r) => r.json());
+    checkGrantError(json, grantId);
+    const { data, success } = json;
     return success && data ? data : { streakLength: 0, week: [] };
   } catch (e) {
     console.error(e);
@@ -236,13 +272,16 @@ export const getPlanStreak = async (date: string): Promise<StreakResult> => {
 };
 
 export const getPlanDashboard = async (
-  date: string
+  date: string,
+  grantId?: string
 ): Promise<AwradDashboardData | null> => {
   try {
-    const { data, success } = await fetch(
-      `/api/plans/dashboard?date=${encodeURIComponent(date)}`,
-      { headers: JSON_HEADERS }
-    ).then((r) => r.json());
+    const url = grantId
+      ? `/api/mushaf/${grantId}/progress?date=${encodeURIComponent(date)}`
+      : `/api/plans/dashboard?date=${encodeURIComponent(date)}`;
+    const json = await fetch(url, { headers: JSON_HEADERS }).then((r) => r.json());
+    checkGrantError(json, grantId);
+    const { data, success } = json;
     return success && data ? data : null;
   } catch (e) {
     console.error(e);
@@ -256,15 +295,17 @@ export const checkOffTrack = async ({
   date,
   rangeStart,
   rangeEnd,
+  grantId,
 }: {
   planId: number;
   trackKey: string;
   date: string;
   rangeStart: number;
   rangeEnd: number;
+  grantId?: string;
 }): Promise<boolean> => {
   try {
-    const { success } = await fetch(`/api/plans/${planId}/progress`, {
+    const json = await fetch(`${plansBaseUrl(grantId)}/${planId}/progress`, {
       method: "POST",
       headers: JSON_HEADERS,
       body: JSON.stringify({
@@ -274,7 +315,8 @@ export const checkOffTrack = async ({
         range_end: rangeEnd,
       }),
     }).then((r) => r.json());
-    return Boolean(success);
+    checkGrantError(json, grantId);
+    return Boolean(json.success);
   } catch (e) {
     console.error(e);
     return false;
@@ -286,18 +328,21 @@ export const uncheckTrack = async ({
   planId,
   trackKey,
   date,
+  grantId,
 }: {
   planId: number;
   trackKey: string;
   date: string;
+  grantId?: string;
 }): Promise<boolean> => {
   try {
-    const { success } = await fetch(`/api/plans/${planId}/progress`, {
+    const json = await fetch(`${plansBaseUrl(grantId)}/${planId}/progress`, {
       method: "DELETE",
       headers: JSON_HEADERS,
       body: JSON.stringify({ track_key: trackKey, date }),
     }).then((r) => r.json());
-    return Boolean(success);
+    checkGrantError(json, grantId);
+    return Boolean(json.success);
   } catch (e) {
     console.error(e);
     return false;

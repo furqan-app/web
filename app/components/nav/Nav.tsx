@@ -3,7 +3,8 @@
 import { useRef, useState } from "react";
 import { usePathname } from "next/navigation";
 import { useLocale } from "next-intl";
-import { Maximize2, Minimize2, PanelLeftOpen, ChevronDown, Settings } from "lucide-react";
+import { Maximize2, Minimize2, PanelLeftOpen, ChevronDown, Settings, LayoutGrid } from "lucide-react";
+import { Link } from "@/i18n/routing";
 import { SearchBar } from "@components/search/SearchBar";
 import { RecitationReturnStrip } from "@components/recitation/RecitationReturnStrip";
 import { ContinueReadingLink } from "./ContinueReadingLink";
@@ -16,6 +17,7 @@ import { useSidebar } from "@/app/contexts/SidebarContext";
 import { useSettingsSidebar } from "@/app/contexts/SettingsSidebarContext";
 import { useIsDesktopUp } from "@/app/hooks/use-is-desktop-up";
 import { useIsReaderRoute } from "@/app/hooks/use-is-reader-route";
+import { extractGrantIdFromPathname } from "@/app/hooks/use-reader-base-path";
 import { useIsomorphicLayoutEffect } from "@/app/hooks/use-isomorphic-layout-effect";
 import { getLanguageDirection, toLocaleNumeral } from "@/app/utils/i18n";
 import useTranslations from "@hooks/use-translations";
@@ -31,8 +33,10 @@ export const Nav = () => {
   const isRTL = getLanguageDirection(locale) === "rtl";
   const pathname = usePathname();
   const isOnPagesRoute = useIsReaderRoute();
-  const isSharedMushafRoute = pathname?.includes("/mushaf/") ?? false;
-  const showContinueReading = !isOnPagesRoute || isSharedMushafRoute;
+  const grantId = extractGrantIdFromPathname(pathname);
+  const isGrantWorkspaceRoute = Boolean(grantId);
+  const showContinueReading = !isOnPagesRoute && !isGrantWorkspaceRoute;
+  const showWorkspaceChip = isGrantWorkspaceRoute && isOnPagesRoute && grantId !== null;
 
   const [isFullscreen, setIsFullscreen] = useState(false);
   const [fullscreenEnabled, setFullscreenEnabled] = useState(false);
@@ -182,6 +186,18 @@ export const Nav = () => {
               "shrink-0",
             )}
           />
+        )}
+        {showWorkspaceChip && (
+          <Link
+            href={`/mushaf/${grantId}`}
+            aria-label={t("mushaf.workspace.backToWorkspace", "Workspace")}
+            className="fq-chrome-btn-live fq-focus-ring order-5 flex-none flex items-center justify-center rounded-full size-10 md:w-auto md:h-9 md:gap-1.5 md:px-3 text-xs font-medium"
+          >
+            <LayoutGrid className="size-[18px] md:size-3.5 shrink-0" strokeWidth={1.75} />
+            <span className="hidden md:inline">
+              {t("mushaf.workspace.backToWorkspace", "Workspace")}
+            </span>
+          </Link>
         )}
         <div className="order-5 flex-1 min-w-0" aria-hidden="true" />
 

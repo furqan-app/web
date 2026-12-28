@@ -8,7 +8,9 @@ import {
   Check,
   Copy,
   Eraser,
+  Eye,
   Loader2,
+  MessageSquare,
   Send,
   Share2,
   User,
@@ -25,6 +27,7 @@ import { useOnlineStatus } from "../hooks/use-online-status";
 import { VerseForMark, WordWithVerse } from "../types/prisma";
 import { useRecitation } from "@/app/contexts/RecitationContext";
 import { useTafsirModal } from "@/app/contexts/TafsirContext";
+import { useStudentWorkspace } from "@/app/contexts/StudentWorkspaceContext";
 import { getWordAudioUrl } from "../constants/word-audio";
 import { addPageMark } from "../server/actions/addPageMark";
 import { deletePageMark } from "../server/actions/deletePageMark";
@@ -61,6 +64,7 @@ import { storage } from "@/app/utils/storage";
 import { evaluateMarkModalGates } from "@/app/lib/marks/gates";
 
 const COMMENT_MAX_LENGTH = 500;
+const NEVER_SUBSCRIBE = () => () => {};
 
 // Shared styling for the cells of the modal's quiet utility rail (Play / Tafsir
 // / Copy / Share).
@@ -81,6 +85,8 @@ type ModalProps = {
   authorName?: string | null;
   // When set, add/remove operate on the granted mushaf instead of the viewer's.
   grantId?: string;
+  // When true, hide editing controls and show a view-only summary of the mark.
+  readOnly?: boolean;
 };
 
 // Crafted 24x24 SVG icons matching Lucide's 1.8 stroke-width and geometry.
@@ -194,11 +200,24 @@ export function MarkModal({
   currentComment,
   authorName,
   grantId,
+  readOnly,
 }: ModalProps) {
   const { reload: reloadMarks } = useMarks([markFor.page_number], grantId);
+  const workspace = useStudentWorkspace();
+  const effectiveReadOnly = Boolean(
+    readOnly || (grantId && workspace && !workspace.permissions.mushafMarksEdit),
+  );
   const { data: session } = useSession();
-  const ownerStamp = useSyncExternalStore(subscribe, getOwnerSnapshot, getServerOwnerSnapshot);
-  const marksSnapshot = useSyncExternalStore(subscribe, getSnapshot, getServerSnapshot);
+  const ownerStamp = useSyncExternalStore(
+    grantId ? NEVER_SUBSCRIBE : subscribe,
+    grantId ? getServerOwnerSnapshot : getOwnerSnapshot,
+    getServerOwnerSnapshot,
+  );
+  const marksSnapshot = useSyncExternalStore(
+    grantId ? NEVER_SUBSCRIBE : subscribe,
+    grantId ? getServerSnapshot : getSnapshot,
+    getServerSnapshot,
+  );
   const [isStandalone, setIsStandalone] = useState(() =>
     typeof window !== "undefined" ? isStandaloneDisplayMode() : false,
   );
@@ -222,7 +241,7 @@ export function MarkModal({
   const markT = useNextIntlTranslations("markModal");
   const locale = useLocale();
   const pathname = usePathname();
-  const [error, setError] = useState(false);
+  const [error, setError] = useState<"generic" | "permission_denied" | null>(null);
   const [selectedCategory, setSelectedCategory] = useState(currentCategory);
   const [comment, setComment] = useState(currentComment ?? "");
   const [isSaving, setIsSaving] = useState(false);
@@ -263,7 +282,7 @@ export function MarkModal({
     if (!isOpen) return;
     setSelectedCategory(currentCategory);
     setComment(currentComment ?? "");
-    setError(false);
+    setError(null);
   }, [currentCategory, currentComment, isOpen]);
 
   // Drop any verse text cached for a different verse/word — keyed on the mark
@@ -302,6 +321,7 @@ export function MarkModal({
   const currentLocalMark = !grantId ? marksSnapshot[currentKey] : undefined;
   const isPending = Boolean(currentLocalMark && !currentLocalMark.deleted && currentLocalMark.sync === "pending");
 
+  const currentCategoryMeta = MARK_CATEGORIES.find(({ key }) => key === currentCategory);
   const selectedCategoryMeta = MARK_CATEGORIES.find(({ key }) => key === selectedCategory);
   const selectedCategoryLabel = selectedCategoryMeta
     ? t(selectedCategoryMeta.labelKey, selectedCategoryMeta.defaultLabel)
@@ -497,13 +517,13 @@ export function MarkModal({
   };
 
   const saveMark = async () => {
-    if (!selectedCategory || isSaving) return;
-    setError(false);
+    if (!selectedCategory || isSaving || effectiveReadOnly) return;
+    setError(null);
     setIsSaving(true);
 
     if (grantId) {
       try {
-        const added = await addPageMark(
+        const result = await addPageMark(
           {
             category: selectedCategory,
             marked_type: markedType,
@@ -512,13 +532,17 @@ export function MarkModal({
             comment: comment.trim() || undefined,
           },
           grantId,
+          { detailed: true },
         );
 
-        if (added) {
+        if (result.success) {
           reloadMarks();
           close();
+        } else if (result.error === "permission_denied") {
+          setError("permission_denied");
+          void workspace?.refreshPermissions();
         } else {
-          setError(true);
+          setError("generic");
         }
       } finally {
         setIsSaving(false);
@@ -554,32 +578,36 @@ export function MarkModal({
       close();
     } catch (err) {
       console.error("Failed to save local mark:", err);
-      setError(true);
+      setError("generic");
       setIsSaving(false);
     }
   };
 
   const removeMark = async () => {
-    if (isRemoving) return;
-    setError(false);
+    if (isRemoving || effectiveReadOnly) return;
+    setError(null);
     setIsRemoving(true);
 
     if (grantId) {
       try {
-        const removed = await deletePageMark(
+        const result = await deletePageMark(
           {
             marked_type: markedType,
             marked_id: markedId,
             page_number: markFor.page_number,
           },
           grantId,
+          { detailed: true },
         );
 
-        if (removed) {
+        if (result.success) {
           reloadMarks();
           close();
+        } else if (result.error === "permission_denied") {
+          setError("permission_denied");
+          void workspace?.refreshPermissions();
         } else {
-          setError(true);
+          setError("generic");
         }
       } finally {
         setIsRemoving(false);
@@ -608,7 +636,7 @@ export function MarkModal({
       close();
     } catch (err) {
       console.error("Failed to tombstone local mark:", err);
-      setError(true);
+      setError("generic");
       setIsRemoving(false);
     }
   };
@@ -624,7 +652,7 @@ export function MarkModal({
         <div
           className={cn(
             "fq-mark-modal-body min-h-0 flex-1 space-y-3 overflow-y-auto fq-scroll-nice px-4 pt-1.5 sm:px-5 sm:pt-4",
-            canMark
+            canMark && !effectiveReadOnly
               ? "pb-3"
               : "pb-[max(1.25rem,env(safe-area-inset-bottom,0px))] sm:pb-5",
           )}
@@ -803,7 +831,69 @@ export function MarkModal({
           )}
           </div>
 
-          {canMark ? (
+          {effectiveReadOnly ? (
+            <div className="space-y-2.5 rounded-xl border fq-chrome-divider bg-card p-4">
+              {currentCategory ? (
+                <>
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    {(() => {
+                      const CategoryIcon = currentCategoryMeta?.icon ?? Bookmark;
+                      const label = currentCategoryMeta
+                        ? t(currentCategoryMeta.labelKey, currentCategoryMeta.defaultLabel)
+                        : currentCategory;
+                      return (
+                        <span
+                          className={cn(
+                            "inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-xs font-medium",
+                            currentCategoryMeta
+                              ? cn(currentCategoryMeta.badgeBg, currentCategoryMeta.badgeText)
+                              : "bg-muted text-muted-foreground",
+                          )}
+                        >
+                          <CategoryIcon className="size-3.5 shrink-0" strokeWidth={2} />
+                          <span>{label}</span>
+                        </span>
+                      );
+                    })()}
+                    <span className="inline-flex items-center gap-1 text-[11px] font-medium text-muted-foreground">
+                      <Eye className="size-3 shrink-0" strokeWidth={1.8} />
+                      {t("markModal.viewOnlyAccess", "View-only access")}
+                    </span>
+                  </div>
+                  {currentComment ? (
+                    <div
+                      dir="auto"
+                      className="flex items-start gap-2 rounded-lg border border-border bg-[hsl(var(--well)/var(--well-alpha))] px-3 py-2 text-sm text-foreground/90 whitespace-pre-wrap break-words"
+                    >
+                      <MessageSquare
+                        className="mt-0.5 size-3.5 shrink-0 text-[hsl(var(--control-inert))]"
+                        strokeWidth={1.8}
+                      />
+                      <span>{currentComment}</span>
+                    </div>
+                  ) : null}
+                </>
+              ) : (
+                <p className="flex items-center justify-center gap-1.5 py-1 text-center text-xs text-muted-foreground">
+                  <Eye className="size-3.5 shrink-0" strokeWidth={1.8} />
+                  <span>
+                    {t(
+                      "markModal.noMarkViewOnly",
+                      "No mark here · View-only access",
+                    )}
+                  </span>
+                </p>
+              )}
+              {error === "permission_denied" ? (
+                <p role="alert" className="text-center text-xs text-destructive">
+                  {t(
+                    "markModal.permissionDenied",
+                    "You no longer have permission to edit marks here.",
+                  )}
+                </p>
+              ) : null}
+            </div>
+          ) : canMark ? (
             <div className="space-y-2.5">
               {showGuestPrompt ? (
                 <div className="flex items-center justify-between gap-2 rounded-lg bg-muted/60 px-3 py-1.5 text-xs text-muted-foreground">
@@ -869,7 +959,7 @@ export function MarkModal({
             </div>
           )}
         </div>
-        {canMark ? (
+        {canMark && !effectiveReadOnly ? (
           <div className="fq-mark-modal-footer shrink-0 border-t fq-chrome-divider px-4 pt-2.5 pb-[max(0.75rem,env(safe-area-inset-bottom,0px))] sm:px-5 sm:pb-3">
             <button
               type="button"
@@ -895,7 +985,12 @@ export function MarkModal({
             ) : null}
             {error ? (
               <p role="alert" className="mt-2 text-center text-xs text-destructive">
-                {t("markModal.actionError", "Something went wrong. Try again.")}
+                {error === "permission_denied"
+                  ? t(
+                      "markModal.permissionDenied",
+                      "You no longer have permission to edit marks here.",
+                    )
+                  : t("markModal.actionError", "Something went wrong. Try again.")}
               </p>
             ) : inputsDisabled ? (
               <p className="mt-2 text-center text-xs text-muted-foreground">

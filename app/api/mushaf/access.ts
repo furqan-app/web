@@ -1,10 +1,17 @@
 import { appPrisma } from "@/app/utils/db";
-import { Mark } from "@/app/generated/app-client";
+import { Mark, MushafAccessGrant } from "@/app/generated/app-client";
+import { jsonResponse } from "@/app/api/response";
+import {
+  GrantPermissions,
+  PermissionKey,
+  resolveGrantPermissions,
+} from "@/app/lib/mushaf/permissions";
 
 /**
  * Load an access grant only if it belongs to `viewerId`. The grant id travels
  * in the URL and is NOT a capability — every grant-scoped endpoint must call
- * this so a guessed id can't unlock another user's mushaf (see ADR 0012).
+ * this (or `requireGrantPermission`) so a guessed id can't unlock another
+ * user's mushaf (see ADR 0012).
  */
 export const getGrantForViewer = async (grantId: string, viewerId: number) => {
   const grant = await appPrisma.mushafAccessGrant.findUnique({
@@ -15,6 +22,60 @@ export const getGrantForViewer = async (grantId: string, viewerId: number) => {
 
   return grant;
 };
+
+export type GrantPermissionResult =
+  | {
+      ok: true;
+      grant: MushafAccessGrant;
+      permissions: GrantPermissions;
+    }
+  | {
+      ok: false;
+      reason: "revoked";
+    }
+  | {
+      ok: false;
+      reason: "forbidden";
+      grant: MushafAccessGrant;
+      permissions: GrantPermissions;
+    };
+
+/**
+ * Verify that `viewerId` holds the grant `grantId` and (when provided) has the
+ * requested granular permission enabled. Distinguishes revoked/non-owned grants
+ * (`reason: "revoked"`) from active grants lacking a specific permission
+ * (`reason: "forbidden"`) so clients only redirect away on actual revocation.
+ */
+export const requireGrantPermission = async (
+  grantId: string,
+  viewerId: number,
+  permission?: PermissionKey
+): Promise<GrantPermissionResult> => {
+  const grant = await appPrisma.mushafAccessGrant.findUnique({
+    where: { id: grantId },
+  });
+
+  if (!grant || grant.viewer_user !== viewerId) {
+    return { ok: false, reason: "revoked" };
+  }
+
+  const permissions = resolveGrantPermissions(grant.permissions);
+  if (permission && !permissions[permission]) {
+    return { ok: false, reason: "forbidden", grant, permissions };
+  }
+
+  return { ok: true, grant, permissions };
+};
+
+export const grantAuthErrorResponse = (result: {
+  ok: false;
+  reason: "revoked" | "forbidden";
+}) =>
+  jsonResponse({
+    code: 403,
+    error: result.reason === "revoked" ? "grant_revoked" : "permission_denied",
+    message: result.reason === "revoked" ? "Forbidden" : "Permission denied",
+  });
 
 export type MarkWithAuthor = Mark & {
   author_name: string | null;

@@ -44,23 +44,33 @@ model MushafShareCode {
   id          Int       @id @default(autoincrement())
   code        String    @unique
   owner_user  Int
+  // Granular permissions granted on redemption (JSON map of boolean flags).
+  // null = legacy access only (mushafMarksView + mushafMarksEdit).
+  permissions Json?
   redeemed_at DateTime?
   redeemed_by Int?
   created_at  DateTime  @default(now())
 
+  @@index([owner_user, redeemed_at, created_at])
   @@map("mushaf_share_codes")
 }
 
-// Persistent access grant: viewer_user may view/edit owner_user's mushaf marks.
+// Persistent access grant: viewer_user may access owner_user's shared sections.
 // id is random (cuid) and used in the /mushaf/[grant] URL — it is NOT a
 // capability; every grant-scoped endpoint re-checks viewer_user === self.
 model MushafAccessGrant {
   id          String   @id @default(cuid())
   owner_user  Int
   viewer_user Int
+  // Granular permissions for this grant (JSON map of boolean flags).
+  // null = legacy access only (mushafMarksView + mushafMarksEdit).
+  permissions Json?
   created_at  DateTime @default(now())
+  updated_at  DateTime @default(now()) @updatedAt
 
   @@unique([owner_user, viewer_user])
+  @@index([viewer_user])
+  @@index([owner_user, created_at])
   @@map("mushaf_access_grants")
 }
 

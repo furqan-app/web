@@ -6,13 +6,18 @@ import { getLocalDateString, getPlanDashboard } from "../server/actions/plans";
  * derived from user plans and progress logs (ADR 0030, #599). Same query
  * shape as usePlanStreak — date-keyed, no background refetch.
  */
-export const usePlanDashboard = ({ enabled = true }: { enabled?: boolean } = {}) => {
+export const usePlanDashboard = ({
+  enabled = true,
+  grantId,
+}: { enabled?: boolean; grantId?: string } = {}) => {
   const date = getLocalDateString();
-  const queryKey = ["/plans", "dashboard", date];
+  const queryKey = grantId
+    ? ["/mushaf", grantId, "progress", date]
+    : ["/plans", "dashboard", date];
 
   return useQuery({
     queryKey,
-    queryFn: () => getPlanDashboard(date),
+    queryFn: () => getPlanDashboard(date, grantId),
     enabled,
     staleTime: Infinity,
     refetchInterval: false,

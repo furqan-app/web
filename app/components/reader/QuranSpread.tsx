@@ -31,6 +31,7 @@ type QuranSpreadProps = {
   locale: string;
   grantId?: string;
   viewingOwnerName?: string | null;
+  readOnly?: boolean;
   singleStepNav: NavHrefs;
   pairStepNav: NavHrefs;
   forceDouble?: boolean;
@@ -94,6 +95,7 @@ export const QuranSpread = ({
   locale,
   grantId,
   viewingOwnerName,
+  readOnly,
   singleStepNav,
   pairStepNav,
   forceDouble = false,
@@ -138,6 +140,7 @@ export const QuranSpread = ({
             locale={locale}
             grantId={grantId}
             viewingOwnerName={viewingOwnerName}
+            readOnly={readOnly}
             stackPeekSide="right"
             compensateStackGap
           />
@@ -151,6 +154,7 @@ export const QuranSpread = ({
             locale={locale}
             grantId={grantId}
             viewingOwnerName={viewingOwnerName}
+            readOnly={readOnly}
             stackPeekSide="left"
             compensateStackGap
           />

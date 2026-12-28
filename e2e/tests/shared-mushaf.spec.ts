@@ -89,7 +89,7 @@ test.describe("Shared Mushaf Access & Mid-Session Revocation", () => {
       const openLink = page.locator('a[href*="/mushaf/"]').first();
       await expect(openLink).toBeVisible();
       expect(await openLink.getAttribute("href")).toMatch(
-        /\/ar\/mushaf\/[^/]+\/pages\/1/
+        /\/ar\/mushaf\/[^/]+$/
       );
     });
   });

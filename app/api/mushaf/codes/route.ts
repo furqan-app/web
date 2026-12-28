@@ -5,6 +5,12 @@ import { appPrisma } from "@/app/utils/db";
 import { generateShareCode } from "@/app/utils/share-code";
 import { Prisma } from "@/app/generated/app-client";
 import { getLogger } from "@/lib/fq-logger";
+import {
+  DEFAULT_NEW_CODE_PERMISSIONS,
+  GrantPermissions,
+  parsePermissionsInput,
+  resolveGrantPermissions,
+} from "@/app/lib/mushaf/permissions";
 
 /**
  * List the caller's unredeemed (still-active) one-time codes.
@@ -21,10 +27,16 @@ export async function GET(request: NextRequest) {
   const codes = await appPrisma.mushafShareCode.findMany({
     where: { owner_user: user.id, redeemed_at: null },
     orderBy: { created_at: "desc" },
-    select: { code: true, created_at: true },
+    select: { code: true, created_at: true, permissions: true },
   });
 
-  return jsonResponse({ data: codes });
+  return jsonResponse({
+    data: codes.map((c) => ({
+      code: c.code,
+      created_at: c.created_at,
+      permissions: resolveGrantPermissions(c.permissions),
+    })),
+  });
 }
 
 /**
@@ -39,14 +51,48 @@ export async function POST(request: NextRequest) {
     return jsonResponse({ code: 401, message: "Unauthorized" });
   }
 
+  let body: unknown = {};
+  try {
+    body = await request.json();
+  } catch {
+    // Bodyless callers default to DEFAULT_NEW_CODE_PERMISSIONS.
+    body = {};
+  }
+
+  let permissions: GrantPermissions = { ...DEFAULT_NEW_CODE_PERMISSIONS };
+  if (
+    body !== null &&
+    typeof body === "object" &&
+    !Array.isArray(body) &&
+    "permissions" in body &&
+    (body as { permissions?: unknown }).permissions !== undefined
+  ) {
+    const parsed = parsePermissionsInput(
+      (body as { permissions?: unknown }).permissions,
+      { requireAtLeastOne: true }
+    );
+    if (!parsed.ok) {
+      (await getLogger()).warn("mushaf.codes.create.invalid_permissions", {
+        userId: user.id,
+        reason: parsed.message,
+      });
+      return jsonResponse({ code: 422, message: parsed.message });
+    }
+    permissions = parsed.value;
+  }
+
   // Retry on the (rare) unique-code collision.
   for (let attempt = 0; attempt < 5; attempt++) {
     try {
       const created = await appPrisma.mushafShareCode.create({
-        data: { code: generateShareCode(), owner_user: user.id },
+        data: {
+          code: generateShareCode(),
+          owner_user: user.id,
+          permissions,
+        },
         select: { code: true },
       });
-      return jsonResponse({ data: created });
+      return jsonResponse({ data: { code: created.code, permissions } });
     } catch (error) {
       const isUniqueViolation =
         error instanceof Prisma.PrismaClientKnownRequestError &&

@@ -3,7 +3,8 @@ import { jsonResponse } from "@/app/api/response";
 import { extractUser } from "@/app/api/request";
 import { appPrisma } from "@/app/utils/db";
 import {
-  getGrantForViewer,
+  requireGrantPermission,
+  grantAuthErrorResponse,
   withAuthorNames,
   upsertMark,
   deleteMark,
@@ -12,9 +13,10 @@ import { getLogger } from "@/lib/fq-logger";
 
 /**
  * Grant-scoped mirror of /api/quran/pages/[pageId]/marks. Every method first
- * verifies the caller is the grant's viewer, then reads/writes against the
- * grant OWNER's mushaf (to_user = owner), attributing writes to the caller
- * (from_user = self). Protected by the global middleware. See ADR 0012.
+ * verifies the caller is the grant's viewer and has the required permission,
+ * then reads/writes against the grant OWNER's mushaf (to_user = owner),
+ * attributing writes to the caller (from_user = self). Protected by the global
+ * middleware. See ADR 0012.
  */
 export async function GET(
   request: NextRequest,
@@ -27,18 +29,19 @@ export async function GET(
     return jsonResponse({ code: 401, message: "Unauthorized" });
   }
 
-  const grant = await getGrantForViewer(grantId, user.id);
-  if (!grant) {
+  const auth = await requireGrantPermission(grantId, user.id, "mushafMarksView");
+  if (!auth.ok) {
     (await getLogger()).warn("mushaf.marks.list.forbidden", {
       userId: user.id,
       grantId,
+      reason: auth.reason,
     });
-    return jsonResponse({ code: 403, message: "Forbidden" });
+    return grantAuthErrorResponse(auth);
   }
 
   const marks = await appPrisma.mark.findMany({
     where: {
-      to_user: grant.owner_user,
+      to_user: auth.grant.owner_user,
       page_number: Number(pageId),
     },
   });
@@ -57,19 +60,26 @@ export async function POST(
     return jsonResponse({ code: 401, message: "Unauthorized" });
   }
 
-  const grant = await getGrantForViewer(grantId, user.id);
-  if (!grant) {
+  const auth = await requireGrantPermission(grantId, user.id, "mushafMarksEdit");
+  if (!auth.ok) {
     (await getLogger()).warn("mushaf.marks.create.forbidden", {
       userId: user.id,
       grantId,
+      reason: auth.reason,
     });
-    return jsonResponse({ code: 403, message: "Forbidden" });
+    return grantAuthErrorResponse(auth);
   }
 
-  const body = await request.json();
+  let body;
+  try {
+    body = await request.json();
+  } catch {
+    (await getLogger()).warn("mushaf.marks.create.invalid_body", { userId: user.id });
+    return jsonResponse({ code: 422, message: "Invalid request body" });
+  }
 
   const ok = await upsertMark(
-    grant.owner_user,
+    auth.grant.owner_user,
     user.id,
     Number(pageId),
     body
@@ -93,13 +103,14 @@ export async function DELETE(
     return jsonResponse({ code: 401, message: "Unauthorized" });
   }
 
-  const grant = await getGrantForViewer(grantId, user.id);
-  if (!grant) {
+  const auth = await requireGrantPermission(grantId, user.id, "mushafMarksEdit");
+  if (!auth.ok) {
     (await getLogger()).warn("mushaf.marks.delete.forbidden", {
       userId: user.id,
       grantId,
+      reason: auth.reason,
     });
-    return jsonResponse({ code: 403, message: "Forbidden" });
+    return grantAuthErrorResponse(auth);
   }
 
   let body;
@@ -110,7 +121,7 @@ export async function DELETE(
     return jsonResponse({ code: 422, message: "Invalid request body" });
   }
 
-  const ok = await deleteMark(grant.owner_user, body);
+  const ok = await deleteMark(auth.grant.owner_user, body);
   if (!ok) {
     (await getLogger()).warn("mushaf.marks.delete.invalid_fields", { userId: user.id });
     return jsonResponse({ code: 422, message: "Missing required fields" });

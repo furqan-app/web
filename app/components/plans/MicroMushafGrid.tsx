@@ -9,13 +9,15 @@ import { cn } from "@/lib/utils";
 interface MicroMushafGridProps {
   chapterId: number;
   surahRecords?: Record<number, MemorizationStatus>;
-  onPageClick: (pageNumber: number) => void;
+  onPageClick?: (pageNumber: number) => void;
+  readOnly?: boolean;
 }
 
 export function MicroMushafGrid({
   chapterId,
   surahRecords,
   onPageClick,
+  readOnly = false,
 }: MicroMushafGridProps) {
   const t = useTranslations();
   const locale = useLocale();
@@ -38,24 +40,53 @@ export function MicroMushafGrid({
           const pageText = t("plans.heart.inspector.pageNumber", {
             page: toLocaleNumeral(p, locale),
           });
+          const label = `${pageText} - ${statusLabel}`;
+
+          const badgeClasses = cn(
+            "size-8 sm:size-9 rounded-full border flex items-center justify-center select-none text-xs font-medium",
+            !readOnly && "transition-all duration-150 fq-focus-ring cursor-pointer",
+            isMastered &&
+              cn(
+                "bg-primary border-primary text-primary-foreground shadow-sm",
+                !readOnly && "hover:brightness-105 active:scale-95"
+              ),
+            isNeedsReview &&
+              cn(
+                "bg-heart-review border-heart-review text-heart-review-foreground shadow-sm",
+                !readOnly && "hover:brightness-105 active:scale-95"
+              ),
+            !isMastered &&
+              !isNeedsReview &&
+              cn(
+                "bg-card border-border text-muted-foreground font-medium",
+                !readOnly && "hover:bg-muted hover:text-foreground active:scale-95"
+              )
+          );
+
+          if (readOnly) {
+            return (
+              <span
+                key={p}
+                role="img"
+                className={badgeClasses}
+                title={label}
+                aria-label={label}
+              >
+                <span className="leading-none pt-0.5">
+                  {toLocaleNumeral(p, locale)}
+                </span>
+              </span>
+            );
+          }
 
           return (
             <button
               key={p}
               type="button"
-              onClick={() => onPageClick(p)}
-              className={cn(
-                "size-8 sm:size-9 rounded-full border flex items-center justify-center transition-all duration-150 fq-focus-ring select-none text-xs font-medium cursor-pointer",
-                isMastered &&
-                  "bg-primary border-primary text-primary-foreground shadow-sm hover:brightness-105 active:scale-95",
-                isNeedsReview &&
-                  "bg-heart-review border-heart-review text-heart-review-foreground shadow-sm hover:brightness-105 active:scale-95",
-                !isMastered &&
-                  !isNeedsReview &&
-                  "bg-card hover:bg-muted border-border text-muted-foreground hover:text-foreground font-medium active:scale-95"
-              )}
+              onClick={() => onPageClick?.(p)}
+              className={badgeClasses}
               title={pageText}
-              aria-label={`${pageText} - ${statusLabel}`}
+              aria-label={label}
             >
               <span className="leading-none pt-0.5">
                 {toLocaleNumeral(p, locale)}

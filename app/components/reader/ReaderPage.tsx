@@ -14,6 +14,8 @@ type ReaderPageProps = {
   grantId?: string;
   // Owner of the viewed mushaf — drives the in-header viewing indicator (grant reader only).
   viewingOwnerName?: string | null;
+  // When true, the grant viewer has view-only access to the mushaf marks.
+  readOnly?: boolean;
 };
 
 // SSR entry for the reader (ADR 0028). Statically generated per page for deep
@@ -27,6 +29,7 @@ export const ReaderPage = async ({
   basePath,
   grantId,
   viewingOwnerName,
+  readOnly,
 }: ReaderPageProps) => {
   const pageNumber = Number(pageId);
   const { rightPage: rightPageId, leftPage: leftPageId } = getPagePair(pageNumber);
@@ -95,6 +98,7 @@ export const ReaderPage = async ({
         basePath={basePath}
         grantId={grantId}
         viewingOwnerName={viewingOwnerName}
+        readOnly={readOnly}
       />
     </>
   );

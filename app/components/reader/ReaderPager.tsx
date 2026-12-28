@@ -113,6 +113,7 @@ type PanelProps = {
   basePath: string;
   grantId?: string;
   viewingOwnerName?: string | null;
+  readOnly?: boolean;
   forceDouble?: boolean;
   onNavigate: (targetPage: number) => void;
 };
@@ -124,6 +125,7 @@ const Panel = memo(function Panel({
   basePath,
   grantId,
   viewingOwnerName,
+  readOnly,
   forceDouble,
   onNavigate,
 }: PanelProps) {
@@ -174,6 +176,7 @@ const Panel = memo(function Panel({
             locale={locale}
             grantId={grantId}
             viewingOwnerName={viewingOwnerName}
+            readOnly={readOnly}
             singleStepNav={singleStepNav}
             pairStepNav={pairStepNav}
             forceDouble={forceDouble}
@@ -195,6 +198,7 @@ type Props = {
   basePath: string;
   grantId?: string;
   viewingOwnerName?: string | null;
+  readOnly?: boolean;
   forceDouble?: boolean;
 };
 
@@ -214,6 +218,7 @@ export function ReaderPager({
   basePath,
   grantId,
   viewingOwnerName,
+  readOnly,
   forceDouble = false,
 }: Props) {
   const queryClient = useQueryClient();
@@ -1014,6 +1019,7 @@ export function ReaderPager({
             basePath={basePath}
             grantId={grantId}
             viewingOwnerName={viewingOwnerName}
+            readOnly={readOnly}
             forceDouble={forceDouble}
             onNavigate={onArrowNavigate}
           />
@@ -1025,6 +1031,7 @@ export function ReaderPager({
             basePath={basePath}
             grantId={grantId}
             viewingOwnerName={viewingOwnerName}
+            readOnly={readOnly}
             forceDouble={forceDouble}
             onNavigate={onArrowNavigate}
           />
@@ -1036,6 +1043,7 @@ export function ReaderPager({
             basePath={basePath}
             grantId={grantId}
             viewingOwnerName={viewingOwnerName}
+            readOnly={readOnly}
             forceDouble={forceDouble}
             onNavigate={onArrowNavigate}
           />

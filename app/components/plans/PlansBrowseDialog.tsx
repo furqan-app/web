@@ -82,6 +82,8 @@ type Props = {
    */
   initialView?: View;
   initialPlan?: UserPlanListItem;
+  grantId?: string;
+  canManageHeartPulse?: boolean;
 };
 
 // Consolidated entry point for enrolling in a template or, when the user
@@ -94,14 +96,18 @@ export const PlansBrowseDialog = ({
   onOpenChange,
   initialView = "list",
   initialPlan,
+  grantId,
+  canManageHeartPulse = false,
 }: Props) => {
   const t = useTranslations();
   const locale = useLocale();
   const queryClient = useQueryClient();
-  const { data: plans, enrollCustom } = usePlans();
+  const allowHeartPulse = !grantId || canManageHeartPulse;
+  const { data: plans, enrollCustom } = usePlans({ grantId });
   const [heartPulseDialogOpen, setHeartPulseDialogOpen] = useState(false);
   const { memorizationMap, isLoading: isLoadingMap } = useMemorizationMap({
-    enabled: heartPulseDialogOpen,
+    enabled: heartPulseDialogOpen && allowHeartPulse,
+    grantId,
   });
   const [view, setView] = useState<View>(initialView);
   const [enrollingPresetId, setEnrollingPresetId] = useState<string | null>(null);
@@ -140,7 +146,11 @@ export const PlansBrowseDialog = ({
     <>
       <ViewHeader
         title={t("plans.browse.title", "New wird or plan")}
-        srDescription={t("plans.browse.description", "Enroll in a template, or edit an active one.")}
+        srDescription={
+          grantId
+            ? t("plans.student.browse.description", "Add a new plan for the student, or edit an active one.")
+            : t("plans.browse.description", "Enroll in a template, or edit an active one.")
+        }
       />
       {error ? (
         <div className="mt-2 rounded-xl bg-destructive/10 border border-destructive/20 p-2.5 text-xs text-destructive text-center">
@@ -157,7 +167,7 @@ export const PlansBrowseDialog = ({
           }}
           className="flex items-center gap-3 rounded-xl px-2 py-2.5 text-start hover:bg-accent/50 transition-colors min-h-[44px]"
         >
-          <span className="grid place-items-center size-9 rounded-lg bg-primary/10 text-primary flex-none">
+          <span className="grid place-items-center size-9 rounded-lg bg-accent/60 border border-primary/25 text-accent-foreground flex-none">
             <BookOpen className="size-[17px]" strokeWidth={1.7} />
           </span>
           <div className="flex-1 min-w-0">
@@ -188,7 +198,7 @@ export const PlansBrowseDialog = ({
               onClick={() => setView("husun-overview")}
               className="flex items-center gap-3 rounded-xl px-2 py-2.5 text-start hover:bg-accent/50 transition-colors min-h-[44px]"
             >
-              <span className="grid place-items-center size-9 rounded-lg bg-primary/10 text-primary flex-none">
+              <span className="grid place-items-center size-9 rounded-lg bg-accent/60 border border-primary/25 text-accent-foreground flex-none">
                 <HusunIcon className="size-[17px]" strokeWidth={1.7} />
               </span>
               <div className="flex-1 min-w-0">
@@ -200,7 +210,7 @@ export const PlansBrowseDialog = ({
                 </div>
               </div>
               {activeHusun ? (
-                <span className="text-xs font-medium text-primary flex-none">
+                <span className="text-xs font-medium text-accent-foreground flex-none">
                   {t("plans.status.active", "Active")}
                 </span>
               ) : (
@@ -214,49 +224,58 @@ export const PlansBrowseDialog = ({
         })()}
 
         {/* 3. Heart Pulse Wird */}
-        {(() => {
-          const heartPulseUi = PLAN_TEMPLATE_UI["heart-pulse"];
-          const HeartPulseIcon = heartPulseUi.icon;
-          const activeHeartPulse = activePlanFor("heart-pulse");
-          return (
-            <button
-              type="button"
-              onClick={() => {
-                setHeartPulseDialogOpen(true);
-                onOpenChange(false);
-              }}
-              className="flex items-center gap-3 rounded-xl px-2 py-2.5 text-start hover:bg-accent/50 transition-colors min-h-[44px]"
-            >
-              <span className="grid place-items-center size-9 rounded-lg bg-primary/10 text-primary flex-none">
-                <HeartPulseIcon className="size-[17px]" strokeWidth={1.7} />
-              </span>
-              <div className="flex-1 min-w-0">
-                <div className="text-[13px] font-medium text-foreground">
-                  {t(heartPulseUi.labelKey, heartPulseUi.defaultLabel)}
-                </div>
-                <div className="text-xs text-muted-foreground truncate">
-                  {t(heartPulseUi.descriptionKey, heartPulseUi.defaultDescription)}
-                </div>
-              </div>
-              {activeHeartPulse ? (
-                <span className="text-xs font-medium text-primary flex-none">
-                  {t("plans.status.active", "Active")}
-                </span>
-              ) : (
-                <ChevronRight
-                  className="size-3.5 text-muted-foreground flex-none rtl:rotate-180"
-                  strokeWidth={1.8}
-                />
-              )}
-            </button>
-          );
-        })()}
+        {allowHeartPulse
+          ? (() => {
+              const heartPulseUi = PLAN_TEMPLATE_UI["heart-pulse"];
+              const HeartPulseIcon = heartPulseUi.icon;
+              const activeHeartPulse = activePlanFor("heart-pulse");
+              return (
+                <button
+                  type="button"
+                  onClick={() => {
+                    setHeartPulseDialogOpen(true);
+                    onOpenChange(false);
+                  }}
+                  className="flex items-center gap-3 rounded-xl px-2 py-2.5 text-start hover:bg-accent/50 transition-colors min-h-[44px]"
+                >
+                  <span className="grid place-items-center size-9 rounded-lg bg-accent/60 border border-primary/25 text-accent-foreground flex-none">
+                    <HeartPulseIcon className="size-[17px]" strokeWidth={1.7} />
+                  </span>
+                  <div className="flex-1 min-w-0">
+                    <div className="text-[13px] font-medium text-foreground">
+                      {t(heartPulseUi.labelKey, heartPulseUi.defaultLabel)}
+                    </div>
+                    <div className="text-xs text-muted-foreground truncate">
+                      {grantId
+                        ? t(
+                            "plans.student.templates.heartPulse.description",
+                            "A smart multi-track wird based on the student's memorization state."
+                          )
+                        : t(heartPulseUi.descriptionKey, heartPulseUi.defaultDescription)}
+                    </div>
+                  </div>
+                  {activeHeartPulse ? (
+                    <span className="text-xs font-medium text-accent-foreground flex-none">
+                      {t("plans.status.active", "Active")}
+                    </span>
+                  ) : (
+                    <ChevronRight
+                      className="size-3.5 text-muted-foreground flex-none rtl:rotate-180"
+                      strokeWidth={1.8}
+                    />
+                  )}
+                </button>
+              );
+            })()
+          : null}
       </div>
 
       {/* Ready-made Presets */}
       <div className="mt-4 pt-3 border-t border-border/60">
         <div className="mb-2 px-1 text-xs font-medium text-muted-foreground">
-          {t("plans.presets.sectionTitle", "أوراد جاهزة للاشتراك السريع")}
+          {grantId
+            ? t("plans.student.presets.sectionTitle", "Quick-add preset plans")
+            : t("plans.presets.sectionTitle", "أوراد جاهزة للاشتراك السريع")}
         </div>
         <div className="flex flex-col gap-1.5">
           {READY_MADE_PRESETS.map((preset) => {
@@ -279,7 +298,7 @@ export const PlansBrowseDialog = ({
                   }}
                   className="flex items-center gap-3 min-w-0 flex-1 text-start fq-focus-ring rounded-lg cursor-pointer disabled:opacity-60"
                 >
-                  <span className="grid place-items-center size-9 rounded-lg bg-primary/10 text-primary flex-none">
+                  <span className="grid place-items-center size-9 rounded-lg bg-accent/60 border border-primary/25 text-accent-foreground flex-none">
                     <PresetIcon className="size-[17px]" strokeWidth={1.7} />
                   </span>
                   <div className="flex-1 min-w-0">
@@ -313,7 +332,7 @@ export const PlansBrowseDialog = ({
                             );
                             return;
                           }
-                          if (preset.defaultReminderTime && data.plan.id) {
+                          if (!grantId && preset.defaultReminderTime && data.plan.id) {
                             await bindDedicatedReminderSafe({
                               planId: data.plan.id,
                               time: preset.defaultReminderTime,
@@ -335,15 +354,23 @@ export const PlansBrowseDialog = ({
                       }
                     );
                   }}
-                  className="shrink-0 px-3 py-1.5 rounded-lg bg-primary/10 text-primary hover:bg-primary hover:text-primary-foreground font-medium text-xs transition-colors flex items-center gap-1.5 disabled:opacity-60 min-h-[36px]"
+                  className="shrink-0 px-3 py-1.5 rounded-lg bg-accent/60 border border-primary/25 text-accent-foreground hover:bg-primary hover:text-primary-foreground hover:border-primary font-medium text-xs transition-colors flex items-center gap-1.5 disabled:opacity-60 min-h-[36px]"
                 >
                   {isEnrolling ? (
                     <>
                       <Loader2 className="size-3 animate-spin" />
-                      <span>{t("plans.presets.enrolling", "جارٍ الاشتراك…")}</span>
+                      <span>
+                        {grantId
+                          ? t("plans.student.presets.enrolling", "Adding…")
+                          : t("plans.presets.enrolling", "جارٍ الاشتراك…")}
+                      </span>
                     </>
                   ) : (
-                    <span>{t("plans.presets.enroll", "اشتراك")}</span>
+                    <span>
+                      {grantId
+                        ? t("plans.student.presets.enroll", "Add")
+                        : t("plans.presets.enroll", "اشتراك")}
+                    </span>
                   )}
                 </button>
               </div>
@@ -363,17 +390,22 @@ export const PlansBrowseDialog = ({
         backLabel={backLabel}
       />
       <div className="flex flex-col items-center gap-3 text-center">
-        <span className="grid place-items-center size-12 rounded-2xl bg-primary/10 text-primary">
+        <span className="grid place-items-center size-12 rounded-2xl bg-accent/60 border border-primary/25 text-accent-foreground">
           {(() => {
             const Icon = PLAN_TEMPLATE_UI.husun.icon;
             return <Icon className="size-6" strokeWidth={1.7} />;
           })()}
         </span>
         <p className="text-xs leading-relaxed text-muted-foreground">
-          {t(
-            "plans.browse.husunOverview",
-            "Five interlinked tracks: you memorize a new page daily, prepare it, and review it both soon and later — automatically, based on what you've memorized. You only choose the memorization rate and range."
-          )}
+          {grantId
+            ? t(
+                "plans.student.browse.husunOverview",
+                "Five interlinked tracks: the student memorizes a new page daily, prepares it, and reviews it both soon and later — automatically, based on what has been memorized. You only choose the memorization rate and range."
+              )
+            : t(
+                "plans.browse.husunOverview",
+                "Five interlinked tracks: you memorize a new page daily, prepare it, and review it both soon and later — automatically, based on what you've memorized. You only choose the memorization rate and range."
+              )}
         </p>
         <button
           type="button"
@@ -398,6 +430,7 @@ export const PlansBrowseDialog = ({
         templateKey="husun"
         existingPlan={activePlanFor("husun")}
         onDone={close}
+        grantId={grantId}
       />
     </>
   );
@@ -412,10 +445,11 @@ export const PlansBrowseDialog = ({
               ? t("plans.custom.editTitle", "Edit custom wird")
               : t("plans.custom.newTitle", "New custom wird")
           }
-          srDescription={t(
-            "plans.custom.description",
-            "Set a custom range and cadence"
-          )}
+          srDescription={
+            grantId
+              ? t("plans.student.custom.description", "Choose the scope and pace")
+              : t("plans.custom.description", "Set a custom range and cadence")
+          }
           onBack={() => {
             setSelectedPreset(null);
             setView("list");
@@ -427,6 +461,7 @@ export const PlansBrowseDialog = ({
           existingPlan={editingPlan}
           preset={selectedPreset}
           onDone={close}
+          grantId={grantId}
         />
       </>
     );
@@ -453,7 +488,7 @@ export const PlansBrowseDialog = ({
         </DialogContent>
       </Dialog>
 
-      {heartPulseDialogOpen ? (
+      {heartPulseDialogOpen && allowHeartPulse ? (
         <HeartPulsePlanDialog
           open={heartPulseDialogOpen}
           onOpenChange={setHeartPulseDialogOpen}
@@ -462,6 +497,7 @@ export const PlansBrowseDialog = ({
           existingPlan={plans?.find(
             (p) => p.template_key === "heart-pulse" && (p.status === "active" || p.status === "paused")
           )}
+          grantId={grantId}
         />
       ) : null}
     </>

@@ -4,9 +4,12 @@ import { getServerSession } from "next-auth";
 import { setRequestLocale } from "next-intl/server";
 
 import { authOptions } from "@/app/api/auth/options";
+import { requireGrantPermission } from "@/app/api/mushaf/access";
 import { appPrisma } from "@/app/utils/db";
 import { getSurahs } from "@/app/hooks/get-surahs";
 import { getRubs } from "@/app/hooks/get-rubs";
+import { StudentWorkspaceProvider } from "@/app/contexts/StudentWorkspaceContext";
+import { StudentWorkspaceBar } from "@/app/components/mushaf/StudentWorkspaceBar";
 import { Locale } from "@/app/types/config";
 
 const Sidebar = dynamic(() => import("@/app/components/nav/Sidebar"));
@@ -32,26 +35,34 @@ export default async function MushafGrantLayout({
     redirect(`/${locale}`);
   }
 
-  const grantRecord = await appPrisma.mushafAccessGrant.findUnique({
-    where: { id: grant },
-  });
+  const auth = await requireGrantPermission(grant, viewerId);
 
   // Signed in but not this grant's viewer (or the grant was revoked/deleted) →
-  // send them to the hub with a "removed" flag, not a 404. The hub shows their
-  // current access (this mushaf is now gone from it) and is where they'd redeem a
-  // new code. Generic message only — never name the owner (deleted on revoke, and
-  // an identity leak in the wrong-viewer case). The grant id is not a capability;
-  // only its viewer may open it (ADR 0012).
-  if (!grantRecord || grantRecord.viewer_user !== viewerId) {
+  // send them to the hub with a "removed" flag, not a 404. The grant id is not
+  // a capability; only its viewer may open it (ADR 0012).
+  if (!auth.ok) {
     redirect(`/${locale}/mushaf?removed=1`);
   }
 
-  const [surahs, rubs] = await Promise.all([getSurahs(), getRubs()]);
+  const owner = await appPrisma.user.findUnique({
+    where: { id: auth.grant.owner_user },
+    select: { name: true },
+  });
+
+  const canViewMushaf = auth.permissions.mushafMarksView;
+  const [surahs, rubs] = canViewMushaf
+    ? await Promise.all([getSurahs(), getRubs()])
+    : [[], []];
 
   return (
-    <>
-      <Sidebar surahs={surahs} rubs={rubs} />
+    <StudentWorkspaceProvider
+      grantId={grant}
+      ownerName={owner?.name ?? null}
+      permissions={auth.permissions}
+    >
+      {canViewMushaf ? <Sidebar surahs={surahs} rubs={rubs} /> : null}
+      <StudentWorkspaceBar />
       {children}
-    </>
+    </StudentWorkspaceProvider>
   );
 }

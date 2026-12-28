@@ -1,7 +1,8 @@
 "use client";
 
+import { useState } from "react";
 import { useLocale, useTranslations as useNextIntlTranslations } from "next-intl";
-import { Bell, Check, ChevronRight } from "lucide-react";
+import { AlertCircle, Bell, Check, ChevronRight, X } from "lucide-react";
 import { useQuery } from "@tanstack/react-query";
 import { useSession } from "next-auth/react";
 import useTranslations from "@hooks/use-translations";
@@ -10,6 +11,7 @@ import { useTodayAssignments } from "@hooks/use-today-assignments";
 import { usePlanStreak } from "@hooks/use-plan-streak";
 import { useOnlineStatus } from "@hooks/use-online-status";
 import { useSettingsSidebar } from "@/app/contexts/SettingsSidebarContext";
+import { useStudentWorkspace } from "@/app/contexts/StudentWorkspaceContext";
 import { formatTimeOption } from "@/components/ui/time-combobox";
 import { getLocalDateString } from "@/app/server/actions/plans";
 import { isAutoWritten } from "@/app/lib/plans/auto-write-log";
@@ -127,18 +129,107 @@ const HeroReminderRow = ({ onSelectReminders }: { onSelectReminders?: () => void
 // usePlanStreak. Renders nothing if there are no active plans (caller-gated).
 export const PlansTodayHero = ({
   onSelectReminders,
+  grantId,
+  readOnly = false,
+  canOpenMushaf = true,
+  canEditHeart = false,
+  hasStreakAccess = true,
 }: {
   onSelectReminders?: () => void;
+  grantId?: string;
+  readOnly?: boolean;
+  canOpenMushaf?: boolean;
+  canEditHeart?: boolean;
+  hasStreakAccess?: boolean;
 } = {}) => {
   const t = useTranslations();
   const tIntl = useNextIntlTranslations();
   const locale = useLocale();
   const isOnline = useOnlineStatus();
   const { data: session } = useSession();
+  const workspace = useStudentWorkspace();
+  const [deniedNotice, setDeniedNotice] = useState(false);
+
+  const effectiveReadOnly =
+    grantId && workspace ? !workspace.permissions.plansEdit : readOnly;
+  const effectiveCanOpenMushaf =
+    grantId && workspace ? workspace.permissions.mushafMarksView : canOpenMushaf;
+  const effectiveCanEditHeart =
+    grantId && workspace ? workspace.permissions.heartEdit : canEditHeart;
+  const hasPlansView = !grantId || !workspace || workspace.permissions.plansView;
+
   const userId = (session?.user as { id?: number } | undefined)?.id;
   const todayDate = getLocalDateString();
-  const { data: todayData, checkOff, uncheckOff } = useTodayAssignments();
-  const { data: streak } = usePlanStreak();
+  const { data: todayData, checkOff, uncheckOff } = useTodayAssignments({
+    grantId,
+    enabled: hasPlansView,
+  });
+  const { data: streak } = usePlanStreak({
+    enabled: (!grantId || hasStreakAccess) && hasPlansView,
+    grantId,
+  });
+
+  const handleToggleAssignment = (
+    planId: number,
+    assignment: {
+      trackKey: string;
+      completed: boolean;
+      rangeStart: number;
+      rangeEnd: number;
+    },
+  ) => {
+    const onSuccess = (ok: boolean) => {
+      if (ok) {
+        setDeniedNotice(false);
+      } else if (grantId) {
+        setDeniedNotice(true);
+      }
+    };
+    if (assignment.completed) {
+      uncheckOff.mutate(
+        { planId, trackKey: assignment.trackKey },
+        { onSuccess },
+      );
+    } else {
+      checkOff.mutate(
+        {
+          planId,
+          trackKey: assignment.trackKey,
+          rangeStart: assignment.rangeStart,
+          rangeEnd: assignment.rangeEnd,
+        },
+        { onSuccess },
+      );
+    }
+  };
+
+  const deniedBanner = deniedNotice ? (
+    <div
+      role="alert"
+      className="flex items-center justify-between gap-3 rounded-xl border border-destructive/40 bg-destructive/10 px-4 py-2.5 text-start"
+    >
+      <div className="flex min-w-0 items-center gap-2">
+        <AlertCircle
+          className="size-4 flex-none text-destructive"
+          strokeWidth={1.9}
+        />
+        <p className="text-xs font-medium text-foreground">
+          {t(
+            "mushaf.workspace.marks.permissionDeniedTitle",
+            "Access unavailable",
+          )}
+        </p>
+      </div>
+      <button
+        type="button"
+        onClick={() => setDeniedNotice(false)}
+        aria-label={t("close", "Close")}
+        className="fq-focus-ring grid size-9 flex-none place-items-center rounded-lg text-destructive transition-colors hover:bg-destructive/15"
+      >
+        <X className="size-4" strokeWidth={1.8} />
+      </button>
+    </div>
+  ) : null;
 
   const rows = (todayData ?? []).flatMap((plan) =>
     plan.assignments.map((assignment) => ({ plan, assignment }))
@@ -149,12 +240,19 @@ export const PlansTodayHero = ({
   // Completed assignments recorded automatically stay reversible here: the
   // all-done celebration below replaces the row list, so without this an
   // auto-written entry would have no visible marker and no undo affordance.
-  const autoRows = rows.filter(
-    (r) =>
-      r.assignment.completed &&
-      isAutoWritten(userId, r.plan.planId, r.assignment.trackKey, todayDate),
-  );
-  const week = streak?.week ?? [];
+  const autoRows = grantId
+    ? []
+    : rows.filter(
+        (r) =>
+          r.assignment.completed &&
+          isAutoWritten(userId, r.plan.planId, r.assignment.trackKey, todayDate),
+      );
+  const isHeartLockedTrack = (templateKey: string, trackKey: string) =>
+    Boolean(grantId) &&
+    templateKey === "heart-pulse" &&
+    (trackKey === "hifz" || trackKey === "motafallit") &&
+    !effectiveCanEditHeart;
+  const week = hasStreakAccess ? (streak?.week ?? []) : [];
   const streakLength = streak?.streakLength ?? 0;
 
   if (totalCount === 0) return null;
@@ -162,19 +260,26 @@ export const PlansTodayHero = ({
   if (allDone) {
     return (
       <SurfaceCard variant="hero" padding="lg" className="text-center">
+        {deniedBanner ? <div className="mb-3">{deniedBanner}</div> : null}
         <span className="mx-auto mb-3 grid size-11 place-items-center rounded-full bg-primary text-primary-foreground">
           <Check className="size-5" strokeWidth={2.4} />
         </span>
         <div className="text-sm font-semibold text-foreground">
-          {t("plans.hero.allDone", "Well done, you've completed today's wird")}
+          {grantId
+            ? t("plans.student.hero.allDone", "Today's wird is complete")
+            : t("plans.hero.allDone", "Well done, you've completed today's wird")}
         </div>
-        <div className="mt-1 text-xs sm:text-sm text-muted-foreground">
-          {t("plans.hero.keepGoing", "Keep going — you're now on")}{" "}
-          {tIntl("plans.hero.streakDaysAcc", {
-            count: streakLength,
-            n: toLocaleNumeral(streakLength, locale),
-          })}
-        </div>
+        {hasStreakAccess ? (
+          <div className="mt-1 text-xs sm:text-sm text-muted-foreground">
+            {grantId
+              ? t("plans.student.hero.keepGoing", "Current streak")
+              : t("plans.hero.keepGoing", "Keep going — you're now on")}{" "}
+            {tIntl("plans.hero.streakDaysAcc", {
+              count: streakLength,
+              n: toLocaleNumeral(streakLength, locale),
+            })}
+          </div>
+        ) : null}
         {week.length === 7 ? (
           <div className="mt-4">
             <WeekStrip week={week} label={t("plans.hero.last7Days", "Last 7 days")} />
@@ -188,47 +293,47 @@ export const PlansTodayHero = ({
                 planId={plan.planId}
                 planName={plan.name}
                 assignment={assignment}
-                onToggle={() =>
-                  assignment.completed
-                    ? uncheckOff.mutate({ planId: plan.planId, trackKey: assignment.trackKey })
-                    : checkOff.mutate({
-                        planId: plan.planId,
-                        trackKey: assignment.trackKey,
-                        rangeStart: assignment.rangeStart,
-                        rangeEnd: assignment.rangeEnd,
-                      })
-                }
+                onToggle={() => handleToggleAssignment(plan.planId, assignment)}
                 isPending={checkOff.isPending || uncheckOff.isPending}
                 disabled={!isOnline}
+                grantId={grantId}
+                readOnly={effectiveReadOnly}
+                canOpenMushaf={effectiveCanOpenMushaf}
+                disableToggle={isHeartLockedTrack(plan.templateKey, assignment.trackKey)}
               />
             ))}
           </div>
         ) : null}
-        <HeroReminderRow onSelectReminders={onSelectReminders} />
+        {!grantId ? <HeroReminderRow onSelectReminders={onSelectReminders} /> : null}
       </SurfaceCard>
     );
   }
 
   return (
     <SurfaceCard variant="hero" padding="lg" className="flex flex-col gap-3.5">
+      {deniedBanner}
       <div className="flex items-center justify-between gap-3">
         <div>
           <div className="text-sm font-semibold text-foreground">
-            {t("plans.hero.title", "Today's wird")}
+            {grantId
+              ? t("plans.student.hero.title", "Today's wird")
+              : t("plans.hero.title", "Today's wird")}
           </div>
           <div className="mt-0.5 text-xs text-muted-foreground">
             {toLocaleNumeral(doneCount, locale)} {t("plans.hero.of", "of")}{" "}
             {toLocaleNumeral(totalCount, locale)} {t("plans.hero.today", "today")}
           </div>
         </div>
-        <div className="text-end">
-          <div className="text-base sm:text-lg font-semibold tabular-nums text-primary">
-            {tIntl("plans.hero.streakDays", {
-              count: streakLength,
-              n: toLocaleNumeral(streakLength, locale),
-            })}
+        {hasStreakAccess ? (
+          <div className="text-end">
+            <div className="text-base sm:text-lg font-semibold tabular-nums text-accent-foreground">
+              {tIntl("plans.hero.streakDays", {
+                count: streakLength,
+                n: toLocaleNumeral(streakLength, locale),
+              })}
+            </div>
           </div>
-        </div>
+        ) : null}
       </div>
 
       {week.length === 7 ? (
@@ -242,28 +347,23 @@ export const PlansTodayHero = ({
             planId={plan.planId}
             planName={plan.name}
             assignment={assignment}
-            onToggle={() =>
-              assignment.completed
-                ? uncheckOff.mutate({ planId: plan.planId, trackKey: assignment.trackKey })
-                : checkOff.mutate({
-                    planId: plan.planId,
-                    trackKey: assignment.trackKey,
-                    rangeStart: assignment.rangeStart,
-                    rangeEnd: assignment.rangeEnd,
-                  })
-            }
+            onToggle={() => handleToggleAssignment(plan.planId, assignment)}
             isPending={checkOff.isPending || uncheckOff.isPending}
             disabled={!isOnline}
+            grantId={grantId}
+            readOnly={effectiveReadOnly}
+            canOpenMushaf={effectiveCanOpenMushaf}
+            disableToggle={isHeartLockedTrack(plan.templateKey, assignment.trackKey)}
           />
         ))}
-        {!isOnline ? (
+        {!isOnline && !effectiveReadOnly ? (
           <p className="text-center text-xs text-muted-foreground">
             {t("plans.offlineNotice", "Connect to the internet to check off progress")}
           </p>
         ) : null}
       </div>
 
-      <HeroReminderRow onSelectReminders={onSelectReminders} />
+      {!grantId ? <HeroReminderRow onSelectReminders={onSelectReminders} /> : null}
     </SurfaceCard>
   );
 };

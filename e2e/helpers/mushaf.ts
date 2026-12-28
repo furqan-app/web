@@ -63,19 +63,45 @@ export async function clearAllGrantsAndCodes(): Promise<void> {
 
 /**
  * Directly creates a MushafAccessGrant in the e2e database for testing.
+ * When `permissions` is omitted/null, represents a legacy grant (mushaf marks view+edit only).
  */
 export async function createE2EGrant(
   grantId: string,
   ownerUser = DEFAULT_E2E_USER.id,
-  viewerUser = SECONDARY_E2E_USER.id
+  viewerUser = SECONDARY_E2E_USER.id,
+  permissions: Record<string, boolean> | null = null
+): Promise<void> {
+  const pool = getAppDbPool();
+  const permsJson = permissions === null ? null : JSON.stringify(permissions);
+  await pool.query(
+    `INSERT INTO mushaf_access_grants (id, owner_user, viewer_user, permissions, created_at)
+     VALUES (?, ?, ?, ?, NOW())
+     ON DUPLICATE KEY UPDATE permissions=VALUES(permissions)`,
+    [grantId, ownerUser, viewerUser, permsJson]
+  );
+}
+
+/**
+ * Seeds a memorization record on a specific user's Quran Heart Map.
+ */
+export async function seedE2EMemorization(
+  userId = DEFAULT_E2E_USER.id,
+  chapterId = 1,
+  pageNumber = 1,
+  status: "mastered" | "needs_review" = "mastered"
 ): Promise<void> {
   const pool = getAppDbPool();
   await pool.query(
-    `INSERT INTO mushaf_access_grants (id, owner_user, viewer_user, created_at)
-     VALUES (?, ?, ?, NOW())
-     ON DUPLICATE KEY UPDATE id=id`,
-    [grantId, ownerUser, viewerUser]
+    `INSERT INTO user_surah_page_memorizations (user_id, chapter_id, page_number, status, created_at, updated_at)
+     VALUES (?, ?, ?, ?, NOW(), NOW())
+     ON DUPLICATE KEY UPDATE status=VALUES(status)`,
+    [userId, chapterId, pageNumber, status]
   );
+}
+
+export async function clearUserMemorizations(userId = DEFAULT_E2E_USER.id): Promise<void> {
+  const pool = getAppDbPool();
+  await pool.query("DELETE FROM user_surah_page_memorizations WHERE user_id = ?", [userId]);
 }
 
 /**

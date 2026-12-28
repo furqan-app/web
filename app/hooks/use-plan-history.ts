@@ -6,10 +6,15 @@ import { getPlanHistory } from "../server/actions/plans";
  * (ADR 0030: history reads what was actually done). `enabled` lets callers
  * fetch on demand (e.g. only once a "History" section is expanded).
  */
-export const usePlanHistory = (planId: number, { enabled = true }: { enabled?: boolean } = {}) => {
+export const usePlanHistory = (
+  planId: number,
+  { enabled = true, grantId }: { enabled?: boolean; grantId?: string } = {}
+) => {
   return useQuery({
-    queryKey: ["/plans", planId, "history"],
-    queryFn: () => getPlanHistory(planId),
+    queryKey: grantId
+      ? ["/mushaf", grantId, "plans", planId, "history"]
+      : ["/plans", planId, "history"],
+    queryFn: () => getPlanHistory(planId, grantId),
     enabled,
     staleTime: Infinity,
     refetchOnWindowFocus: false,

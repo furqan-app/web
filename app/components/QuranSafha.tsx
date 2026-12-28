@@ -334,6 +334,8 @@ type QuranSafhaProps = {
   // Owner of the mushaf being viewed via a grant — drives the in-header viewing
   // indicator. Null/undefined = own mushaf, no indicator.
   viewingOwnerName?: string | null;
+  // When true, MarkModal renders in view-only mode (no edits/deletes).
+  readOnly?: boolean;
   // Which side the "stacked pages underneath" decoration peeks toward — also
   // doubles as a left-page/right-page indicator even in single-page view.
   // See ADR 0013 addendum.
@@ -424,6 +426,7 @@ export const QuranSafha = ({
   locale,
   grantId,
   viewingOwnerName,
+  readOnly,
   stackPeekSide = "left",
   compensateStackGap = false,
 }: QuranSafhaProps) => {
@@ -739,6 +742,7 @@ export const QuranSafha = ({
               currentComment={markMeta?.comment ?? undefined}
               authorName={markMeta && !markMeta.isOwn ? markMeta.authorName : null}
               grantId={grantId}
+              readOnly={readOnly}
             />
           );
         })()

@@ -3,6 +3,7 @@ import { jsonResponse } from "@/app/api/response";
 import { extractUser } from "@/app/api/request";
 import { appPrisma } from "@/app/utils/db";
 import { getLogger } from "@/lib/fq-logger";
+import { resolveGrantPermissions } from "@/app/lib/mushaf/permissions";
 
 /**
  * Redeem a one-time share code. On success the code is spent and a persistent
@@ -52,6 +53,8 @@ export async function POST(request: NextRequest) {
     });
   }
 
+  const resolvedPermissions = resolveGrantPermissions(shareCode.permissions);
+
   // Spend the code and create the grant atomically. The conditional updateMany
   // only succeeds if the code is still unredeemed (so two concurrent redemptions
   // can't both win); wrapping it with the upsert means a failure anywhere rolls
@@ -72,8 +75,12 @@ export async function POST(request: NextRequest) {
           viewer_user: user.id,
         },
       },
-      update: {},
-      create: { owner_user: shareCode.owner_user, viewer_user: user.id },
+      update: { permissions: resolvedPermissions },
+      create: {
+        owner_user: shareCode.owner_user,
+        viewer_user: user.id,
+        permissions: resolvedPermissions,
+      },
       select: { id: true },
     });
   });
@@ -86,5 +93,7 @@ export async function POST(request: NextRequest) {
     });
   }
 
-  return jsonResponse({ data: { grantId: grant.id } });
+  return jsonResponse({
+    data: { grantId: grant.id, permissions: resolvedPermissions },
+  });
 }
