@@ -76,7 +76,7 @@ test.describe("Epic #875 — Granular Permissions & Student Workspace", () => {
     await page.goto("/ar/mushaf");
     await expect(page.locator("main")).toBeVisible();
 
-    await page.getByRole("button", { name: "مخصّص" }).click();
+    await page.getByRole("tab", { name: "مخصّص" }).click();
     await expect(page.getByText("خريطة قلب القرآن")).toBeVisible();
     await maybeShot(page, isDesktop ? "01-hub-custom-matrix-ar-desktop" : "01-hub-custom-matrix-ar-mobile");
 
@@ -87,7 +87,7 @@ test.describe("Epic #875 — Granular Permissions & Student Workspace", () => {
 
     if (isDesktop) {
       await page.goto("/en/mushaf");
-      await page.getByRole("button", { name: "Custom" }).click();
+      await page.getByRole("tab", { name: "Custom" }).click();
       await expect(page.getByText("Quran Heart Map")).toBeVisible();
       await maybeShot(page, "03-hub-custom-matrix-en-desktop");
     }
@@ -146,7 +146,7 @@ test.describe("Epic #875 — Granular Permissions & Student Workspace", () => {
 
     // 4. Student Plans (read-only: no reminders UI)
     await page.goto(`/ar/mushaf/${grantId}/plans`);
-    await expect(page.getByText("خططي").first()).toBeVisible({ timeout: 15000 });
+    await expect(page.getByText("خطط الطالب").first()).toBeVisible({ timeout: 15000 });
     await expect(page.getByText("التنبيهات")).toHaveCount(0);
     await maybeShot(page, isDesktop ? "08-ws-plans-ro-ar-desktop" : "08-ws-plans-ro-ar-mobile");
 
@@ -157,7 +157,7 @@ test.describe("Epic #875 — Granular Permissions & Student Workspace", () => {
 
     // 6. Student Heart Map (read-only: no painting tool radiogroup)
     await page.goto(`/ar/mushaf/${grantId}/heart`);
-    await expect(page.getByText("حالة قلبي").first()).toBeVisible({ timeout: 15000 });
+    await expect(page.getByText("حالة الحفظ").first()).toBeVisible({ timeout: 15000 });
     await expect(page.locator('[role="radiogroup"]')).toHaveCount(0);
     await maybeShot(page, isDesktop ? "10-ws-heart-ro-ar-desktop" : "10-ws-heart-ro-ar-mobile");
 
