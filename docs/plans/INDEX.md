@@ -2,7 +2,7 @@
 
 Generated from each plan's YAML frontmatter by `.claude/skills/scripts/gen-plans-index.sh` ([ADR 0059](../architecture/adr/0059-plan-lifecycle-frontmatter-and-index.md)). Do not hand-edit — regenerate after adding or changing a plan.
 
-151 active plans.
+153 active plans.
 
 104 finished plans are archived — see [archive/INDEX.md](archive/INDEX.md). Never load an archived plan for background context; its durable content lives in `docs/architecture/decisions/*.md` + ADRs.
 
@@ -11,6 +11,7 @@ Generated from each plan's YAML frontmatter by `.claude/skills/scripts/gen-plans
 | a11y | [Fix Dialog Missing Title/Description A11y Warnings](fix-dialog-missing-description.md) | implemented | bug |
 | api | [Fix ByteString Crash on Non-ASCII Usernames in Auth Middleware](fix-arabic-username-auth-header.md) | implemented | bug |
 | api | [Fix RSC Cache Poisoning on Hostinger](fix-rsc-cache-poisoning.md) | implemented | bug |
+| api | [Next 16 Auth Verification, proxy.ts Migration, App Router Sweep & Hardening](next16-auth-router-hardening.md) | implemented | chore |
 | api | [Reader and sidebar SSR + Quran API routes from static files](static-reader-and-quran-api.md) | implemented | feature |
 | awrad | [Batch small fixes 630–635 (custom-wird range, husun label, endDate validation, e2e/docs alignment, dialog close label)](batch-630-635-small-fixes.md) | ready-to-implement | bug |
 | awrad | [Awrad Dashboard: Dedicated motivation & progress hub with per-activity streaks](599-awrad-progress-dashboard.md) | implemented | feature |
@@ -46,6 +47,7 @@ Generated from each plan's YAML frontmatter by `.claude/skills/scripts/gen-plans
 | db | [Retire furqan_quran database](retire-furqan-quran-db.md) | implemented | chore |
 | i18n | [Arabic translation quality: leaked English, empty keys, broken plurals, weak phrasing](arabic-translation-quality-fixes.md) | ready-to-implement | bug |
 | marks | [Offline-First Marks — umbrella](offline-first-marks/INDEX.md) | ready-to-implement | feature |
+| marks | [Granular Teacher/Viewer Permissions & Dedicated Student Workspace](granular-share-permissions-student-workspace.md) | in-progress | feature |
 | marks | [Copy and Share Verses from Mark Modal](copy-share-verses.md) | implemented | feature |
 | marks | [E2E: offline and guest marking coverage](offline-first-marks/552-e2e-coverage.md) | implemented | chore |
 | marks | [Local marks store module](offline-first-marks/546-local-store.md) | implemented | feature |

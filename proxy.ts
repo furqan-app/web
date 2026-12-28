@@ -19,7 +19,7 @@ export default pipeMiddlewares([
 
 export const config = {
   matcher: [
-    "/((?!_next/static|_next/image|icon\\.svg|sitemap.xml|robots.txt|images/*|fonts/*|icons/*|quran/*|mushaf-previews/*|ort/*|manifest\\.webmanifest|sw\\.js|launch\\.html|offline-[a-z-]+\\.html|\\.well-known/(?:apple-app-site-association|assetlinks\\.json)).*)",
+    "/((?!_next/static|_next/image|sitemap.xml|robots.txt|images/*|fonts/*|icons/*|quran/*|mushaf-previews/*|ort/*|manifest\\.webmanifest|sw\\.js|launch\\.html|offline-[a-z-]+\\.html|\\.well-known/(?:apple-app-site-association|assetlinks\\.json)).*)",
   ],
 };
 

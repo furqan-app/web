@@ -35,7 +35,7 @@ export async function GET(
 
 /**
  *
- * This request is protected by the global middleware in middleware.ts
+ * This request is protected by the global proxy in proxy.ts
  */
 export async function POST(
   request: NextRequest,
@@ -66,7 +66,7 @@ export async function POST(
 
 /**
  *
- * This request is protected by the global middleware in middleware.ts
+ * This request is protected by the global proxy in proxy.ts
  *
  * The `[pageId]` route segment is intentionally unused here: a mark's
  * Prisma unique key (`marked_type_marked_id_to_user`) is page-independent,

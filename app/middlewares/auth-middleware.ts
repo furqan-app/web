@@ -47,7 +47,12 @@ export const withAuth = (middleware: CustomMiddleware) => {
       }
 
       log.warn("auth.redirect_to_signin", { pathname });
-      return NextResponse.redirect(`/api/auth/signin?callbackUrl=${pathname}`);
+      return NextResponse.redirect(
+        new URL(
+          `/api/auth/signin?callbackUrl=${encodeURIComponent(pathname)}`,
+          req.url
+        )
+      );
     }
 
     // Forward the trusted token to the route handler as a REQUEST header (which

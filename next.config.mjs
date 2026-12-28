@@ -121,7 +121,6 @@ const withSerwist = withSerwistInit({
   // cold-offline loads with no map (CI on #593); precache makes them unconditional
   // for search and every other offline consumer (rub nav, edition switch).
   globPublicPatterns: [
-    'icon.svg',
     'icons/**/*',
     'quran/chapters.json',
     'quran/search-index.json',

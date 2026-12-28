@@ -93,7 +93,7 @@ describe("i18n catalog parity & next-intl v4 contract (#757)", () => {
       ...walkFiles(path.join(ROOT, "app")),
       ...walkFiles(path.join(ROOT, "components")),
       ...walkFiles(path.join(ROOT, "i18n")),
-      path.join(ROOT, "middleware.ts"),
+      path.join(ROOT, "proxy.ts"),
     ].filter((f) => !f.endsWith("i18n-catalog-parity.test.ts"));
 
     const hits: string[] = [];

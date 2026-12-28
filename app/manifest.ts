@@ -14,7 +14,7 @@ export default function manifest(): MetadataRoute.Manifest {
     id: "/",
     // A static document that renders nothing and redirects to the last-read
     // reader page from a synchronous <head> script — see public/launch.html.
-    // It must stay excluded in middleware.ts's matcher and listed in
+    // It must stay excluded in proxy.ts's matcher and listed in
     // next.config.mjs's globPublicPatterns, or it 404s / stops working offline.
     start_url: "/launch.html",
     // SPIKE (#766): "fullscreen" retry — hides the OS status bar in the installed

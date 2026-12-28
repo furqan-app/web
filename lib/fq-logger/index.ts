@@ -5,7 +5,7 @@ import type { FqLogger } from "./types";
 /**
  * Node-runtime entry point — for API routes, Server Actions, and NextAuth
  * callbacks (none of which set `runtime = "edge"` in this app). Do not import
- * this from middleware.ts/auth-middleware.ts; use `@/lib/fq-logger/edge` there.
+ * this from proxy.ts/auth-middleware.ts; use `@/lib/fq-logger/edge` there.
  */
 export const logger: FqLogger = nodeLogger;
 
