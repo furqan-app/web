@@ -336,6 +336,15 @@ const isMarksApi = (url: URL) =>
 const isMemorizationApi = (url: URL) =>
   url.pathname.startsWith("/api/plans/memorization");
 
+// Shared-mushaf / student workspace routes and APIs (ADR 0012 / ADR 0061).
+// Strictly online-only: document, RSC, and API responses must never be served
+// from cache so revoked or downgraded permissions take effect immediately.
+const GRANT_WORKSPACE_PAGE_RE = new RegExp(`^\\/(${LOCALE_PATTERN})\\/mushaf(\\/|$)`);
+const isGrantWorkspaceApi = (url: URL) =>
+  url.pathname.startsWith("/api/mushaf/");
+const isGrantWorkspacePage = (url: URL) =>
+  GRANT_WORKSPACE_PAGE_RE.test(url.pathname);
+
 const serwist = new Serwist({
   precacheEntries: precacheManifest,
   skipWaiting: true,
@@ -489,6 +498,13 @@ const serwist = new Serwist({
     // Quran Heart Memorization Map API (ADR 0077, #651)
     {
       matcher: ({ sameOrigin, url }) => sameOrigin && isMemorizationApi(url),
+      handler: new NetworkOnly(),
+    },
+    // Shared-mushaf / student workspace routes & APIs (ADR 0012 / ADR 0061).
+    // Covers document navigations, RSC soft-nav fetches, and API calls.
+    {
+      matcher: ({ sameOrigin, url }) =>
+        sameOrigin && (isGrantWorkspaceApi(url) || isGrantWorkspacePage(url)),
       handler: new NetworkOnly(),
     },
     // On-device Recitation Tracker (ADR 0080, #647):

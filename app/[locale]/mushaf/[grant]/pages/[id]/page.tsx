@@ -3,6 +3,7 @@ import { setRequestLocale } from "next-intl/server";
 import { redirect } from "next/navigation";
 import { getServerSession } from "next-auth";
 import { authOptions } from "@/app/api/auth/options";
+import { requireGrantPermission } from "@/app/api/mushaf/access";
 import { ReaderPage } from "@/app/components/reader/ReaderPage";
 import { appPrisma } from "@/app/utils/db";
 import { Locale } from "@/app/types/config";
@@ -27,17 +28,16 @@ const MushafGrantPage = async ({
   }
 
   // Guard access on every page request (essential for client-side Next.js child transitions)
-  const grantRecord = await appPrisma.mushafAccessGrant.findUnique({
-    where: { id: grant },
-    select: { owner_user: true, viewer_user: true },
-  });
-
-  if (!grantRecord || grantRecord.viewer_user !== viewerId) {
-    redirect(`/${locale}/mushaf?removed=1`);
+  const auth = await requireGrantPermission(grant, viewerId, "mushafMarksView");
+  if (!auth.ok) {
+    if (auth.reason === "revoked") {
+      redirect(`/${locale}/mushaf?removed=1`);
+    }
+    redirect(`/${locale}/mushaf/${grant}`);
   }
 
   const owner = await appPrisma.user.findUnique({
-    where: { id: grantRecord.owner_user },
+    where: { id: auth.grant.owner_user },
     select: { name: true },
   });
 
@@ -48,6 +48,7 @@ const MushafGrantPage = async ({
       basePath={`/${locale}/mushaf/${grant}/pages`}
       grantId={grant}
       viewingOwnerName={owner?.name ?? null}
+      readOnly={!auth.permissions.mushafMarksEdit}
     />
   );
 };

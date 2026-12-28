@@ -32,6 +32,14 @@ type Props = {
   disabled: boolean;
   /** Optional callback fired when navigating to an assignment's page (e.g. to close a parent sheet). */
   onNavigate?: () => void;
+  /** When set, scopes links to the shared student workspace and skips viewer auto-write logs. */
+  grantId?: string;
+  /** When true, renders a read-only completion status instead of a toggle button. */
+  readOnly?: boolean;
+  /** When false, renders the row without a link to the mushaf reader. Defaults to true. */
+  canOpenMushaf?: boolean;
+  /** Disables toggling this specific track (e.g. heart-pulse hifz/motafallit without heartEdit). */
+  disableToggle?: boolean;
 };
 
 const formatRange = (start: number, end: number, locale: string) =>
@@ -50,6 +58,10 @@ export const PlanAssignmentRow = ({
   isPending,
   disabled,
   onNavigate,
+  grantId,
+  readOnly = false,
+  canOpenMushaf = true,
+  disableToggle = false,
 }: Props) => {
   const t = useTranslations();
   const locale = useLocale();
@@ -58,10 +70,13 @@ export const PlanAssignmentRow = ({
   const { data: session } = useSession();
   const userId = (session?.user as { id?: number } | undefined)?.id;
   const todayDate = getLocalDateString();
-  const isAuto = assignment.completed && isAutoWritten(userId, planId, assignment.trackKey, todayDate);
+  const isAuto =
+    !grantId &&
+    assignment.completed &&
+    isAutoWritten(userId, planId, assignment.trackKey, todayDate);
 
   const handleToggle = () => {
-    if (assignment.completed && isAuto) {
+    if (!grantId && assignment.completed && isAuto) {
       clearAutoWritten(userId, planId, assignment.trackKey, todayDate);
     }
     onToggle();
@@ -290,16 +305,21 @@ export const PlanAssignmentRow = ({
           </>
         );
         // Not yet resolvable to a real page (verse index still loading/
-        // errored) — render inert rather than link to a guessed page.
-        return linkReady ? (
+        // errored) or reader access disabled — render inert rather than link.
+        const pageHref = grantId
+          ? `/mushaf/${grantId}/pages/${linkPage}`
+          : `/pages/${linkPage}`;
+        return linkReady && canOpenMushaf ? (
           <Link
-            href={`/pages/${linkPage}`}
+            href={pageHref}
             locale={locale}
             onClick={(e) => {
               if (e.button === 0 && !e.metaKey && !e.ctrlKey && !e.shiftKey && !e.altKey) {
                 onNavigate?.();
               }
-              handleReaderJump(e, jumpTo, linkPage!);
+              if (!grantId) {
+                handleReaderJump(e, jumpTo, linkPage!);
+              }
             }}
             className="flex items-center gap-3 flex-1 min-w-0"
           >
@@ -310,29 +330,49 @@ export const PlanAssignmentRow = ({
         );
       })()}
 
-      <button
-        type="button"
-        data-testid="plan-assignment-toggle"
-        onClick={handleToggle}
-        disabled={disabled || isPending}
-        aria-label={
-          assignment.completed
-            ? t("plans.undoCheckOff", "Undo check-off")
-            : t("plans.checkOff", "Check off")
-        }
-        aria-pressed={assignment.completed}
-        className={cn(
-          "grid flex-none place-items-center size-8 rounded-full transition-[background-color,box-shadow] duration-200",
-          assignment.completed
-            ? "bg-primary shadow-[0_0_0_4px_hsl(var(--primary)/0.22)] hover:shadow-none"
-            : "border-[1.5px] border-border bg-transparent hover:border-primary/50",
-          "disabled:cursor-default disabled:hover:shadow-[0_0_0_4px_hsl(var(--primary)/0.22)]",
-        )}
-      >
-        {assignment.completed ? (
-          <Check className="size-4 text-primary-foreground" strokeWidth={2.6} />
-        ) : null}
-      </button>
+      {readOnly || disableToggle ? (
+        <span
+          aria-label={
+            assignment.completed
+              ? t("plans.status.completed", "Completed")
+              : t("plans.dashboard.streaks.pendingToday", "Pending today")
+          }
+          className={cn(
+            "grid flex-none place-items-center size-8 rounded-full",
+            assignment.completed
+              ? "bg-primary/90 text-primary-foreground"
+              : "border-[1.5px] border-border bg-transparent opacity-60",
+          )}
+        >
+          {assignment.completed ? (
+            <Check className="size-4 text-primary-foreground" strokeWidth={2.6} />
+          ) : null}
+        </span>
+      ) : (
+        <button
+          type="button"
+          data-testid="plan-assignment-toggle"
+          onClick={handleToggle}
+          disabled={disabled || isPending}
+          aria-label={
+            assignment.completed
+              ? t("plans.undoCheckOff", "Undo check-off")
+              : t("plans.checkOff", "Check off")
+          }
+          aria-pressed={assignment.completed}
+          className={cn(
+            "grid flex-none place-items-center size-8 rounded-full transition-[background-color,box-shadow] duration-200",
+            assignment.completed
+              ? "bg-primary shadow-[0_0_0_4px_hsl(var(--primary)/0.22)] hover:shadow-none"
+              : "border-[1.5px] border-border bg-transparent hover:border-primary/50",
+            "disabled:cursor-default disabled:hover:shadow-[0_0_0_4px_hsl(var(--primary)/0.22)]",
+          )}
+        >
+          {assignment.completed ? (
+            <Check className="size-4 text-primary-foreground" strokeWidth={2.6} />
+          ) : null}
+        </button>
+      )}
     </div>
   );
 };

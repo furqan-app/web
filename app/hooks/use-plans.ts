@@ -10,17 +10,21 @@ import {
 import { getQueryClient } from "../utils/queryClient";
 
 /**
- * The caller's plan enrollments. Shares the "/plans" query-key prefix with
- * useTodayAssignments so any mutation invalidates both (same pattern as the
- * "/marks" prefix in useMarks/useAllMarks).
+ * The caller's (or a shared student's when `grantId` is set) plan enrollments.
+ * Shares the "/plans" (or ["/mushaf", grantId, "plans"]) query-key prefix with
+ * useTodayAssignments so any mutation invalidates both.
  */
-export const usePlans = () => {
+export const usePlans = ({
+  enabled = true,
+  grantId,
+}: { enabled?: boolean; grantId?: string } = {}) => {
   const queryClient = getQueryClient();
-  const queryKey = ["/plans", "list"];
+  const queryKey = grantId ? ["/mushaf", grantId, "plans", "list"] : ["/plans", "list"];
 
   const query = useQuery({
     queryKey,
-    queryFn: getMyPlans,
+    queryFn: () => getMyPlans(grantId),
+    enabled,
     // See use-marks.ts: staleTime Infinity + default refetchOnMount means an
     // invalidation-then-mount refetches while plain re-navigation does not.
     staleTime: Infinity,
@@ -31,32 +35,44 @@ export const usePlans = () => {
   });
 
   const reload = () => {
-    queryClient.invalidateQueries({ queryKey: ["/plans"] });
-    queryClient.invalidateQueries({ queryKey: ["memorization-map"] });
+    if (grantId) {
+      queryClient.invalidateQueries({ queryKey: ["/mushaf", grantId, "plans"] });
+      queryClient.invalidateQueries({ queryKey: ["/mushaf", grantId, "streak"] });
+      queryClient.invalidateQueries({ queryKey: ["/mushaf", grantId, "progress"] });
+      queryClient.invalidateQueries({ queryKey: ["mushaf", grantId, "memorization-map"] });
+    } else {
+      queryClient.invalidateQueries({ queryKey: ["/plans"] });
+      queryClient.invalidateQueries({ queryKey: ["memorization-map"] });
+    }
   };
 
   const enroll = useMutation({
-    mutationFn: enrollInPlan,
+    mutationFn: (input: Parameters<typeof enrollInPlan>[0]) =>
+      enrollInPlan({ ...input, grantId: input.grantId ?? grantId }),
     onSuccess: reload,
   });
 
   const enrollCustom = useMutation({
-    mutationFn: enrollCustomPlan,
+    mutationFn: (body: Parameters<typeof enrollCustomPlan>[0]) =>
+      enrollCustomPlan(body, grantId),
     onSuccess: reload,
   });
 
   const setStatus = useMutation({
-    mutationFn: updatePlanStatus,
+    mutationFn: (input: Parameters<typeof updatePlanStatus>[0]) =>
+      updatePlanStatus({ ...input, grantId: input.grantId ?? grantId }),
     onSuccess: reload,
   });
 
   const updateParams = useMutation({
-    mutationFn: updatePlanParams,
+    mutationFn: (input: Parameters<typeof updatePlanParams>[0]) =>
+      updatePlanParams({ ...input, grantId: input.grantId ?? grantId }),
     onSuccess: reload,
   });
 
   const updateCustom = useMutation({
-    mutationFn: updateCustomPlan,
+    mutationFn: (input: Parameters<typeof updateCustomPlan>[0]) =>
+      updateCustomPlan(input, grantId),
     onSuccess: reload,
   });
 

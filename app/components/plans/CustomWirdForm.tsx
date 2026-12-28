@@ -90,6 +90,7 @@ type Props = {
   existingPlan?: UserPlanListItem;
   preset?: PlanPreset | null;
   onDone: () => void;
+  grantId?: string;
 };
 
 const SurahCombobox = ({
@@ -172,7 +173,7 @@ const SurahCombobox = ({
                         <Check
                           className={cn(
                             "size-3.5 flex-none",
-                            isSelected ? "text-primary opacity-100" : "opacity-0"
+                            isSelected ? "text-accent-foreground opacity-100" : "opacity-0"
                           )}
                         />
                         <span className="font-medium text-foreground truncate">
@@ -198,12 +199,12 @@ const SurahCombobox = ({
   );
 };
 
-export const CustomWirdForm = ({ existingPlan, preset, onDone }: Props) => {
+export const CustomWirdForm = ({ existingPlan, preset, onDone, grantId }: Props) => {
   const t = useTranslations();
   const tIntl = useNextIntlTranslations();
   const locale = useLocale();
   const queryClient = useQueryClient();
-  const { enrollCustom, updateCustom, updateParams } = usePlans();
+  const { enrollCustom, updateCustom, updateParams } = usePlans({ grantId });
   const [containerEl, setContainerEl] = useState<HTMLDivElement | null>(null);
 
   const isEdit = existingPlan !== undefined;
@@ -633,7 +634,7 @@ export const CustomWirdForm = ({ existingPlan, preset, onDone }: Props) => {
       const createBody = buildCustomCreateBody(state);
       const result = await enrollCustom.mutateAsync(createBody);
       if (result.plan) {
-        if (preset?.defaultReminderTime && result.plan.id) {
+        if (!grantId && preset?.defaultReminderTime && result.plan.id) {
           await bindDedicatedReminderSafe({
             planId: result.plan.id,
             time: preset.defaultReminderTime,
@@ -672,7 +673,7 @@ export const CustomWirdForm = ({ existingPlan, preset, onDone }: Props) => {
             <button
               type="button"
               onClick={() => setIsNameManuallyEdited(false)}
-              className="text-[11px] font-medium text-primary hover:underline transition-colors"
+              className="text-[11px] font-medium text-accent-foreground hover:underline transition-colors"
             >
               {t("plans.custom.resetSuggestedName", "Reset suggested name")}
             </button>
@@ -747,7 +748,7 @@ export const CustomWirdForm = ({ existingPlan, preset, onDone }: Props) => {
           <span className="text-xs font-medium text-foreground">
             {t("plans.custom.rangeLabel", "Target range")}
           </span>
-          <span className="text-xs font-medium text-primary">
+          <span className="text-xs font-medium text-accent-foreground">
             {unit === "verse"
               ? tIntl("plans.custom.versesCount", {
                   count: totalUnits,
@@ -813,12 +814,12 @@ export const CustomWirdForm = ({ existingPlan, preset, onDone }: Props) => {
           <div className="flex flex-col gap-3">
             <div className="flex items-center justify-between rounded-xl bg-card border border-border px-3 py-2.5">
               <div className="flex items-center gap-2">
-                <BookOpen className="size-4 text-primary" />
+                <BookOpen className="size-4 text-accent-foreground" />
                 <span className="text-xs font-medium text-foreground">
                   {t("plans.custom.rangeMode.wholeMushaf", "Whole Quran")}
                 </span>
               </div>
-              <span className="rounded-md bg-primary/10 px-2 py-0.5 text-xs font-medium text-primary">
+              <span className="rounded-md bg-accent/60 border border-primary/25 px-2 py-0.5 text-xs font-medium text-accent-foreground">
                 {toLocaleNumeral(startPage, locale)} – {toLocaleNumeral(604, locale)}{" "}
                 {t("plans.pages", "pages")}
               </span>
@@ -1214,13 +1215,13 @@ export const CustomWirdForm = ({ existingPlan, preset, onDone }: Props) => {
       </div>
 
       {/* 5. Prominent Live Wird Summary Banner */}
-      <div className="relative overflow-hidden rounded-2xl border-2 border-primary/30 bg-primary/10 p-4 transition-all duration-200 shadow-sm">
+      <div className="relative overflow-hidden rounded-2xl border-2 border-primary/25 bg-accent/50 p-4 transition-all duration-200 shadow-sm">
         <div className="flex items-start gap-3">
           <div className="flex size-9 flex-none items-center justify-center rounded-xl bg-primary text-primary-foreground shadow-sm mt-0.5">
             <Sparkles className="size-4" />
           </div>
           <div className="flex flex-1 flex-col gap-1 min-w-0">
-            <span className="text-[11px] font-medium uppercase tracking-wider text-primary">
+            <span className="text-[11px] font-medium uppercase tracking-wider text-accent-foreground">
               {t("plans.custom.summaryBannerTitle", "Wird summary")}
             </span>
             <p className="text-[13px] font-medium text-foreground leading-relaxed">
@@ -1241,7 +1242,9 @@ export const CustomWirdForm = ({ existingPlan, preset, onDone }: Props) => {
       >
         {isEdit
           ? t("plans.custom.save", "Save changes")
-          : t("plans.custom.submit", "Start wird")}
+          : grantId
+            ? t("plans.student.custom.submit", "Add wird")
+            : t("plans.custom.submit", "Start wird")}
       </button>
     </div>
   );

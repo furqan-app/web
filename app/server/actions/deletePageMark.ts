@@ -1,4 +1,4 @@
-import { redirectToRemovedGrant } from "./mushaf/accessGrants";
+import { handleGrantApiError } from "./mushaf/accessGrants";
 import type { MarkActionResult } from "./addPageMark";
 
 export type DeleteMarkData = {
@@ -41,20 +41,18 @@ export async function deletePageMark(
       body,
     });
 
-    if (grantId && res.status === 403) {
-      redirectToRemovedGrant();
-      return options?.detailed
-        ? { success: false, status: 403, code: 403 }
-        : false;
-    }
-
     const response = await res.json();
     const code = response.code ?? res.status;
 
-    if (grantId && (code === 403 || res.status === 403)) {
-      redirectToRemovedGrant();
+    if (grantId && handleGrantApiError({ code, error: response.error })) {
       return options?.detailed
-        ? { success: false, status: 403, code: 403 }
+        ? {
+            success: false,
+            status: res.status,
+            code,
+            error: typeof response.error === "string" ? response.error : null,
+            message: response.message,
+          }
         : false;
     }
 
@@ -63,6 +61,7 @@ export async function deletePageMark(
         success: !!response.success,
         status: res.status,
         code,
+        error: typeof response.error === "string" ? response.error : null,
         message: response.message,
       };
     }

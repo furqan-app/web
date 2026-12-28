@@ -1,16 +1,28 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { upsertMark } from "./access";
+import {
+  grantAuthErrorResponse,
+  requireGrantPermission,
+  upsertMark,
+} from "./access";
 import { appPrisma } from "@/app/utils/db";
-import type { Mark } from "@/app/generated/app-client";
+import type { Mark, MushafAccessGrant } from "@/app/generated/app-client";
+import {
+  LEGACY_GRANT_PERMISSIONS,
+  NO_PERMISSIONS,
+} from "@/app/lib/mushaf/permissions";
 
 vi.mock("@/app/utils/db", () => {
   const mark = {
     findUnique: vi.fn(),
     upsert: vi.fn(),
   };
+  const mushafAccessGrant = {
+    findUnique: vi.fn(),
+  };
   return {
     appPrisma: {
       mark,
+      mushafAccessGrant,
       $transaction: vi.fn((callback: (tx: { mark: typeof mark }) => Promise<unknown>) =>
         callback({ mark })
       ),
@@ -229,5 +241,153 @@ describe("upsertMark stale-write guard (ADR 0061)", () => {
     const writtenDate = callArg.update.client_updated_at as Date;
     expect(writtenDate.getTime()).toBeGreaterThanOrEqual(beforeCall);
     expect(writtenDate.getTime()).toBeLessThanOrEqual(afterCall);
+  });
+});
+
+describe("requireGrantPermission & grantAuthErrorResponse", () => {
+  const baseGrant = (
+    overrides: Partial<MushafAccessGrant> = {}
+  ): MushafAccessGrant => ({
+    id: "grant-1",
+    owner_user: 10,
+    viewer_user: 20,
+    permissions: null,
+    created_at: new Date("2026-01-01T00:00:00.000Z"),
+    updated_at: new Date("2026-01-01T00:00:00.000Z"),
+    ...overrides,
+  });
+
+  beforeEach(() => {
+    vi.clearAllMocks();
+  });
+
+  it("returns revoked when grant does not exist", async () => {
+    vi.mocked(appPrisma.mushafAccessGrant.findUnique).mockResolvedValueOnce(
+      null
+    );
+
+    const res = await requireGrantPermission(
+      "missing",
+      20,
+      "mushafMarksView"
+    );
+    expect(res).toEqual({ ok: false, reason: "revoked" });
+  });
+
+  it("returns revoked when caller is not the grant viewer", async () => {
+    vi.mocked(appPrisma.mushafAccessGrant.findUnique).mockResolvedValueOnce(
+      baseGrant({ viewer_user: 99 })
+    );
+
+    const res = await requireGrantPermission(
+      "grant-1",
+      20,
+      "mushafMarksView"
+    );
+    expect(res).toEqual({ ok: false, reason: "revoked" });
+  });
+
+  it("allows legacy null permissions for mushaf marks view/edit", async () => {
+    const grant = baseGrant({ permissions: null });
+    vi.mocked(appPrisma.mushafAccessGrant.findUnique).mockResolvedValueOnce(
+      grant
+    );
+
+    const res = await requireGrantPermission(
+      "grant-1",
+      20,
+      "mushafMarksEdit"
+    );
+    expect(res).toEqual({
+      ok: true,
+      grant,
+      permissions: LEGACY_GRANT_PERMISSIONS,
+    });
+  });
+
+  it("denies legacy null permissions for non-legacy sections with forbidden", async () => {
+    const grant = baseGrant({ permissions: null });
+    vi.mocked(appPrisma.mushafAccessGrant.findUnique).mockResolvedValueOnce(
+      grant
+    );
+
+    const res = await requireGrantPermission("grant-1", 20, "plansView");
+    expect(res).toEqual({
+      ok: false,
+      reason: "forbidden",
+      grant,
+      permissions: LEGACY_GRANT_PERMISSIONS,
+    });
+  });
+
+  it("allows explicit granted permission and normalizes edit -> view", async () => {
+    const grant = baseGrant({ permissions: { plansEdit: true } });
+    vi.mocked(appPrisma.mushafAccessGrant.findUnique).mockResolvedValueOnce(
+      grant
+    );
+
+    const res = await requireGrantPermission("grant-1", 20, "plansView");
+    expect(res.ok).toBe(true);
+    if (res.ok) {
+      expect(res.permissions.plansView).toBe(true);
+      expect(res.permissions.plansEdit).toBe(true);
+    }
+  });
+
+  it("denies explicit all-false grant (paused access) without reporting revoked", async () => {
+    const grant = baseGrant({ permissions: { ...NO_PERMISSIONS } });
+    vi.mocked(appPrisma.mushafAccessGrant.findUnique).mockResolvedValueOnce(
+      grant
+    );
+
+    const res = await requireGrantPermission(
+      "grant-1",
+      20,
+      "mushafMarksView"
+    );
+    expect(res).toEqual({
+      ok: false,
+      reason: "forbidden",
+      grant,
+      permissions: NO_PERMISSIONS,
+    });
+  });
+
+  it("allows all-false grant when no specific permission is requested", async () => {
+    const grant = baseGrant({ permissions: { ...NO_PERMISSIONS } });
+    vi.mocked(appPrisma.mushafAccessGrant.findUnique).mockResolvedValueOnce(
+      grant
+    );
+
+    const res = await requireGrantPermission("grant-1", 20);
+    expect(res).toEqual({
+      ok: true,
+      grant,
+      permissions: NO_PERMISSIONS,
+    });
+  });
+
+  it("formats grantAuthErrorResponse with distinct error codes", async () => {
+    const revokedJson = await grantAuthErrorResponse({
+      ok: false,
+      reason: "revoked",
+    }).json();
+    expect(revokedJson).toMatchObject({
+      success: false,
+      code: 403,
+      error: "grant_revoked",
+      message: "Forbidden",
+    });
+
+    const forbiddenJson = await grantAuthErrorResponse({
+      ok: false,
+      reason: "forbidden",
+    }).json();
+    expect(forbiddenJson).toMatchObject({
+      success: false,
+      code: 403,
+      error: "permission_denied",
+      message: "Permission denied",
+    });
   });
 });

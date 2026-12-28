@@ -35,7 +35,7 @@ export const SectionCard = ({
       <div className="relative">
         <div className="flex items-start gap-3">
           {/* What this section is — identity. */}
-          <span className="flex-none grid place-items-center size-9 rounded-xl bg-primary/10 text-primary">
+          <span className="flex-none grid place-items-center size-9 rounded-xl bg-accent/70 text-accent-foreground">
             <Icon className="size-[18px]" strokeWidth={1.8} />
           </span>
           <div className="min-w-0">

@@ -153,7 +153,15 @@ export const useMarks = (
   // list (/marks) — and vice versa, see useAllMarks. Meaningful for the grant
   // reader, which is still the one consumer backed by React Query; on the self
   // mushaf the store drives the reader and callers sync instead.
-  const reload = () => queryClient.invalidateQueries({ queryKey: ["/marks"] });
+  const reload = async () => {
+    const tasks = [queryClient.invalidateQueries({ queryKey: ["/marks"] })];
+    if (grantId) {
+      tasks.push(
+        queryClient.invalidateQueries({ queryKey: ["mushaf", grantId, "marks"] }),
+      );
+    }
+    await Promise.all(tasks);
+  };
 
   if (grantId) {
     return {

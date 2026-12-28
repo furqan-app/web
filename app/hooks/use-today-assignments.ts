@@ -16,14 +16,19 @@ import { getQueryClient } from "../utils/queryClient";
  * e.g. the reader widget, which mounts on every reader route regardless of
  * auth state and would otherwise fire a guaranteed 401 per page view.
  */
-export const useTodayAssignments = ({ enabled = true }: { enabled?: boolean } = {}) => {
+export const useTodayAssignments = ({
+  enabled = true,
+  grantId,
+}: { enabled?: boolean; grantId?: string } = {}) => {
   const queryClient = getQueryClient();
   const date = getLocalDateString();
-  const queryKey = ["/plans", "today", date];
+  const queryKey = grantId
+    ? ["/mushaf", grantId, "plans", "today", date]
+    : ["/plans", "today", date];
 
   const query = useQuery({
     queryKey,
-    queryFn: () => getTodayAssignments(date),
+    queryFn: () => getTodayAssignments(date, grantId),
     enabled,
     staleTime: Infinity,
     refetchInterval: false,
@@ -33,8 +38,15 @@ export const useTodayAssignments = ({ enabled = true }: { enabled?: boolean } = 
   });
 
   const reload = () => {
-    queryClient.invalidateQueries({ queryKey: ["/plans"] });
-    queryClient.invalidateQueries({ queryKey: ["memorization-map"] });
+    if (grantId) {
+      queryClient.invalidateQueries({ queryKey: ["/mushaf", grantId, "plans"] });
+      queryClient.invalidateQueries({ queryKey: ["/mushaf", grantId, "streak"] });
+      queryClient.invalidateQueries({ queryKey: ["/mushaf", grantId, "progress"] });
+      queryClient.invalidateQueries({ queryKey: ["mushaf", grantId, "memorization-map"] });
+    } else {
+      queryClient.invalidateQueries({ queryKey: ["/plans"] });
+      queryClient.invalidateQueries({ queryKey: ["memorization-map"] });
+    }
   };
 
   const checkOff = useMutation({
@@ -43,14 +55,18 @@ export const useTodayAssignments = ({ enabled = true }: { enabled?: boolean } = 
       trackKey: string;
       rangeStart: number;
       rangeEnd: number;
-    }) => checkOffTrack({ ...input, date }),
-    onSuccess: reload,
+    }) => checkOffTrack({ ...input, date, grantId }),
+    onSuccess: (ok) => {
+      if (ok) reload();
+    },
   });
 
   const uncheckOff = useMutation({
     mutationFn: (input: { planId: number; trackKey: string }) =>
-      uncheckTrack({ ...input, date }),
-    onSuccess: reload,
+      uncheckTrack({ ...input, date, grantId }),
+    onSuccess: (ok) => {
+      if (ok) reload();
+    },
   });
 
   return { ...query, date, reload, checkOff, uncheckOff };

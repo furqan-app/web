@@ -16,7 +16,11 @@ export const MushafHub = () => {
       <GenerateCodeCard />
       <RedeemCodeCard onRedeemed={reload} />
       <AccessibleMushafList grants={accessible} />
-      <GrantedViewersList grants={viewers} onRevoked={reload} />
+      <GrantedViewersList
+        grants={viewers}
+        onRevoked={reload}
+        onUpdated={reload}
+      />
     </div>
   );
 };

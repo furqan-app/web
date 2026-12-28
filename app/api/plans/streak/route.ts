@@ -1,12 +1,7 @@
 import { NextRequest } from "next/server";
 import { jsonResponse } from "@/app/api/response";
 import { extractUser } from "@/app/api/request";
-import { appPrisma } from "@/app/utils/db";
-import { PLAN_DATE_RE, getEnrollmentTemplate, type UserPlanParams } from "@/app/constants/plans";
-import { deriveStreak, type StreakPlanInput, type StreakResult } from "@/app/lib/plans/streak";
-import type { ProgressLogEntry } from "@/app/lib/plans/engine";
-
-const toDateString = (d: Date) => d.toISOString().slice(0, 10);
+import { getStreakForUser } from "@/app/lib/plans/service";
 
 /**
  * GET /api/plans/streak?date=YYYY-MM-DD — the caller's current streak and a
@@ -19,35 +14,5 @@ export async function GET(request: NextRequest): Promise<Response> {
   if (!user) return jsonResponse({ code: 401, message: "Unauthorized" });
 
   const date = request.nextUrl.searchParams.get("date");
-  if (!date || !PLAN_DATE_RE.test(date)) {
-    return jsonResponse({ code: 422, message: "Missing or invalid date" });
-  }
-
-  const plans = await appPrisma.userPlan.findMany({
-    where: { user_id: user.id, status: "active" },
-    include: { progress: true },
-  });
-
-  const inputs: StreakPlanInput[] = [];
-  for (const plan of plans) {
-    const template = getEnrollmentTemplate(plan);
-    if (!template) continue;
-
-    const entries: ProgressLogEntry[] = plan.progress.map((entry) => ({
-      track_key: entry.track_key,
-      date: toDateString(entry.date),
-      range_start: entry.range_start,
-      range_end: entry.range_end,
-    }));
-
-    inputs.push({
-      startDate: toDateString(plan.start_date),
-      template,
-      params: (plan.params ?? {}) as UserPlanParams,
-      entries,
-    });
-  }
-
-  const data: StreakResult = deriveStreak(inputs, date);
-  return jsonResponse({ data });
+  return jsonResponse(await getStreakForUser(user.id, date));
 }

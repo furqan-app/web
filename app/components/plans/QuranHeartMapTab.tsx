@@ -2,11 +2,13 @@
 
 import React, { useState } from "react";
 import { useLocale, useTranslations } from "next-intl";
-import { ArrowRight, BookOpen, Heart, Plus, SlidersHorizontal, X } from "lucide-react";
+import { ArrowRight, BookOpen, Heart, Plus, ShieldAlert, SlidersHorizontal, X } from "lucide-react";
 import { Link } from "@/i18n/routing";
 import { toLocaleNumeral } from "@/app/utils/i18n";
 import { useMemorizationMap } from "@/app/hooks/use-memorization-map";
 import { usePlans } from "@/app/hooks/use-plans";
+import { useStudentWorkspace } from "@/app/contexts/StudentWorkspaceContext";
+import { EmptyStateCard } from "@/app/components/ui/EmptyStateCard";
 import { QuranHeartMap } from "./QuranHeartMap";
 import { SurahInspector } from "./SurahInspector";
 import { HeartPulsePlanDialog } from "./HeartPulsePlanDialog";
@@ -20,7 +22,35 @@ import {
 import { SurfaceCard } from "@/app/components/ui/SurfaceCard";
 import { cn } from "@/lib/utils";
 
-export function QuranHeartMapTab() {
+export interface QuranHeartMapTabProps {
+  grantId?: string;
+  readOnly?: boolean;
+  canOpenMushaf?: boolean;
+  canManageHeartPulse?: boolean;
+}
+
+export function QuranHeartMapTab({
+  grantId,
+  readOnly = false,
+  canOpenMushaf,
+  canManageHeartPulse,
+}: QuranHeartMapTabProps = {}) {
+  const workspace = useStudentWorkspace();
+  const hasHeartView = !grantId || !workspace || workspace.permissions.heartView;
+  const effectiveReadOnly =
+    grantId && workspace ? !workspace.permissions.heartEdit : readOnly;
+  const effectiveCanOpenMushaf =
+    grantId && workspace
+      ? workspace.permissions.mushafMarksView
+      : (canOpenMushaf ?? !grantId);
+  const effectiveCanManageHeartPulse =
+    grantId && workspace
+      ? workspace.permissions.plansEdit && workspace.permissions.heartEdit
+      : (canManageHeartPulse ?? !grantId);
+  const showHeartPulse = !grantId || effectiveCanManageHeartPulse;
+  const showMushafLink = !grantId || effectiveCanOpenMushaf;
+  const mushafBasePath = grantId ? `/mushaf/${grantId}/pages` : undefined;
+
   const t = useTranslations();
   const locale = useLocale();
   const {
@@ -31,9 +61,12 @@ export function QuranHeartMapTab() {
     refetch,
     updateBatch,
     isUpdating,
-  } = useMemorizationMap();
+  } = useMemorizationMap({ grantId, enabled: hasHeartView });
 
-  const { data: plans } = usePlans();
+  const { data: plans } = usePlans({
+    enabled: showHeartPulse && hasHeartView,
+    grantId,
+  });
   const heartPulsePlan = plans?.find(
     (p) => p.template_key === "heart-pulse" && (p.status === "active" || p.status === "paused")
   );
@@ -56,11 +89,24 @@ export function QuranHeartMapTab() {
       status: "mastered" | "needs_review" | "unmemorized";
     }>
   ) => {
+    if (effectiveReadOnly) return;
     updateBatch({
       chapter_id: selectedSurahId,
       updates,
     });
   };
+
+  if (grantId && workspace && !workspace.permissions.heartView) {
+    return (
+      <EmptyStateCard
+        variant="card"
+        icon={<ShieldAlert className="size-5" strokeWidth={1.6} />}
+        title={t("mushaf.workspace.marks.permissionDeniedTitle", {
+          default: "Access unavailable",
+        })}
+      />
+    );
+  }
 
   if (isLoading) {
     return (
@@ -123,6 +169,9 @@ export function QuranHeartMapTab() {
               surahRecords={memorizationMap[selectedSurahId]}
               onUpdateBatch={handleUpdateBatch}
               isUpdating={isUpdating}
+              readOnly={effectiveReadOnly}
+              showMushafLink={showMushafLink}
+              mushafBasePath={mushafBasePath}
             />
           </div>
 
@@ -130,7 +179,9 @@ export function QuranHeartMapTab() {
           <SurfaceCard padding="sm" className="flex flex-col gap-2.5">
             <div className="flex items-center justify-between pb-1.5 border-b border-border/50">
               <h2 className="text-sm font-semibold text-foreground">
-                {t("heart.progressTitle")}
+                {grantId
+                  ? t("plans.student.heart.progressTitle", { default: "Memorization State" })
+                  : t("heart.progressTitle")}
               </h2>
               <span className="text-[11px] text-muted-foreground font-medium">
                 {toLocaleNumeral(globalStats.masteredSurahsCount, locale)} / {toLocaleNumeral(114, locale)} {t("plans.heart.inspector.surahPrefix")}
@@ -252,84 +303,102 @@ export function QuranHeartMapTab() {
           </SurfaceCard>
 
           {/* Section 3: Dedicated Heart Pulse Wird Card */}
-          <SurfaceCard padding="sm" className="flex flex-col gap-3">
-            <div className="flex items-start gap-3">
-              <span className="grid place-items-center size-9 rounded-xl bg-primary/10 text-primary flex-none mt-0.5">
-                <Heart className="size-[18px]" strokeWidth={1.75} />
-              </span>
-              <div className="flex flex-col min-w-0 flex-1">
-                <div className="flex items-center gap-2">
-                  <h3 className="text-sm font-semibold text-foreground">
-                    {t("plans.heartPulse.cardTitle", { default: "ورد نبض القلب الذكي" })}
-                  </h3>
-                  {heartPulsePlan && (
-                    <span
-                      className={cn(
-                        "text-[11px] font-medium px-2 py-0.5 rounded-full",
-                        heartPulsePlan.status === "active"
-                          ? "text-primary bg-primary/10"
-                          : "text-muted-foreground bg-muted",
-                      )}
-                    >
-                      {heartPulsePlan.status === "active"
-                        ? t("plans.status.active", { default: "نشط" })
-                        : t("plans.status.paused", { default: "متوقف" })}
-                    </span>
-                  )}
-                </div>
-                <p className="text-xs text-muted-foreground leading-relaxed mt-0.5">
-                  {heartPulsePlan
-                    ? (heartPulsePlan.name || t("plans.heartPulse.activeDesc", { default: "خطة يومية مبنية على نبض صدرك وحفظك في القلب القرآني." }))
-                    : t("plans.heartPulse.bannerHint", { default: "أنشئ خطة مخصصة للحفظ والمراجعة مبنية على نبض صدرك." })}
-                </p>
-              </div>
-            </div>
-
-            <div className="flex items-center gap-2">
-              {heartPulsePlan && (
-                <Link
-                  href="/plans"
-                  className="flex-1 min-h-[40px] px-3.5 py-2 rounded-xl bg-primary text-primary-foreground hover:bg-primary/90 font-medium text-xs sm:text-[13px] transition-colors flex items-center justify-center gap-1.5 fq-focus-ring active:scale-[0.98] cursor-pointer"
-                >
-                  <BookOpen className="size-4" strokeWidth={1.75} />
-                  <span>{t("plans.heartPulse.goToWird", { default: "الذهاب إلى ورد اليوم" })}</span>
-                  <ArrowRight className="size-3.5 rtl:rotate-180" />
-                </Link>
-              )}
-              <button
-                type="button"
-                onClick={() => setHeartPulseDialogOpen(true)}
-                className={cn(
-                  "min-h-[40px] px-3.5 py-2 rounded-xl font-medium text-xs sm:text-[13px] transition-colors flex items-center justify-center gap-1.5 fq-focus-ring active:scale-[0.98] cursor-pointer",
-                  heartPulsePlan
-                    ? "border border-border bg-background hover:bg-accent hover:text-accent-foreground text-foreground"
-                    : "flex-1 bg-primary/10 text-primary hover:bg-primary/15 border border-primary/20"
-                )}
-              >
-                {heartPulsePlan ? (
-                  <SlidersHorizontal className="size-3.5" strokeWidth={1.75} />
-                ) : (
-                  <Plus className="size-4" strokeWidth={2} />
-                )}
-                <span>
-                  {heartPulsePlan
-                    ? t("plans.heartPulse.editButton", { default: "تعديل الورد" })
-                    : t("plans.heartPulse.createButton", { default: "إنشاء ورد القلب" })}
+          {showHeartPulse && (
+            <SurfaceCard padding="sm" className="flex flex-col gap-3">
+              <div className="flex items-start gap-3">
+                <span className="grid place-items-center size-9 rounded-xl bg-accent/60 border border-primary/25 text-accent-foreground flex-none mt-0.5">
+                  <Heart className="size-[18px]" strokeWidth={1.75} />
                 </span>
-              </button>
-            </div>
-          </SurfaceCard>
+                <div className="flex flex-col min-w-0 flex-1">
+                  <div className="flex items-center gap-2">
+                    <h3 className="text-sm font-semibold text-foreground">
+                      {t("plans.heartPulse.cardTitle", { default: "ورد نبض القلب الذكي" })}
+                    </h3>
+                    {heartPulsePlan && (
+                      <span
+                        className={cn(
+                          "text-[11px] font-medium px-2 py-0.5 rounded-full",
+                          heartPulsePlan.status === "active"
+                            ? "text-accent-foreground bg-accent/60 border border-primary/25"
+                            : "text-muted-foreground bg-muted",
+                        )}
+                      >
+                        {heartPulsePlan.status === "active"
+                          ? t("plans.status.active", { default: "نشط" })
+                          : t("plans.status.paused", { default: "متوقف" })}
+                      </span>
+                    )}
+                  </div>
+                  <p className="text-xs text-muted-foreground leading-relaxed mt-0.5">
+                    {heartPulsePlan
+                      ? heartPulsePlan.name ||
+                        (grantId
+                          ? t("plans.student.heartPulse.activeDesc", {
+                              default: "Daily plan based on the student's memorization state.",
+                            })
+                          : t("plans.heartPulse.activeDesc", {
+                              default: "خطة يومية مبنية على نبض صدرك وحفظك في القلب القرآني.",
+                            }))
+                      : grantId
+                        ? t("plans.student.heartPulse.bannerHint", {
+                            default: "Create a tailored plan from the student's memorization map.",
+                          })
+                        : t("plans.heartPulse.bannerHint", {
+                            default: "أنشئ خطة مخصصة للحفظ والمراجعة مبنية على نبض صدرك.",
+                          })}
+                  </p>
+                </div>
+              </div>
+
+              <div className="flex items-center gap-2">
+                {heartPulsePlan && (
+                  <Link
+                    href={grantId ? `/mushaf/${grantId}/plans` : "/plans"}
+                    className="flex-1 min-h-[40px] px-3.5 py-2 rounded-xl bg-primary text-primary-foreground hover:bg-primary/90 font-medium text-xs sm:text-[13px] transition-colors flex items-center justify-center gap-1.5 fq-focus-ring active:scale-[0.98] cursor-pointer"
+                  >
+                    <BookOpen className="size-4" strokeWidth={1.75} />
+                    <span>{t("plans.heartPulse.goToWird", { default: "الذهاب إلى ورد اليوم" })}</span>
+                    <ArrowRight className="size-3.5 rtl:rotate-180" />
+                  </Link>
+                )}
+                <button
+                  type="button"
+                  onClick={() => setHeartPulseDialogOpen(true)}
+                  className={cn(
+                    "min-h-[40px] px-3.5 py-2 rounded-xl font-medium text-xs sm:text-[13px] transition-colors flex items-center justify-center gap-1.5 fq-focus-ring active:scale-[0.98] cursor-pointer",
+                    heartPulsePlan
+                      ? "border border-border bg-background hover:bg-accent hover:text-accent-foreground text-foreground"
+                      : "flex-1 bg-accent/60 text-accent-foreground hover:bg-accent border border-primary/25"
+                  )}
+                >
+                  {heartPulsePlan ? (
+                    <SlidersHorizontal className="size-3.5" strokeWidth={1.75} />
+                  ) : (
+                    <Plus className="size-4" strokeWidth={2} />
+                  )}
+                  <span>
+                    {heartPulsePlan
+                      ? t("plans.heartPulse.editButton", { default: "تعديل الورد" })
+                      : t("plans.heartPulse.createButton", { default: "إنشاء ورد القلب" })}
+                  </span>
+                </button>
+              </div>
+            </SurfaceCard>
+          )}
         </div>
       </div>
 
       {/* Heart Pulse Plan Dialog */}
-      <HeartPulsePlanDialog
-        open={heartPulseDialogOpen}
-        onOpenChange={setHeartPulseDialogOpen}
-        memorizationMap={memorizationMap}
-        isLoadingMap={isLoading}
-        existingPlan={heartPulsePlan}
-      />
+      {showHeartPulse && (
+        <HeartPulsePlanDialog
+          open={heartPulseDialogOpen}
+          onOpenChange={setHeartPulseDialogOpen}
+          memorizationMap={memorizationMap}
+          isLoadingMap={isLoading}
+          existingPlan={heartPulsePlan}
+          grantId={grantId}
+        />
+      )}
 
       {/* Mobile Bottom Sheet Inspector */}
       <div className="lg:hidden">
@@ -337,7 +406,7 @@ export function QuranHeartMapTab() {
           <SheetContent
             side="bottom"
             hideDefaultClose
-            className="min-h-[48%] max-h-[88%] flex flex-col p-0 gap-0 overflow-hidden"
+            className="min-h-[48dvh] max-h-[88dvh] flex flex-col p-0 gap-0 overflow-hidden"
           >
             {/* Centered header with borderless close button */}
             <div data-sheet-drag-header="true" className="shrink-0 flex items-center justify-between gap-2 px-4 pt-1 pb-3 border-b fq-chrome-divider">
@@ -360,6 +429,9 @@ export function QuranHeartMapTab() {
                 onUpdateBatch={handleUpdateBatch}
                 isUpdating={isUpdating}
                 variant="embedded"
+                readOnly={effectiveReadOnly}
+                showMushafLink={showMushafLink}
+                mushafBasePath={mushafBasePath}
               />
             </div>
           </SheetContent>

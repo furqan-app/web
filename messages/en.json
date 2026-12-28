@@ -194,7 +194,10 @@
     "close": "Close mark panel",
     "savedLocally": "Saved on this device",
     "guestPrompt": "Sign in to keep your marks across devices",
-    "dismissGuestPrompt": "Dismiss"
+    "dismissGuestPrompt": "Dismiss",
+    "viewOnlyAccess": "View-only access",
+    "noMarkViewOnly": "No mark here · View-only access",
+    "permissionDenied": "You no longer have permission to edit marks here."
   },
   "rubs": "Rubs",
   "rub": "Rub",
@@ -240,12 +243,19 @@
     "dismiss": "Dismiss",
     "generate": {
       "title": "Share my mushaf",
-      "description": "Generate a one-time code and share it. Whoever enters it can view and edit the marks on your mushaf. Each code works once.",
+      "description": "Generate a one-time code and choose exactly which sections and permissions to share. Each code works once.",
       "button": "Generate code",
       "another": "Generate another code",
       "copy": "Copy",
       "copied": "Copied",
-      "error": "Couldn't generate a code. Try again."
+      "error": "Couldn't generate a code. Try again.",
+      "presetLabel": "Access preset",
+      "preset": {
+        "marksOnly": "Marks only",
+        "fullAccess": "Full access",
+        "custom": "Custom"
+      },
+      "selectOneHint": "Select at least one permission to generate a code."
     },
     "redeem": {
       "title": "Access someone's mushaf",
@@ -262,11 +272,68 @@
     },
     "viewers": {
       "title": "People who can access my mushaf",
-      "description": "Remove anyone to instantly cut off their access.",
+      "description": "Edit permissions anytime or remove anyone to instantly cut off their access.",
       "empty": "No one has access to your mushaf.",
       "remove": "Remove",
       "confirmRemove": "Remove",
-      "cancel": "Cancel"
+      "cancel": "Cancel",
+      "permissions": "Permissions",
+      "permissionsTitle": "Manage permissions",
+      "savePermissions": "Save",
+      "permissionsError": "Couldn't update permissions. Try again."
+    },
+    "permissions": {
+      "paused": "No sections enabled",
+      "viewOnly": "View only",
+      "area": {
+        "mushafMarks": "Mushaf marks",
+        "marksList": "Marks list",
+        "plans": "Plans & awrad",
+        "progress": "Progress",
+        "progressDashboard": "Progress dashboard",
+        "heart": "Heart map",
+        "heartFull": "Quran Heart Map"
+      },
+      "level": {
+        "view": "View",
+        "edit": "Edit"
+      },
+      "sectionColumn": "Section"
+    },
+    "workspace": {
+      "label": "Student workspace",
+      "exit": "Exit",
+      "backToWorkspace": "Workspace",
+      "tabs": {
+        "overview": "Overview",
+        "mushaf": "Mushaf",
+        "marks": "Marks",
+        "plans": "Plans",
+        "progress": "Progress",
+        "heart": "Heart"
+      },
+      "overview": {
+        "mushafDescription": "Read the student's mushaf and view or add word-level marks.",
+        "marksDescription": "Browse all marked words and verses by surah or category.",
+        "plansDescription": "Follow and manage the student's reading and memorization plans.",
+        "progressDescription": "Review reading streaks, milestones, and plan progress.",
+        "heartDescription": "Explore the student's Quran Heart memorization map.",
+        "pausedTitle": "Access paused",
+        "pausedHint": "The student hasn't enabled any sections yet.",
+        "mushafDescriptionViewOnly": "Read the student's mushaf and view word-level marks.",
+        "plansDescriptionViewOnly": "Follow the student's reading and memorization plans."
+      },
+      "marks": {
+        "offlineTitle": "You're offline",
+        "offlineHint": "Connect to the internet to view this student's marks.",
+        "permissionDeniedTitle": "Access unavailable",
+        "permissionDeniedHint": "You no longer have permission to view this student's marks list.",
+        "loadError": "Couldn't load marks",
+        "loadErrorHint": "Please try again in a moment.",
+        "emptyHint": "Marks added on this student's mushaf will appear here.",
+        "deleteError": "Couldn't remove mark. Try again.",
+        "confirmRemove": "Remove"
+      }
     }
   },
   "heart": {
@@ -421,6 +488,23 @@
       },
       "sparse": {
         "encouragement": "A blessed beginning — every single step in the study of the Qur'an brings reward."
+      },
+      "student": {
+        "subtitle": "Track the student's consistency across recitation, listening, memorization, and review",
+        "streaks": {
+          "daysCount": "{count, plural, =0 {Not started yet} one {1 day} other {{n} days}}",
+          "activeDaysCount": "{count, plural, =0 {No activity yet} one {1 active day} other {{n} active days}}"
+        },
+        "totals": {
+          "title": "Cumulative Accomplishments",
+          "pagesCount": "{count, plural, =0 {Not started yet} one {1 page} other {{n} pages}}",
+          "versesCount": "{count, plural, =0 {Not started yet} one {1 verse} other {{n} verses}}",
+          "khatmatCount": "{count, plural, =0 {0 khatmas} one {1 complete khatma} other {{n} khatmas}}"
+        },
+        "heatmap": {
+          "summary": "{activeDays, plural, =0 {No student activity recorded yet} one {1 active day in the past year} other {{activeDaysFormatted} active days in the past year}}",
+          "legendCaption": "Each cell represents a day the student completed one or more wird tasks"
+        }
       }
     },
     "summary": {
@@ -707,7 +791,52 @@
       "autoWriteTitle": "Automatic Wird Completion",
       "autoWriteDescription": "Automatically record reading or listening progress once dwell or playback criteria are met, without prompting."
     },
-    "verse": "verse"
+    "verse": "verse",
+    "student": {
+      "hero": {
+        "title": "Today's wird",
+        "allDone": "Today's wird is complete",
+        "keepGoing": "Current streak"
+      },
+      "plansHeading": "Student plans",
+      "emptyReadOnly": "No plans yet.",
+      "emptyEditable": "No plans yet — add a plan below.",
+      "emptyHint": "A plan gives the student a daily portion to read, listen to, or memorise.",
+      "noTasksHint": "The student's plans may be paused or completed.",
+      "heart": {
+        "progressTitle": "Memorization State",
+        "readInMushaf": "View in Mushaf"
+      },
+      "heartPulse": {
+        "activeDesc": "Daily plan based on the student's memorization state.",
+        "bannerHint": "Create a tailored plan from the student's memorization map.",
+        "description": "A smart multi-track plan tailored to the student's memorization state, respecting daily capacity and keeping the map updated upon completion.",
+        "directionAscendingDesc": "Starts from short surahs & Juz Amma upward, skipping mastered pages.",
+        "fullyMasteredNotice": "MashaAllah! The student's memorization is 100% mastered (604 pages). There are no unmemorized or slipping pages to schedule right now.",
+        "motafallitDesc": "Reviews slipping pages needing attention to promote them to mastered.",
+        "noSlippingPages": "There are currently no pages needing review.",
+        "startPlan": "Add plan"
+      },
+      "browse": {
+        "description": "Add a new plan for the student, or edit an active one.",
+        "husunOverview": "Five interlinked tracks: the student memorizes a new page daily, prepares it, and reviews it both soon and later — automatically, based on what has been memorized. You only choose the memorization rate and range."
+      },
+      "templates": {
+        "heartPulse": {
+          "description": "A smart multi-track wird based on the student's memorization state."
+        }
+      },
+      "presets": {
+        "sectionTitle": "Quick-add preset plans",
+        "enrolling": "Adding…",
+        "enroll": "Add"
+      },
+      "custom": {
+        "description": "Choose the scope and pace",
+        "submit": "Add wird"
+      },
+      "enroll": "Add plan"
+    }
   },
   "recitation": {
     "settingsTitle": "Recitation settings",

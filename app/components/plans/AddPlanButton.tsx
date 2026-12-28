@@ -9,12 +9,19 @@ import { cn } from "@/lib/utils";
 export interface AddPlanButtonProps {
   variant?: "header" | "card";
   className?: string;
+  grantId?: string;
+  canManageHeartPulse?: boolean;
 }
 
 // Consolidated entry point — opens PlansBrowseDialog, which drills
 // into enroll or edit per template. Supports compact header variant or
 // full-width dashed card variant.
-export const AddPlanButton = ({ variant = "card", className }: AddPlanButtonProps) => {
+export const AddPlanButton = ({
+  variant = "card",
+  className,
+  grantId,
+  canManageHeartPulse,
+}: AddPlanButtonProps) => {
   const t = useTranslations();
   const [open, setOpen] = useState(false);
 
@@ -43,7 +50,7 @@ export const AddPlanButton = ({ variant = "card", className }: AddPlanButtonProp
             className
           )}
         >
-          <span className="grid size-9 flex-none place-items-center rounded-[11px] bg-primary/10 text-primary">
+          <span className="grid size-9 flex-none place-items-center rounded-[11px] bg-accent/60 border border-primary/25 text-accent-foreground">
             <Plus className="size-[18px]" strokeWidth={2} />
           </span>
           <div className="flex-1 min-w-0">
@@ -56,7 +63,12 @@ export const AddPlanButton = ({ variant = "card", className }: AddPlanButtonProp
           </div>
         </button>
       )}
-      <PlansBrowseDialog open={open} onOpenChange={setOpen} />
+      <PlansBrowseDialog
+        open={open}
+        onOpenChange={setOpen}
+        grantId={grantId}
+        canManageHeartPulse={canManageHeartPulse}
+      />
     </>
   );
 };

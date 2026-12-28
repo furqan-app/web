@@ -19,6 +19,22 @@ vi.mock("next-intl", () => ({
   useLocale: () => mockLocale,
 }));
 
+vi.mock("@/i18n/routing", () => ({
+  Link: ({
+    children,
+    href,
+    ...props
+  }: {
+    children?: React.ReactNode;
+    href: string;
+    [key: string]: unknown;
+  }) => (
+    <a href={href} {...props}>
+      {children}
+    </a>
+  ),
+}));
+
 vi.mock("@hooks/use-translations", () => ({
   default: () => (_key: string, fallback?: string) => fallback ?? _key,
 }));
@@ -145,7 +161,7 @@ describe("Nav ContinueReadingLink visibility & unified surah trigger", () => {
     expect(JSON.stringify(renderer!.toJSON())).not.toContain("Al-Fatihah");
   });
 
-  it("keeps ContinueReadingLink visible on desktop shared-mushaf reader routes", async () => {
+  it("hides ContinueReadingLink and shows Workspace link on shared-mushaf reader routes", async () => {
     mockPathname = "/ar/mushaf/grant-123/pages/1";
 
     let renderer: ReturnType<typeof create> | undefined;
@@ -153,10 +169,44 @@ describe("Nav ContinueReadingLink visibility & unified surah trigger", () => {
       renderer = create(<Nav />);
     });
 
-    const continueLink = renderer!.root.findByProps({ "data-testid": "continue-reading-link" });
-    expect(continueLink.props.className).toContain("hidden md:flex");
+    expect(
+      renderer!.root.findAllByProps({ "data-testid": "continue-reading-link" }),
+    ).toHaveLength(0);
+    const workspaceLink = renderer!.root.findByProps({
+      "aria-label": "Workspace",
+    });
+    expect(workspaceLink.props.href).toBe("/mushaf/grant-123");
     expect(
       renderer!.root.findAllByProps({ "aria-label": "Open navigation" }),
+    ).toHaveLength(1);
+  });
+
+  it("hides ContinueReadingLink and Workspace chip on non-reader grant workspace routes", async () => {
+    mockPathname = "/ar/mushaf/grant-123/marks";
+
+    let renderer: ReturnType<typeof create> | undefined;
+    await act(async () => {
+      renderer = create(<Nav />);
+    });
+
+    expect(
+      renderer!.root.findAllByProps({ "data-testid": "continue-reading-link" }),
+    ).toHaveLength(0);
+    expect(
+      renderer!.root.findAllByProps({ "aria-label": "Workspace" }),
+    ).toHaveLength(0);
+  });
+
+  it("keeps ContinueReadingLink visible on the /mushaf hub", async () => {
+    mockPathname = "/ar/mushaf";
+
+    let renderer: ReturnType<typeof create> | undefined;
+    await act(async () => {
+      renderer = create(<Nav />);
+    });
+
+    expect(
+      renderer!.root.findAllByProps({ "data-testid": "continue-reading-link" }),
     ).toHaveLength(1);
   });
 

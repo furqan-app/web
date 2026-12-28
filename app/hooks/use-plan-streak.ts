@@ -7,13 +7,18 @@ import { getLocalDateString, getPlanStreak } from "../server/actions/plans";
  * section). Same query shape as useTodayAssignments — date-keyed, no
  * background refetch.
  */
-export const usePlanStreak = ({ enabled = true }: { enabled?: boolean } = {}) => {
+export const usePlanStreak = ({
+  enabled = true,
+  grantId,
+}: { enabled?: boolean; grantId?: string } = {}) => {
   const date = getLocalDateString();
-  const queryKey = ["/plans", "streak", date];
+  const queryKey = grantId
+    ? ["/mushaf", grantId, "streak", date]
+    : ["/plans", "streak", date];
 
   return useQuery({
     queryKey,
-    queryFn: () => getPlanStreak(date),
+    queryFn: () => getPlanStreak(date, grantId),
     enabled,
     staleTime: Infinity,
     refetchInterval: false,

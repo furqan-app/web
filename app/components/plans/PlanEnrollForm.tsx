@@ -84,11 +84,12 @@ type Props = {
   /** Present => edit an existing active enrollment instead of creating one. */
   existingPlan?: UserPlanListItem;
   onDone: () => void;
+  grantId?: string;
 };
 
-export const PlanEnrollForm = ({ templateKey, existingPlan, onDone }: Props) => {
+export const PlanEnrollForm = ({ templateKey, existingPlan, onDone, grantId }: Props) => {
   const t = useTranslations();
-  const { enroll, updateParams } = usePlans();
+  const { enroll, updateParams } = usePlans({ grantId });
 
   const template = PLAN_TEMPLATES[templateKey];
   const groups = UNIT_GROUPS[templateKey] ?? [];
@@ -150,7 +151,10 @@ export const PlanEnrollForm = ({ templateKey, existingPlan, onDone }: Props) => 
     "reviewing-wird",
   ].includes(templateKey);
   const [startPage, setStartPage] = useState<number>(existingPlan?.params.startPage ?? 1);
-  const { data: history } = usePlanHistory(existingPlan?.id ?? 0, { enabled: isEdit });
+  const { data: history } = usePlanHistory(existingPlan?.id ?? 0, {
+    enabled: isEdit,
+    grantId,
+  });
   const historyLoaded = !isEdit || history !== undefined;
   const hasProgress = isEdit && Boolean(history && history.length > 0);
   const [containerEl, setContainerEl] = useState<HTMLDivElement | null>(null);
@@ -328,7 +332,11 @@ export const PlanEnrollForm = ({ templateKey, existingPlan, onDone }: Props) => 
         disabled={!isValid || isPending || !historyLoaded}
         className="w-full rounded-xl bg-primary px-4 py-2.5 text-[13px] font-medium text-primary-foreground disabled:opacity-50 active:scale-[0.98] transition-transform duration-150"
       >
-        {isEdit ? t("plans.saveChanges", "Save changes") : t("plans.enroll", "Start plan")}
+        {isEdit
+          ? t("plans.saveChanges", "Save changes")
+          : grantId
+            ? t("plans.student.enroll", "Add plan")
+            : t("plans.enroll", "Start plan")}
       </button>
     </div>
   );

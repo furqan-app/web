@@ -40,6 +40,7 @@ type Props = {
   memorizationMap: MemorizationMap;
   isLoadingMap?: boolean;
   existingPlan?: UserPlanListItem | null;
+  grantId?: string;
 };
 
 type TrackKey = "hifz" | "motafallit" | "qareeb" | "tahdeer";
@@ -132,11 +133,12 @@ export function HeartPulsePlanDialog({
   memorizationMap,
   isLoadingMap = false,
   existingPlan,
+  grantId,
 }: Props) {
   const t = useTranslations();
   const locale = useLocale();
   const router = useRouter();
-  const { enroll, updateParams } = usePlans();
+  const { enroll, updateParams } = usePlans({ enabled: open, grantId });
 
   const [direction, setDirection] = useState<HeartPulseDirection>("ascending");
   const [activeTracks, setActiveTracks] = useState<Record<TrackKey, boolean>>({
@@ -269,7 +271,9 @@ export function HeartPulsePlanDialog({
       if (!isLoadingMap) {
         setErrorMsg(
           isFullyMastered
-            ? t("plans.heartPulse.fullyMasteredNotice")
+            ? grantId
+              ? t("plans.student.heartPulse.fullyMasteredNotice")
+              : t("plans.heartPulse.fullyMasteredNotice")
             : t("plans.heartPulse.errors.atLeastOneTrack")
         );
       }
@@ -321,7 +325,7 @@ export function HeartPulsePlanDialog({
         }
       }
       onOpenChange(false);
-      router.push("/plans");
+      router.push(grantId ? `/mushaf/${grantId}/plans` : "/plans");
     } catch (e) {
       console.error(e);
       setErrorMsg(t("plans.heartPulse.errors.generic"));
@@ -340,7 +344,7 @@ export function HeartPulsePlanDialog({
           <div className="flex items-center justify-between gap-2">
             <span className="size-9 shrink-0" aria-hidden="true" />
             <div className="flex items-center justify-center gap-2 min-w-0 flex-1">
-              <span className="grid place-items-center size-7 rounded-lg bg-primary/10 text-primary flex-none">
+              <span className="grid place-items-center size-7 rounded-lg bg-accent/60 border border-primary/25 text-accent-foreground flex-none">
                 <Heart className="size-3.5" strokeWidth={1.8} />
               </span>
               <DialogTitle className="text-[15px] font-semibold text-foreground truncate">
@@ -359,10 +363,15 @@ export function HeartPulsePlanDialog({
             </button>
           </div>
           <DialogDescription className="text-xs text-muted-foreground leading-relaxed">
-            {t("plans.heartPulse.description", {
-              default:
-                "خطة مخصصة متعددة المسارات تعتمد على تشخيص حالة حفظك في القلب القرآني، مع تحديد طاقتك اليومية وتحديث خلايا القلب فور إنجاز أورادك.",
-            })}
+            {grantId
+              ? t("plans.student.heartPulse.description", {
+                  default:
+                    "A smart multi-track plan tailored to the student's memorization state, respecting daily capacity and keeping the map updated upon completion.",
+                })
+              : t("plans.heartPulse.description", {
+                  default:
+                    "خطة مخصصة متعددة المسارات تعتمد على تشخيص حالة حفظك في القلب القرآني، مع تحديد طاقتك اليومية وتحديث خلايا القلب فور إنجاز أورادك.",
+                })}
           </DialogDescription>
         </DialogHeader>
 
@@ -378,7 +387,7 @@ export function HeartPulsePlanDialog({
           <div className="grid grid-cols-3 gap-2 text-center">
             {/* Mastered pages */}
             <div className="p-2 rounded-xl bg-card border border-border/50 flex flex-col items-center gap-0.5">
-              <span className="text-sm font-semibold tabular-nums text-primary">
+              <span className="text-sm font-semibold tabular-nums text-accent-foreground">
                 {toLocaleNumeral(diagnosis.masteredPagesCount, locale)}
               </span>
               <span className="text-[11px] text-muted-foreground font-medium truncate w-full">
@@ -427,17 +436,21 @@ export function HeartPulsePlanDialog({
             >
               <div className="flex items-center justify-between">
                 <span className="text-[13px] font-medium text-foreground flex items-center gap-1.5">
-                  <ArrowUpRight className="size-3.5 text-primary rtl:rotate-90" />
+                  <ArrowUpRight className="size-3.5 text-accent-foreground rtl:rotate-90" />
                   {t("plans.heartPulse.directionAscending", { default: "من سورة الناس صعوداً" })}
                 </span>
-                <span className="text-[11px] font-medium text-primary px-1.5 py-0.5 rounded-full bg-primary/10">
+                <span className="text-[11px] font-medium text-accent-foreground px-1.5 py-0.5 rounded-full bg-accent/60 border border-primary/25">
                   {t("plans.heartPulse.recommended", { default: "الموصى به" })}
                 </span>
               </div>
               <span className="text-[11px] text-muted-foreground leading-relaxed">
-                {t("plans.heartPulse.directionAscendingDesc", {
-                  default: "يبدأ من قصار السور وجزء عم صعوداً، مع تخطي ما أتقنته تماماً.",
-                })}
+                {grantId
+                  ? t("plans.student.heartPulse.directionAscendingDesc", {
+                      default: "Starts from short surahs & Juz Amma upward, skipping mastered pages.",
+                    })
+                  : t("plans.heartPulse.directionAscendingDesc", {
+                      default: "يبدأ من قصار السور وجزء عم صعوداً، مع تخطي ما أتقنته تماماً.",
+                    })}
               </span>
             </button>
 
@@ -454,7 +467,7 @@ export function HeartPulsePlanDialog({
             >
               <div className="flex items-center justify-between">
                 <span className="text-[13px] font-medium text-foreground flex items-center gap-1.5">
-                  <ArrowDownRight className="size-3.5 text-primary rtl:rotate-90" />
+                  <ArrowDownRight className="size-3.5 text-accent-foreground rtl:rotate-90" />
                   {t("plans.heartPulse.directionDescending", { default: "من سورة البقرة نزولاً" })}
                 </span>
               </div>
@@ -480,7 +493,7 @@ export function HeartPulsePlanDialog({
                   setIsNameManuallyEdited(false);
                   setName(suggestedName);
                 }}
-                className="text-[11px] font-medium text-primary hover:underline cursor-pointer"
+                className="text-[11px] font-medium text-accent-foreground hover:underline cursor-pointer"
               >
                 {t("plans.custom.resetSuggestedName", { default: "استعادة الاسم المقترح" })}
               </button>
@@ -506,8 +519,10 @@ export function HeartPulsePlanDialog({
           </label>
 
           {isFullyMastered && (
-            <div className="p-3 rounded-xl border border-primary/30 bg-primary/10 text-xs font-medium text-primary">
-              {t("plans.heartPulse.fullyMasteredNotice")}
+            <div className="p-3 rounded-xl border border-primary/25 bg-accent/60 text-xs font-medium text-accent-foreground">
+              {grantId
+                ? t("plans.student.heartPulse.fullyMasteredNotice")
+                : t("plans.heartPulse.fullyMasteredNotice")}
             </div>
           )}
 
@@ -517,7 +532,7 @@ export function HeartPulsePlanDialog({
               checked={activeTracks.hifz}
               disabled={!hasUnmemorized}
               onToggle={() => toggleTrack("hifz")}
-              icon={<Brain className="size-3.5 text-primary flex-none" />}
+              icon={<Brain className="size-3.5 text-accent-foreground flex-none" />}
               title={t("plans.tracks.hifz")}
               description={
                 hasUnmemorized
@@ -550,8 +565,12 @@ export function HeartPulsePlanDialog({
               title={t("plans.tracks.motafallit")}
               description={
                 hasSlipping
-                  ? t("plans.heartPulse.motafallitDesc")
-                  : t("plans.heartPulse.noSlippingPages")
+                  ? grantId
+                    ? t("plans.student.heartPulse.motafallitDesc")
+                    : t("plans.heartPulse.motafallitDesc")
+                  : grantId
+                    ? t("plans.student.heartPulse.noSlippingPages")
+                    : t("plans.heartPulse.noSlippingPages")
               }
               showStepper={activeTracks.motafallit && hasSlipping}
               unitLabel={
@@ -571,7 +590,7 @@ export function HeartPulsePlanDialog({
               checked={activeTracks.qareeb}
               disabled={!canUseHifzDependents}
               onToggle={() => toggleTrack("qareeb")}
-              icon={<RefreshCw className="size-3.5 text-primary flex-none" />}
+              icon={<RefreshCw className="size-3.5 text-accent-foreground flex-none" />}
               title={t("plans.tracks.qareeb")}
               description={
                 !hasUnmemorized
@@ -603,7 +622,7 @@ export function HeartPulsePlanDialog({
               checked={activeTracks.tahdeer}
               disabled={!canUseHifzDependents}
               onToggle={() => toggleTrack("tahdeer")}
-              icon={<Headphones className="size-3.5 text-primary flex-none" />}
+              icon={<Headphones className="size-3.5 text-accent-foreground flex-none" />}
               title={t("plans.tracks.tahdeer")}
               description={
                 !hasUnmemorized
@@ -643,7 +662,9 @@ export function HeartPulsePlanDialog({
             {(isSubmitting || isLoadingMap) && <Loader2 className="size-4 animate-spin" />}
             {existingPlan
               ? t("plans.heartPulse.saveChanges", { default: "حفظ التعديلات" })
-              : t("plans.heartPulse.startPlan", { default: "بدء الخطة" })}
+              : grantId
+                ? t("plans.student.heartPulse.startPlan", { default: "Add plan" })
+                : t("plans.heartPulse.startPlan", { default: "بدء الخطة" })}
           </button>
         </DialogFooter>
       </DialogContent>

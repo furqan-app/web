@@ -28,22 +28,27 @@ export function EmptyStateCard({
     <div
       data-testid={testId}
       className={cn(
-        "flex flex-col items-center gap-3 px-6 py-12 text-center",
         variant === "group" && "fq-section-group",
         variant === "card" && "fq-card",
-        className,
       )}
     >
-      <span className="fq-well grid size-11 place-items-center rounded-2xl text-[hsl(var(--control-inert))]">
-        {icon}
-      </span>
-      <p className="text-sm font-semibold text-foreground">{title}</p>
-      {hint ? (
-        <p className="max-w-xs text-xs text-muted-foreground leading-relaxed">
-          {hint}
-        </p>
-      ) : null}
-      {action ? <div className="flex w-full justify-center pt-2">{action}</div> : null}
+      <div
+        className={cn(
+          "flex flex-col items-center gap-3 px-6 py-12 text-center",
+          className,
+        )}
+      >
+        <span className="fq-well grid size-11 place-items-center rounded-2xl text-[hsl(var(--control-inert))]">
+          {icon}
+        </span>
+        <p className="text-sm font-semibold text-foreground">{title}</p>
+        {hint ? (
+          <p className="max-w-xs text-xs text-muted-foreground leading-relaxed">
+            {hint}
+          </p>
+        ) : null}
+        {action ? <div className="flex w-full justify-center pt-2">{action}</div> : null}
+      </div>
     </div>
   );
 }

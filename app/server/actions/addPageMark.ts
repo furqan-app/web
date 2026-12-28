@@ -1,4 +1,4 @@
-import { redirectToRemovedGrant } from "./mushaf/accessGrants";
+import { handleGrantApiError } from "./mushaf/accessGrants";
 
 export type AddMarkData = {
   page_number: number;
@@ -13,6 +13,7 @@ export type MarkActionResult = {
   success: boolean;
   status: number;
   code?: number;
+  error?: string | null;
   message?: string | null;
 };
 
@@ -45,20 +46,18 @@ export async function addPageMark(
       body,
     });
 
-    if (grantId && res.status === 403) {
-      redirectToRemovedGrant();
-      return options?.detailed
-        ? { success: false, status: 403, code: 403 }
-        : false;
-    }
-
     const response = await res.json();
     const code = response.code ?? res.status;
 
-    if (grantId && (code === 403 || res.status === 403)) {
-      redirectToRemovedGrant();
+    if (grantId && handleGrantApiError({ code, error: response.error })) {
       return options?.detailed
-        ? { success: false, status: 403, code: 403 }
+        ? {
+            success: false,
+            status: res.status,
+            code,
+            error: typeof response.error === "string" ? response.error : null,
+            message: response.message,
+          }
         : false;
     }
 
@@ -67,6 +66,7 @@ export async function addPageMark(
         success: !!response.success,
         status: res.status,
         code,
+        error: typeof response.error === "string" ? response.error : null,
         message: response.message,
       };
     }
