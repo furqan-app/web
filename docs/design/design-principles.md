@@ -4,7 +4,9 @@ Aesthetic direction and UI sensibility for Furqan. Load this alongside `docs/sta
 
 This is the canonical source. `DESIGN.md` at repo root is a hand-maintained token summary — update it when you change tokens here.
 
-The full derivation behind every principle here — why it exists, how it was measured, what it does in each theme and at each screen size — is [`design-language.md`](design-language.md). This file is the distillation you apply; that file is the argument. When they disagree, the language spec is right and this file is stale.
+The derivation behind the depth, atmosphere and screen-size rules — how they were measured, per theme and per band — is in [`design-language.md`](design-language.md), a historical spec from the reader lab. **This file is the canon.** Where the two disagree (the two-accent gold/emerald grammar, the chip type step, "stacks of cards"), this file wins and the spec is stale.
+
+**Before any UI work, read [Information hierarchy](#information-hierarchy), [Approved patterns](#approved-patterns) and the [Taste ledger](#taste-ledger), and look at the reference screenshots in [`reference/`](reference/).** They are the user's approved direction in concrete form; the general rules alone have repeatedly produced work the user rejected.
 
 ---
 
@@ -40,6 +42,8 @@ One focus ring everywhere: a gap in the chrome colour, then the state accent.
 - **Grouped sections with hairline rows, not stacks of identical cards.** Related rows share one surface; the group carries the border and the radius. Eight floating cards are eight competing objects.
 - A section is introduced by an **overline** — small, tracked out, warm, with a rule that fades away from the label.
 - A card is warranted when its content is genuinely a separate object the user might act on, move, or dismiss — not merely when several rows appear together.
+- **Sanctioned separate-card grids:** an index of navigable objects (the home surah index) is a grid of separate `.fq-card` tiles, one per object — the user rejected the shared-container version. Rows *inside* one object (the marks of one surah) still share its card with hairlines.
+- Clickable cards and tiles anticipate interaction with depth on hover — a small lift and a deeper cast — never a sideways move or a colour shift. Keep focus visible and disable the motion for reduced-motion and touch.
 - Inert values read as evidence, not controls: plain text, never button chrome.
 - Rounded corners with meaningful radius — `rounded-[20px]` for primary content cards, `rounded-xl` / `rounded-lg` for secondary surfaces.
 - **Layered frames**: where a double border is called for, implement it as an outer border plus an absolutely-positioned inner frame (`inset-[10px] border border-primary/20 rounded-xl pointer-events-none`), not nested padding divs.
@@ -88,6 +92,73 @@ The **reading size is a contract, not an aesthetic** — ADR 0054 and `docs/stan
 
 The interface scale is small, dense and quiet so nothing in the chrome competes with the page: a semibold wordmark/title, a compact page-orientation line that truncates rather than wraps, small tracked-out muted secondary orientation, and the smallest tracked step reserved for section overlines. Non-reader routes follow the canonical UI Type Scale (max UI weight `600`, `11px` floor, shared `PageShell`/`PageHeader`/`SurfaceCard` primitives) in [ADR 0081](../architecture/adr/0081-ui-type-scale-and-surface-primitives.md).
 
+## Information hierarchy
+
+**Classify every piece of data before choosing any style.** Write the table in the plan (see `docs/workflow/plan-task.md`); size, weight and colour then follow from the tier, never from convenience. Where the tier of a field is genuinely unclear, ask — do not guess.
+
+| Tier | What it is | Treatment (non-reader UI) | Examples |
+|---|---|---|---|
+| **1 · Content** | The thing the user came for | Largest on the surface; its own line; content font (`font-uthmanic` for Qur'an, ~16–17px in lists; surah-name glyph ~24–28px in headers) | Marked verse/word, surah name glyph, resume location |
+| **2 · Section & identity** | What a group or object *is* | Card/section title `text-sm font-semibold` (14px); in-row type labels `text-[13px] font-medium` with their icon | Section titles ("القراءة", "فهرس السور"), mark category |
+| **3 · Details** | Facts about tier 1 that help locate it | `text-xs text-muted-foreground` (12px), sits **beside** the tier-2 label it qualifies, never on the far edge | Verse and page, verses count, revelation place |
+| **4 · Secondary** | Rarely needed; context only | `text-[11px] text-muted-foreground`, or hidden in a tooltip / accessible name | Relative time, counts, comment author |
+
+- **Body text** (user-written comments, descriptions) is `text-[13px]` regular, full contrast — never bold, never boxed with a border.
+- **Bold is earned.** `font-semibold` belongs to tier-2 titles and numeric KPIs only. A tier-4 field rendered bold or at body size is a bug.
+- **Distinction comes from form before colour:** a pill, an icon, a glyph font, a separate line. Use colour only per [Semantic data colour](#semantic-data-colour).
+- **Compact over sprawling:** related tier-3/4 facts share one line; a row spends at most one line on tier 1 and one on its metadata. A long tier-1 value takes its own line rather than squeezing its metadata.
+- **No middle-dot (`·`) or bullet (`•`) separators in UI text.** Never join metadata, counts, or labels with `·` or `•` (e.g. `٩٩ صفحة · ١٠٢٤ آية`). Separate distinct facts via layout, spacing, or separate lines, and use natural locale punctuation where items form a phrase — parentheses `(…)` for equivalent unit conversions (`٩٩ صفحة (١٠٢٤ آية)`), or a locale comma (`، ` / `, `) for clauses.
+
+## Semantic data colour
+
+The surface stays **one accent (emerald) plus neutrals**. A second hue is allowed only where the colour already *means* something elsewhere in the app, and then only on the smallest carrier:
+
+- **Mark categories** colour their **icon only** with the category's reader-highlight colour (`MARK_CATEGORIES[*].badgeText`); the pill, label and row stay neutral. Never a coloured background, border or text block.
+- Streak flame turns `text-destructive` red when the streak is live (>1 day); neutral otherwise.
+- Never invent a colour for decoration or to "add life" — the user reads that as "too many colours".
+- Neutral fills for chips, bubbles and count pills use `bg-foreground/[0.06] dark:bg-foreground/10`, not `bg-muted` — `muted` vanishes against `card` in dark.
+
+## Approved patterns
+
+Reuse these before inventing; each is in production and user-approved. Reference screenshots: [`reference/home-phone-light.png`](reference/home-phone-light.png), [`reference/home-desktop-gold.png`](reference/home-desktop-gold.png), [`reference/marks-phone-light.png`](reference/marks-phone-light.png), [`reference/marks-desktop-dark.png`](reference/marks-desktop-dark.png) (captured 2026-12-30 with seeded data; the reader's own surface is not covered).
+
+| Pattern | Where | Shape |
+|---|---|---|
+| **Resume card** | `app/components/home/HomeContinueReadingCard.tsx` | Emerald card, faint geometric ornament mask (`public/images/surah-ornament.png`), "آخر موضع" overline, surah glyph, "page N of 604" + thin progress bar, circular action at the end edge. Phone: one card with a light footer (streak, due awrad); desktop: two equal cards side by side. |
+| **Streak** | `app/components/home/HomeActivity.tsx` | Always a number; lucide `Flame`, red when >1 day. |
+| **Index tile grid** | `app/components/SurahList.tsx`, `SurahListItem.tsx` | 1/2/3/4 columns of separate single-colour `.fq-card` tiles: `SurahNumberStar` + glyph name + revelation tag on top, verses/page footer under a hairline, ornament mask on the end edge at ~0.1 opacity. |
+| **Group card** | `app/components/marks/MyMarksList.tsx` | One card per group; header = `SurahNumberStar` (compact) + surah glyph + 11px count pill; hairline-separated rows. |
+| **Data row** | `MyMarksList.tsx` | Line 1: category pill (coloured icon + 13px label) then 12px location details right beside it, remove button alone at the end. Line 2: tier-1 content, truncating. |
+| **Comment thread** | `MyMarksList.tsx` (`MarkComment`) | Connector line curving from the category icon into a 28px initial avatar (author in tooltip); width-fitted bubble (`rounded-2xl rounded-ss-md`, neutral fill) with 13px text, 2-line clamp; 11px relative time beneath. |
+| **Filter chips** | `MyMarksList.tsx` | One `role="group"` row of `aria-pressed` pills, 36px high, 13px medium; scrolls sideways on phones, wraps from `md`; active = solid primary, inactive = card + border; icons monochrome. |
+| **Navigation tabs** | `SegmentedTabs.tsx`, `components/ui/tabs.tsx`, `Sidebar.tsx` | Unboxed `border-b border-border` strip; active tab is `font-semibold text-foreground` with a `2.5px` rounded emerald bottom bar (`bg-primary dark:bg-accent-foreground`); inactive is `text-muted-foreground`. |
+| **Choice chips** | `app/components/ui/choice-chip.ts`, `CustomWirdForm.tsx`, `StartPointPicker.tsx`, `PlanEnrollForm.tsx`, `OfflineMemorizationSection.tsx` | Unboxed `flex flex-wrap` row of compact content-sized `rounded-full` pills (`bg-foreground/[0.06] dark:bg-foreground/[0.09]` idle; `bg-accent border-primary/35 text-accent-foreground font-semibold` active). Icons sit inline beside labels (`size-3.5`), never tall stacked boxes. |
+| **Long lists** | `useAllMarks` | Infinite scroll with a "Load more" fallback — not numbered pagination. |
+
+Hover on any clickable card or tile is **depth only** (`fq-hover-lift`): a 2px lift and a deeper cast, never a colour change or sideways move.
+
+## Taste ledger
+
+What the user accepted and rejected during #743. Check new work against the rejected column before showing it.
+
+| Rejected | Accepted instead |
+|---|---|
+| A book icon as the resume decoration; an 8-point star there too | The shared geometric ornament mask |
+| A full-width resume card; empty space beside the phone arrow | Phone: one combined card; desktop: two equal cards |
+| Two-tone cards | One surface colour per card |
+| Hover that slides sideways or changes colour | Depth-only hover |
+| A flat page where everything is muted text — "no visual distinction" | Distinct forms per tier: glyph header, pill, content line, bubble |
+| A bordered well around comments; a font that differs from the UI | Plain 13px body text in a neutral bubble |
+| The comment author bold and as large as the filters | Author in a tooltip on the avatar |
+| Coloured category badges everywhere ("too many colours") | Monochrome UI; category colour on the icon only |
+| Category name far from its icon; details on the opposite edge | Icon + name in one pill; details right beside it |
+| A comment squeezed by stacked indents on phones | Avatar under the category icon, bubble to the card edge |
+| Numbered pagination | Infinite scroll |
+| An accent-tinted icon tile (green icon in a green square) leading each list row | The marks Data row: a neutral pill holding a muted icon + the 13px label, details beside it |
+| The same generic icon (e.g. the custom-wird sparkle) on every row — "they all look alike" | The icon encodes what the item *is or asks for* (custom wird → its activity: read / listen / memorize / review); a generic icon only as a fallback |
+| Middle-dot (`·`) or bullet (`•`) separators between metadata or values (e.g. "٩٩ صفحة · ١٠٢٤ آية") | Separate via spacing, separate lines, or natural punctuation — parentheses `(…)` for equivalent units, locale commas (`، ` / `, `) for clauses |
+| Boxed segmented tab tracks (`bg-muted` / `bg-foreground/8%` with `bg-card` active cutout) or tall full-width stacked icon boxes for form pickers | Sleek emerald underline tabs for section navigation; unboxed compact `rounded-full` tonal choice chips (inline icon beside label) for form and settings pickers |
+
 ## Navigation buttons
 
 Circular `<Link>` or `<button>`, **not** icon-as-button. On the reading desk they are quiet rims that warm on hover, not filled chips — two saturated blobs flanking the page compete with it. Icon: `ChevronLeft` / `ChevronRight` from lucide-react, thin stroke.
@@ -108,7 +179,7 @@ Short and understated: colour, background and border transitions around 160ms on
 
 **Motion never signals hierarchy** — placement, contrast or the state accent does that.
 
-**No design may depend on hover.** Hover refines; it never reveals.
+**No design may depend on hover.** Hover refines; it never reveals. The one sanctioned exception is **tier-4 information** (see [Information hierarchy](#information-hierarchy)) — e.g. a comment author's name — which may live in a hover/focus tooltip provided it is also keyboard-focusable and present in the accessible name. Nothing a user needs to act on may live there.
 
 Under `prefers-reduced-motion: reduce`, every animation and transition collapses to effectively zero, declared once per surface rather than per component.
 

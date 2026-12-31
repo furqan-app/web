@@ -84,10 +84,30 @@ describe("deriveStreak", () => {
     const plans: StreakPlanInput[] = [
       { startDate, template: wird, params: {}, entries },
     ];
-    const { streakLength } = deriveStreak(plans, TODAY);
+    const { streakLength, longestStreak } = deriveStreak(plans, TODAY);
     // Walking back from today (day 10) through day 6 are complete (5 days),
     // day 5 is missed -> streak stops at 5.
     expect(streakLength).toBe(5);
+    expect(longestStreak).toBe(5);
+  });
+
+  it("case 3b: preserves personal best longestStreak after a broken current streak", () => {
+    const startDate = "2026-07-10";
+    // 6-day streak (July 10..15), then missed July 16..25, then 1 day on July 26 (missed today -> current 1, best 6)
+    const entries: ProgressLogEntry[] = [
+      entry("reading", "2026-07-10", 1, 5),
+      entry("reading", "2026-07-11", 6, 10),
+      entry("reading", "2026-07-12", 11, 15),
+      entry("reading", "2026-07-13", 16, 20),
+      entry("reading", "2026-07-14", 21, 25),
+      entry("reading", "2026-07-15", 26, 30),
+    ];
+    const plans: StreakPlanInput[] = [
+      { startDate, template: wird, params: {}, entries },
+    ];
+    const { streakLength, longestStreak } = deriveStreak(plans, TODAY);
+    expect(streakLength).toBe(0);
+    expect(longestStreak).toBe(6);
   });
 
   it("case 4: husun's baeed (not due yet, <20 memorized pages) doesn't block completeness", () => {

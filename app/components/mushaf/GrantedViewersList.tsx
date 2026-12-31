@@ -100,14 +100,14 @@ export const GrantedViewersList = ({ grants, onRevoked, onUpdated }: Props) => {
           {t("mushaf.viewers.empty", "No one has access to your mushaf.")}
         </p>
       ) : (
-        <ul className="flex flex-col gap-2">
+        <ul className="fq-section-group">
           {grants.map((grant) => {
             const isConfirming = confirmId === grant.grantId;
             const isBusy = busyId === grant.grantId;
             return (
               <li
                 key={grant.grantId}
-                className="flex flex-col gap-2 rounded-xl border border-border bg-background px-3 py-2.5"
+                className="flex flex-col gap-2 px-4 py-3"
               >
                 <div className="flex flex-wrap items-center gap-2.5">
                   <PersonAvatar name={grant.user?.name} />
@@ -123,7 +123,7 @@ export const GrantedViewersList = ({ grants, onRevoked, onUpdated }: Props) => {
                         type="button"
                         onClick={() => revoke(grant.grantId)}
                         disabled={isBusy}
-                        className="flex items-center gap-1 rounded-lg px-2.5 py-1.5 text-xs font-medium bg-destructive/10 text-destructive hover:bg-destructive/20 active:scale-95 transition-[background-color,transform] duration-150 disabled:opacity-60"
+                        className="flex min-h-11 items-center gap-1 rounded-lg px-2.5 py-1.5 text-xs font-medium bg-destructive/10 text-destructive hover:bg-destructive/20 active:scale-95 transition-[background-color,transform] duration-150 disabled:opacity-60"
                       >
                         {isBusy ? (
                           <Loader2 className="size-3.5 animate-spin" />
@@ -134,7 +134,7 @@ export const GrantedViewersList = ({ grants, onRevoked, onUpdated }: Props) => {
                         type="button"
                         onClick={() => setConfirmId(null)}
                         disabled={isBusy}
-                        className="fq-focus-ring rounded-lg px-2.5 py-1.5 text-xs font-medium text-[hsl(var(--control-inert))] transition-[background-color,color,transform] duration-150 hover:bg-[hsl(var(--well)/var(--well-alpha))] hover:text-destructive active:scale-95"
+                        className="fq-focus-ring min-h-11 rounded-lg px-2.5 py-1.5 text-xs font-medium text-[hsl(var(--control-inert))] transition-[background-color,color,transform] duration-150 hover:bg-[hsl(var(--well)/var(--well-alpha))] hover:text-destructive active:scale-95"
                       >
                         {t("mushaf.viewers.cancel", "Cancel")}
                       </button>
@@ -148,7 +148,7 @@ export const GrantedViewersList = ({ grants, onRevoked, onUpdated }: Props) => {
                           "mushaf.viewers.permissions",
                           "Permissions"
                         )}
-                        className="fq-focus-ring flex items-center gap-1 rounded-lg px-2.5 py-1.5 text-xs font-medium text-muted-foreground hover:bg-[hsl(var(--well)/var(--well-alpha))] hover:text-foreground active:scale-95 transition-[background-color,color,transform] duration-150"
+                        className="fq-focus-ring flex min-h-11 items-center gap-1 rounded-lg px-2.5 py-1.5 text-xs font-medium text-muted-foreground hover:bg-[hsl(var(--well)/var(--well-alpha))] hover:text-foreground active:scale-95 transition-[background-color,color,transform] duration-150"
                       >
                         <SlidersHorizontal
                           className="size-3.5"
@@ -160,7 +160,7 @@ export const GrantedViewersList = ({ grants, onRevoked, onUpdated }: Props) => {
                         type="button"
                         onClick={() => setConfirmId(grant.grantId)}
                         aria-label={t("mushaf.viewers.remove", "Remove access")}
-                        className="fq-focus-ring flex items-center gap-1 rounded-lg px-2.5 py-1.5 text-xs font-medium text-muted-foreground hover:bg-destructive/10 hover:text-destructive active:scale-95 transition-[background-color,transform] duration-150"
+                        className="fq-focus-ring flex min-h-11 items-center gap-1 rounded-lg px-2.5 py-1.5 text-xs font-medium text-muted-foreground hover:bg-destructive/10 hover:text-destructive active:scale-95 transition-[background-color,transform] duration-150"
                       >
                         <Trash2 className="size-3.5" strokeWidth={1.8} />
                         {t("mushaf.viewers.remove", "Remove")}

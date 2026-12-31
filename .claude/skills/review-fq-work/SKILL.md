@@ -1,7 +1,7 @@
 ---
 name: review-fq-work
 description: >-
-  Quality gate for the current branch. Spawns a review subagent (model of your choice — Opus by default) to review the branch diff vs main across four dimensions: bugs and correctness, code quality and duplication, plan consistency (stale docs/plans), and test coverage.
+  Quality gate for the current branch. Spawns a review subagent (model of your choice — Opus by default) to review the branch diff vs main across four dimensions (five for UI diffs): bugs and correctness, code quality and duplication, plan consistency (stale docs/plans), test coverage, and design conformance.
 ---
 
 # /review-fq-work
@@ -87,7 +87,7 @@ Spawn an Agent with `model` set to the chosen model (see "Choosing the review mo
 
 **Subagent prompt:**
 
-You are a senior code reviewer. Review the following branch diff across four dimensions and report findings grouped by dimension, numbered sequentially across all dimensions (1, 2, 3, ... — do not restart the count per dimension). For each finding include: file + line, severity (critical / warning / note), and a one-sentence explanation. Be specific — no generic advice.
+You are a senior code reviewer. Review the following branch diff across four dimensions (five for UI diffs) and report findings grouped by dimension, numbered sequentially across all dimensions (1, 2, 3, ... — do not restart the count per dimension). For each finding include: file + line, severity (critical / warning / note), and a one-sentence explanation. Be specific — no generic advice.
 
 **Dimension 1 — Bugs & Correctness**
 - Logic errors, off-by-one errors, null/undefined risks
@@ -113,6 +113,11 @@ You are a senior code reviewer. Review the following branch diff across four dim
 - Are the new tests genuine assertions of the expected behavior, or are they superficial/tautological?
 - Do existing tests still pass, or were any assertions relaxed or deleted without justification?
 
+**Dimension 5 — Design conformance (UI diffs only)**
+- Do sizes, weights and colours follow the data tiers, colour budget and approved patterns in `docs/design/design-principles.md`?
+- Does anything from its *Taste ledger* rejected column reappear?
+- Is a tier-4 field emphasised, or a detail placed far from the label it qualifies?
+
 If a dimension has no findings, say "No issues found." Do not pad with filler observations. Number findings within each dimension (1., 2., 3., ...), continuing the count across dimensions rather than restarting at 1 for each one, so every finding has a stable reference number for follow-up discussion.
 
 ---
@@ -136,7 +141,7 @@ Output the subagent's findings directly to the terminal, structured as:
 5. [finding] (or "No issues found.")
 ```
 
-Numbering continues across all four dimensions (do not restart at 1 per section). Do not summarize or editorialize beyond the subagent's report.
+Numbering continues across all dimensions (do not restart at 1 per section). Do not summarize or editorialize beyond the subagent's report.
 
 ## Anti-patterns to avoid
 

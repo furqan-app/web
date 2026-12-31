@@ -28,7 +28,14 @@ export type MarkListItem = {
   // is only possible if the full-sync pull carries the author. #548.
   from_user: number;
   author_name: string | null;
+  // When the mark was last written, epoch ms: the writer's own clock
+  // (`client_updated_at`) when known, else the server row time. The pull
+  // stores it as the local `updated_at` so "2 hours ago" survives a sync.
+  edited_at?: number;
 };
+
+const editedAt = (mark: MarkWithAuthor) =>
+  (mark.client_updated_at ?? mark.updated_at).getTime();
 
 export const VALID_CATEGORIES = new Set(MARK_CATEGORIES.map((c) => c.key));
 
@@ -88,6 +95,7 @@ export const enrichMarks = async (
           snippet: word.h,
           from_user: mark.from_user,
           author_name: mark.author_name,
+          edited_at: editedAt(mark),
         },
       ];
     }
@@ -109,6 +117,7 @@ export const enrichMarks = async (
         snippet: buildVerseSnippet(mark.marked_id, words),
         from_user: mark.from_user,
         author_name: mark.author_name,
+        edited_at: editedAt(mark),
       },
     ];
   });

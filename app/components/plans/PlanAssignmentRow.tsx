@@ -40,6 +40,8 @@ type Props = {
   canOpenMushaf?: boolean;
   /** Disables toggling this specific track (e.g. heart-pulse hifz/motafallit without heartEdit). */
   disableToggle?: boolean;
+  /** Suppresses the inline planName label beside track pills when the parent already groups rows under a plan heading. */
+  hidePlanName?: boolean;
 };
 
 const formatRange = (start: number, end: number, locale: string) =>
@@ -62,6 +64,7 @@ export const PlanAssignmentRow = ({
   readOnly = false,
   canOpenMushaf = true,
   disableToggle = false,
+  hidePlanName = false,
 }: Props) => {
   const t = useTranslations();
   const locale = useLocale();
@@ -84,7 +87,10 @@ export const PlanAssignmentRow = ({
 
   const trackUi = PLAN_TRACK_UI[assignment.trackKey];
   const activityUi = PLAN_ACTIVITY_UI[assignment.activity];
-  const Icon = trackUi?.icon;
+  const Icon =
+    assignment.trackKey === "custom"
+      ? (activityUi?.icon ?? trackUi?.icon)
+      : (trackUi?.icon ?? activityUi?.icon);
 
   const { rangeStart, rangeEnd } = assignment;
   const isVerseUnit = assignment.unit === "verse";
@@ -190,7 +196,7 @@ export const PlanAssignmentRow = ({
       stopChapterId: bounds.lastChapterId,
       rangeRepeatCount: assignment.repetitions ?? 1,
       id: sessionId,
-      label: `${trackLabel} · ${rangeLabel}`,
+      label: `${trackLabel} (${rangeLabel})`,
     });
     if (!success) {
       setPlayFailed(true);
@@ -198,111 +204,67 @@ export const PlanAssignmentRow = ({
   };
 
   return (
-    <div className="flex items-center gap-3 rounded-xl border border-border bg-card px-3 py-2.5">
-      {isListen ? (
-        <button
-          type="button"
-          onClick={handlePlayTap}
-          // Offline blocks STARTING playback (needs /bounds + QDC audio) but
-          // must not block pausing a session that's already running on
-          // buffered audio.
-          disabled={(disabled && !isActiveRow) || isRowLoading}
-          aria-label={
-            isRowLoading
-              ? t("plans.playback.loading", "Loading")
-              : hasError
-                ? t("plans.playback.retry", "Retry loading")
-                : isRowPlaying
-                  ? t("plans.playback.pause", "Pause")
-                  : t("plans.playback.play", "Play")
-          }
-          className={cn(
-            "grid place-items-center size-8 rounded-lg flex-none disabled:cursor-default disabled:opacity-50 transition-colors",
-            hasError
-              ? "bg-destructive/10 text-destructive hover:bg-destructive/20"
-              : "bg-primary/10 text-primary hover:bg-primary/15"
-          )}
-        >
-          {isRowLoading ? (
-            <Loader2 className="size-4 animate-spin" strokeWidth={1.7} />
-          ) : hasError ? (
-            <RotateCw className="size-4" strokeWidth={1.7} />
-          ) : isRowPlaying ? (
-            <Pause className="size-4" strokeWidth={1.7} />
-          ) : (
-            <Play className="size-4" strokeWidth={1.7} />
-          )}
-        </button>
-      ) : null}
+    <div className="flex min-h-[56px] items-center gap-2 px-3.5 py-2.5">
 
       {(() => {
+        const isCustomNamed = assignment.trackKey === "custom" && Boolean(planName);
+        const activityUi = PLAN_ACTIVITY_UI[assignment.activity];
+        const primaryTitle =
+          isCustomNamed && hidePlanName && activityUi
+            ? t(activityUi.labelKey, activityUi.defaultLabel)
+            : isCustomNamed
+              ? planName!
+              : (trackUi ? t(trackUi.labelKey, trackUi.defaultLabel) : assignment.trackKey);
+        // Same shape as the marks Data row: kind pill (neutral, icon + label)
+        // with its details beside it, then the content line — here the range.
         const content = (
-          <>
-            {!isListen ? (
-              <span className="grid place-items-center size-8 rounded-lg bg-primary/10 text-primary flex-none">
-                {Icon ? <Icon className="size-4" strokeWidth={1.7} /> : null}
+          <div className="flex min-w-0 flex-1 flex-col gap-1">
+            <span className="flex min-h-7 min-w-0 items-center gap-2">
+              <span className="flex h-7 min-w-0 items-center gap-1.5 rounded-full bg-foreground/[0.06] pe-2.5 ps-2 dark:bg-foreground/10">
+                {Icon ? (
+                  <Icon className="size-3.5 flex-none text-muted-foreground" strokeWidth={2} aria-hidden />
+                ) : null}
+                <span className="truncate text-[13px] font-medium text-foreground">{primaryTitle}</span>
+              </span>
+              {planName && !isCustomNamed && !hidePlanName ? (
+                <span className="min-w-0 truncate text-xs text-muted-foreground">{planName}</span>
+              ) : null}
+              {isAuto ? (
+                <span
+                  data-testid="auto-recorded-badge"
+                  title={t(
+                    "plans.detection.autoRecordedHint",
+                    "This entry was automatically recorded based on your reading or listening.",
+                  )}
+                  className="flex-none rounded-full bg-foreground/[0.06] px-1.5 py-0.5 text-[11px] font-medium text-muted-foreground dark:bg-foreground/10"
+                >
+                  {t("plans.detection.autoRecordedBadge", "Auto-recorded")}
+                </span>
+              ) : null}
+            </span>
+            <span className="truncate text-[13px] text-foreground">
+              {rangeLabel}
+              {assignment.repetitions ? (
+                <span className="ms-1.5 text-xs text-muted-foreground">
+                  (×{toLocaleNumeral(assignment.repetitions, locale)})
+                </span>
+              ) : null}
+              {playFailed ? (
+                <span className="ms-1.5 text-xs font-medium text-destructive">
+                  {t("plans.playback.failed", "Playback failed")}
+                </span>
+              ) : null}
+            </span>
+            {assignment.completed && assignment.next ? (
+              <span className="text-[11px] text-muted-foreground">
+                {t("plans.nextAssignment", "Next")}:{" "}
+                {formatRangeText(assignment.next.rangeStart, assignment.next.rangeEnd)}
+                {assignment.next.repetitions
+                  ? ` (×${toLocaleNumeral(assignment.next.repetitions, locale)})`
+                  : ""}
               </span>
             ) : null}
-
-            <div className="flex-1 min-w-0">
-              {(() => {
-                const isCustomNamed = assignment.trackKey === "custom" && Boolean(planName);
-                const primaryTitle = isCustomNamed
-                  ? planName!
-                  : (trackUi ? t(trackUi.labelKey, trackUi.defaultLabel) : assignment.trackKey);
-                return (
-                  <>
-                    <div className="flex items-center gap-2">
-                      <div className="text-[13px] font-medium text-foreground truncate">
-                        {primaryTitle}
-                      </div>
-                      {planName && !isCustomNamed ? (
-                        <span className="text-[11px] font-medium text-muted-foreground bg-muted/60 px-1.5 py-0.5 rounded-md truncate max-w-[140px]">
-                          {planName}
-                        </span>
-                      ) : null}
-                      {isAuto ? (
-                        <span
-                          data-testid="auto-recorded-badge"
-                          title={t(
-                            "plans.detection.autoRecordedHint",
-                            "This entry was automatically recorded based on your reading or listening.",
-                          )}
-                          className="inline-flex items-center gap-1 rounded-full px-1.5 py-0.5 text-[11px] font-medium bg-primary/10 text-primary border border-primary/20 shrink-0"
-                        >
-                          <span>{t("plans.detection.autoRecordedBadge", "Auto-recorded")}</span>
-                        </span>
-                      ) : null}
-                    </div>
-                    <div className="text-xs text-muted-foreground">
-                      {!isCustomNamed ? (
-                        <>
-                          {activityUi ? t(activityUi.labelKey, activityUi.defaultLabel) : assignment.activity}
-                          {" · "}
-                        </>
-                      ) : null}
-                      {rangeLabel}
-                      {assignment.repetitions ? ` · ×${toLocaleNumeral(assignment.repetitions, locale)}` : ""}
-                      {playFailed ? (
-                        <span className="text-destructive ms-1 font-medium">
-                          · {t("plans.playback.failed", "Playback failed")}
-                        </span>
-                      ) : null}
-                    </div>
-                  </>
-                );
-              })()}
-              {assignment.completed && assignment.next ? (
-                <div className="text-xs text-muted-foreground/70">
-                  {t("plans.nextAssignment", "Next")}:{" "}
-                  {formatRangeText(assignment.next.rangeStart, assignment.next.rangeEnd)}
-                  {assignment.next.repetitions
-                    ? ` · ×${toLocaleNumeral(assignment.next.repetitions, locale)}`
-                    : ""}
-                </div>
-              ) : null}
-            </div>
-          </>
+          </div>
         );
         // Not yet resolvable to a real page (verse index still loading/
         // errored) or reader access disabled — render inert rather than link.
@@ -321,14 +283,55 @@ export const PlanAssignmentRow = ({
                 handleReaderJump(e, jumpTo, linkPage!);
               }
             }}
-            className="flex items-center gap-3 flex-1 min-w-0"
+            className="flex min-w-0 flex-1"
           >
             {content}
           </Link>
         ) : (
-          <div className="flex items-center gap-3 flex-1 min-w-0">{content}</div>
+          content
         );
       })()}
+
+      {isListen ? (
+        <button
+          type="button"
+          onClick={handlePlayTap}
+          // Offline blocks STARTING playback (needs /bounds + QDC audio) but
+          // must not block pausing a session that's already running on
+          // buffered audio.
+          disabled={(disabled && !isActiveRow) || isRowLoading}
+          aria-label={
+            isRowLoading
+              ? t("plans.playback.loading", "Loading")
+              : hasError
+                ? t("plans.playback.retry", "Retry loading")
+                : isRowPlaying
+                  ? t("plans.playback.pause", "Pause")
+                  : t("plans.playback.play", "Play")
+          }
+          // 44px hit area around a 36px neutral circle; sits beside the check-off.
+          className="fq-focus-ring group/play -m-1 grid size-11 flex-none place-items-center rounded-full disabled:cursor-default disabled:opacity-50"
+        >
+          <span
+            className={cn(
+              "grid size-9 place-items-center rounded-full transition-colors",
+              hasError
+                ? "bg-destructive/10 text-destructive group-hover/play:bg-destructive/20"
+                : "bg-foreground/[0.06] text-foreground group-hover/play:bg-foreground/[0.1] dark:bg-foreground/10 dark:group-hover/play:bg-foreground/[0.15]"
+            )}
+          >
+            {isRowLoading ? (
+              <Loader2 className="size-4 animate-spin" strokeWidth={1.7} />
+            ) : hasError ? (
+              <RotateCw className="size-4" strokeWidth={1.7} />
+            ) : isRowPlaying ? (
+              <Pause className="size-4" strokeWidth={1.7} />
+            ) : (
+              <Play className="size-4" strokeWidth={1.7} />
+            )}
+          </span>
+        </button>
+      ) : null}
 
       {readOnly || disableToggle ? (
         <span
@@ -338,14 +341,14 @@ export const PlanAssignmentRow = ({
               : t("plans.dashboard.streaks.pendingToday", "Pending today")
           }
           className={cn(
-            "grid flex-none place-items-center size-8 rounded-full",
+            "grid flex-none place-items-center size-7 rounded-full",
             assignment.completed
-              ? "bg-primary/90 text-primary-foreground"
-              : "border-[1.5px] border-border bg-transparent opacity-60",
+              ? "bg-primary text-primary-foreground"
+              : "border-[1.5px] border-foreground/20 bg-transparent",
           )}
         >
           {assignment.completed ? (
-            <Check className="size-4 text-primary-foreground" strokeWidth={2.6} />
+            <Check className="size-3.5 text-primary-foreground" strokeWidth={2.8} />
           ) : null}
         </span>
       ) : (
@@ -360,17 +363,21 @@ export const PlanAssignmentRow = ({
               : t("plans.checkOff", "Check off")
           }
           aria-pressed={assignment.completed}
-          className={cn(
-            "grid flex-none place-items-center size-8 rounded-full transition-[background-color,box-shadow] duration-200",
-            assignment.completed
-              ? "bg-primary shadow-[0_0_0_4px_hsl(var(--primary)/0.22)] hover:shadow-none"
-              : "border-[1.5px] border-border bg-transparent hover:border-primary/50",
-            "disabled:cursor-default disabled:hover:shadow-[0_0_0_4px_hsl(var(--primary)/0.22)]",
-          )}
+          // 44px hit area around a 28px circle (iOS Reminders-style check).
+          className="fq-focus-ring group/check -m-2 grid size-11 flex-none place-items-center rounded-full disabled:cursor-default"
         >
-          {assignment.completed ? (
-            <Check className="size-4 text-primary-foreground" strokeWidth={2.6} />
-          ) : null}
+          <span
+            className={cn(
+              "grid size-7 place-items-center rounded-full transition-colors duration-200",
+              assignment.completed
+                ? "bg-primary"
+                : "border-[1.5px] border-foreground/25 group-hover/check:border-primary/60 group-disabled/check:group-hover/check:border-foreground/25",
+            )}
+          >
+            {assignment.completed ? (
+              <Check className="size-3.5 text-primary-foreground" strokeWidth={2.8} />
+            ) : null}
+          </span>
         </button>
       )}
     </div>

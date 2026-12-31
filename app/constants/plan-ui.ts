@@ -86,9 +86,14 @@ export const PLAN_TRACK_UI: Record<string, { labelKey: string; defaultLabel: str
   custom: { labelKey: "plans.templates.custom.label", defaultLabel: "Custom wird", icon: Sparkles },
 };
 
-export const PLAN_ACTIVITY_UI: Record<PlanActivity, { labelKey: string; defaultLabel: string }> = {
-  read: { labelKey: "plans.activities.read", defaultLabel: "Read" },
-  listen: { labelKey: "plans.activities.listen", defaultLabel: "Listen" },
-  memorize: { labelKey: "plans.activities.memorize", defaultLabel: "Memorize" },
-  review: { labelKey: "plans.activities.review", defaultLabel: "Review" },
+// `icon` stands in for the generic custom-wird sparkle, so a list of custom
+// wirds reads by what each one asks for (read / listen / memorize / review).
+export const PLAN_ACTIVITY_UI: Record<
+  PlanActivity,
+  { labelKey: string; defaultLabel: string; icon: LucideIcon }
+> = {
+  read: { labelKey: "plans.activities.read", defaultLabel: "Read", icon: BookOpen },
+  listen: { labelKey: "plans.activities.listen", defaultLabel: "Listen", icon: Headphones },
+  memorize: { labelKey: "plans.activities.memorize", defaultLabel: "Memorize", icon: Brain },
+  review: { labelKey: "plans.activities.review", defaultLabel: "Review", icon: RotateCcw },
 };

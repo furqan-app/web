@@ -103,6 +103,12 @@ A static, highest-risk-first list (last reconciled against the decisions 2026-08
 - RTL/LTR parity: `ps-`/`pe-`/`ms-`/`me-` and `start`/`end`, never `left`/`right`, for anything that mirrors; verify the surface in `/ar`.
 - Interactive targets are ≥ 44×44px (or have an equivalent hit area) on touch.
 - Motion honours `prefers-reduced-motion` and follows the `styling.md` Motion rules (no animation on keyboard/high-frequency actions, transform/opacity only).
+- **Data tiers:** every field follows its tier in `design-principles.md` → *Information hierarchy* — tier-1 content largest and on its own line, tier-2 labels 13–14px, tier-3 details 12px beside the label they qualify, tier-4 11px or tucked away. No tier-4 field bold or at body size.
+- **Colour budget:** emerald + neutrals only; any other hue must carry an existing app meaning on its smallest carrier (*Semantic data colour*). Neutral fills use `bg-foreground/[0.06] dark:bg-foreground/10`.
+- **Hover is depth only** (`fq-hover-lift`) — no colour change, no sideways motion.
+- **No middle-dot (`·`) or bullet (`•`) separators in UI copy/metadata:** separate values via layout, spacing, separate lines, parentheses `(…)` for equivalent conversions, or locale commas (`، ` / `, `).
+- **Taste ledger:** nothing from the rejected column of `design-principles.md` → *Taste ledger* reappears.
+- **Visual check (post-check, mandatory for UI diffs):** screenshot the changed surface yourself at a ~360px phone width and at desktop, in `ar` and `en`, in light and dark (gold when colour changed), with realistic seeded data (long and short values, foreign-author/edge cases). Compare against `docs/design/reference/` and fix before showing the user. Look for: squeezed content, text on the wrong edge, wraps, invisible fills in dark, mixed-direction reordering.
 
 ## General Engineering Bar
 

@@ -110,10 +110,10 @@ const RubList = ({ rubs, surahs, currentRubId, filteredRubs }: Props) => {
                   handleReaderJump(e, jumpTo, pageOfVerse(rub.startVerse));
                 }}
                 className={cn(
-                  "relative flex items-center gap-3 px-4 py-3 border-b border-border/70 transition-colors",
+                  "fq-focus-ring-inset fq-hover-nudge relative flex items-center gap-3 px-4 py-3 border-b border-border/70",
                   rub.id === currentRubId
                     ? "bg-primary/10"
-                    : "bg-transparent hover:bg-[hsl(var(--well)/var(--well-alpha))]",
+                    : "bg-transparent",
                 )}
               >
                 {rub.id === currentRubId && (
@@ -171,7 +171,7 @@ const RubList = ({ rubs, surahs, currentRubId, filteredRubs }: Props) => {
                       <span className="inline-flex items-center px-1.5 py-0.5 rounded border border-border/70 bg-[hsl(var(--well)/var(--well-alpha))] text-[11px] font-medium text-muted-foreground leading-none">
                         {surahName}
                       </span>
-                      <span className="text-xs text-muted-foreground">· {t("verse", "Verse")} {toLocaleNumeral(ayah, locale)}</span>
+                      <span className="text-xs text-muted-foreground">{t("verse", "Verse")} {toLocaleNumeral(ayah, locale)}</span>
                     </p>
                   )}
                 </div>

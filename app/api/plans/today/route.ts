@@ -17,6 +17,10 @@ export async function GET(request: NextRequest) {
   const user = extractUser(request);
   if (!user) return jsonResponse({ code: 401, message: "Unauthorized" });
 
+  const expectedUserId = request.nextUrl.searchParams.get("expectedUserId");
+  if (expectedUserId !== null && (!Number.isSafeInteger(user.id) || String(user.id) !== expectedUserId)) {
+    return jsonResponse({ code: 409, message: "Account changed" });
+  }
   const date = request.nextUrl.searchParams.get("date");
   return jsonResponse(await getTodayAssignmentsForUser(user.id, date));
 }

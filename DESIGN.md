@@ -105,6 +105,7 @@ Three named themes (`.theme-light`, `.theme-gold`, `.theme-dark` on `<html>`), e
 - **Max UI weight `600` (`font-semibold`):** reserved for headings (`h1`/`h2`/`h3`, dialog/sheet titles) and numeric KPIs. Tabs, buttons, list rows, `<label>`s, badges, and eyebrows cap at `font-medium` (`500`). Never use `font-extrabold` (weight 800 triggers synthetic faux-bolding).
 - **`11px` floor:** never use `text-[8px]`, `text-[9px]`, or `text-[10px]` in UI chrome.
 - **Scale:** `h1` `text-lg md:text-xl font-semibold` (18–20px) · Card/Hero/Dialog title `text-sm font-semibold` (14px) · Side-sheet title `text-[15px] font-semibold` · List row / Form `<label>` `text-[13px] font-medium` / `text-xs font-medium` (13px / 12px) · Tabs/Buttons/Chips `text-xs font-medium` / `text-[11px] font-medium` · Metrics `text-base sm:text-lg font-semibold tabular-nums`.
+- **Data-row tiers (ADR 0081 Addendum 1):** list-page filter chips, in-row type labels and comment body `text-[13px]` (labels/chips `font-medium`, body regular) · row details `text-xs` muted beside their label · time/counts `text-[11px]` muted. Classify data into the four tiers in `docs/design/design-principles.md` → *Information hierarchy* before styling.
 - **Shared primitives:** `PageShell`, `PageHeader`, `SurfaceCard` / `.fq-card`, `SignedOutCard`, `EmptyStateCard`, and `SegmentedTabs`.
 - **Icons & Tailwind v3:** size icons for optical balance per icon/context; never use Tailwind v4 no-op classes (`shadow-xs`, `shadow-2xs`, `backdrop-blur-xs`, `size-4.5`, `size-22`, etc.).
 

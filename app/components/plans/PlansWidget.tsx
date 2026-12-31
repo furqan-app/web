@@ -448,7 +448,7 @@ export const PlansWidget = () => {
           style={isOverlayMode ? { transitionTimingFunction: EASE_OUT } : undefined}
         >
           <div className="flex items-center gap-1.5 select-none">
-            <Check className="size-3.5 text-primary flex-shrink-0" aria-hidden="true" />
+            <Check className="size-3.5 text-accent-foreground flex-shrink-0" aria-hidden="true" />
             <span className="text-xs font-medium text-foreground">
               {smartCompletion.autoWriteNotice.activity === "listen"
                 ? t("plans.detection.autoWriteNoticeListening", "Listening wird auto-recorded")
@@ -538,33 +538,36 @@ export const PlansWidget = () => {
               const ui = PLAN_TEMPLATE_UI[plan.templateKey];
               return (
                 <div key={plan.planId} className="flex flex-col gap-2">
-                  <div className="text-xs font-medium text-primary">
+                  <div className="text-xs font-medium text-accent-foreground">
                     {plan.name || (ui ? t(ui.labelKey, ui.defaultLabel) : plan.templateKey)}
                   </div>
-                  {assignments.map((assignment) => (
-                    <PlanAssignmentRow
-                      key={assignment.trackKey}
-                      planId={plan.planId}
-                      planName={plan.name}
-                      assignment={assignment}
-                      onNavigate={() => setSheetOpen(false)}
-                      onToggle={() =>
-                        assignment.completed
-                          ? uncheckOff.mutate({
-                              planId: plan.planId,
-                              trackKey: assignment.trackKey,
-                            })
-                          : checkOff.mutate({
-                              planId: plan.planId,
-                              trackKey: assignment.trackKey,
-                              rangeStart: assignment.rangeStart,
-                              rangeEnd: assignment.rangeEnd,
-                            })
-                      }
-                      isPending={checkOff.isPending || uncheckOff.isPending}
-                      disabled={!isOnline}
-                    />
-                  ))}
+                  <div className="fq-section-group">
+                    {assignments.map((assignment) => (
+                      <PlanAssignmentRow
+                        key={assignment.trackKey}
+                        planId={plan.planId}
+                        planName={plan.name}
+                        hidePlanName
+                        assignment={assignment}
+                        onNavigate={() => setSheetOpen(false)}
+                        onToggle={() =>
+                          assignment.completed
+                            ? uncheckOff.mutate({
+                                planId: plan.planId,
+                                trackKey: assignment.trackKey,
+                              })
+                            : checkOff.mutate({
+                                planId: plan.planId,
+                                trackKey: assignment.trackKey,
+                                rangeStart: assignment.rangeStart,
+                                rangeEnd: assignment.rangeEnd,
+                              })
+                        }
+                        isPending={checkOff.isPending || uncheckOff.isPending}
+                        disabled={!isOnline}
+                      />
+                    ))}
+                  </div>
                 </div>
               );
             })}
@@ -578,7 +581,7 @@ export const PlansWidget = () => {
           <div className="mt-2 pt-3 border-t border-border/50 text-center">
             <Link
               href="/plans"
-              className="text-xs text-muted-foreground hover:text-primary transition-colors font-medium inline-block py-1"
+              className="text-xs text-muted-foreground hover:text-accent-foreground transition-colors font-medium inline-block py-1"
             >
               {t("plans.widget.viewAllPlans", "All plans & history")}
             </Link>

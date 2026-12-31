@@ -25,6 +25,7 @@ import { SurfaceCard } from "../SurfaceCard";
 import { SignedOutCard } from "../SignedOutCard";
 import { EmptyStateCard } from "../EmptyStateCard";
 import { SegmentedTabs } from "../SegmentedTabs";
+import { choiceChipClassName } from "../choice-chip";
 
 declare global {
 
@@ -230,5 +231,37 @@ describe("Shared UI primitives", () => {
       remindersTab.props.onClick();
     });
     expect(onChange).toHaveBeenCalledWith("reminders");
+    expect(tablist.props.className).toContain("border-b");
+    expect(todayTab.props.className).toContain("after:opacity-100");
+    expect(todayTab.props.tabIndex).toBe(0);
+    expect(remindersTab.props.className).toContain("after:opacity-0");
+    expect(remindersTab.props.tabIndex).toBe(-1);
+
+    const preventDefault = vi.fn();
+    act(() => {
+      todayTab.props.onKeyDown({
+        key: "ArrowRight",
+        currentTarget: {},
+        preventDefault,
+      });
+    });
+    expect(preventDefault).toHaveBeenCalled();
+    expect(onChange).toHaveBeenLastCalledWith("reminders");
+  });
+
+  it("choiceChipClassName emits compact rounded-full active/idle/disabled classes with reduced-motion guard", () => {
+    const active = choiceChipClassName(true, { size: "md" });
+    const idle = choiceChipClassName(false, { size: "xs", disabled: true });
+
+    expect(active).toContain("rounded-full");
+    expect(active).toContain("bg-accent");
+    expect(active).toContain("text-accent-foreground");
+    expect(active).toContain("min-h-[44px]");
+    expect(active).toContain("motion-reduce:active:scale-100");
+
+    expect(idle).toContain("rounded-full");
+    expect(idle).toContain("text-muted-foreground");
+    expect(idle).toContain("min-h-[34px]");
+    expect(idle).toContain("pointer-events-none");
   });
 });

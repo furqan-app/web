@@ -27,14 +27,20 @@ export type StreakPlanInput = {
   entries: ProgressLogEntry[];
 };
 
+export type DayStatus = "done" | "missed" | "none";
+
 export type ActivityStreakResult = {
   streakLength: number;
+  /** Personal best consecutive streak within the lookback window. */
+  longestStreak: number;
   /** Whether the user completed an assignment for this activity on client 'today'. */
   completedToday: boolean;
   /** Earliest start date across active plans containing this activity ("YYYY-MM-DD" | null). */
   startDate: string | null;
   /** Total active days for this activity in the last 365 days. */
   activeDaysCount: number;
+  /** 7 day statuses, oldest first, always ending at `today`. */
+  week: DayStatus[];
 };
 
 const MAX_LOOKBACK_DAYS = 400;
@@ -46,7 +52,46 @@ const MAX_LOOKBACK_DAYS = 400;
  * *count*, but must never be painted as "done" in the UI (rendering it green
  * reads as a false claim of having actually done something that day).
  */
-type DayStatus = "done" | "missed" | "none";
+
+const computeLongestStreak = (
+  scanStart: string,
+  today: string,
+  getStatus: (date: string) => DayStatus
+): number => {
+  let longest = 0;
+  let currentRun = 0;
+  let pendingNone = 0;
+  let runHasDone = false;
+
+  let cursor = scanStart;
+  while (cursor <= today) {
+    const status = getStatus(cursor);
+    if (status === "done") {
+      if (runHasDone) {
+        currentRun += pendingNone + 1;
+        pendingNone = 0;
+      } else {
+        currentRun = 1;
+        pendingNone = 0;
+        runHasDone = true;
+      }
+      if (currentRun > longest) {
+        longest = currentRun;
+      }
+    } else if (status === "none") {
+      if (runHasDone) {
+        pendingNone += 1;
+      }
+    } else {
+      currentRun = 0;
+      pendingNone = 0;
+      runHasDone = false;
+    }
+    cursor = addDays(cursor, 1);
+  }
+
+  return longest;
+};
 
 const dayStatus = (plans: StreakPlanInput[], date: string): DayStatus => {
   let anyAssignment = false;
@@ -72,6 +117,8 @@ const continuesStreak = (status: DayStatus) => status !== "missed";
 export type StreakResult = {
   /** Consecutive non-"missed" days walking backward from `today`. */
   streakLength: number;
+  /** Personal best consecutive streak within the lookback window. */
+  longestStreak: number;
   /** 7 day statuses, oldest first, always ending at `today`. */
   week: DayStatus[];
 };
@@ -82,25 +129,54 @@ export const deriveStreak = (plans: StreakPlanInput[], today: string): StreakRes
     null
   );
 
+  const statusCache = new Map<string, DayStatus>();
+  const getDayStatus = (date: string): DayStatus => {
+    const cached = statusCache.get(date);
+    if (cached !== undefined) return cached;
+    const computed = dayStatus(plans, date);
+    statusCache.set(date, computed);
+    return computed;
+  };
+
   let streakLength = 0;
   if (earliestStart !== null) {
     // Today not being done yet doesn't retroactively break an existing
     // streak — the walk starts from yesterday in that case. Any earlier
     // "missed" day still stops the walk as normal.
-    let cursor = continuesStreak(dayStatus(plans, today)) ? today : addDays(today, -1);
+    let cursor = continuesStreak(getDayStatus(today)) ? today : addDays(today, -1);
     while (cursor >= earliestStart && streakLength < MAX_LOOKBACK_DAYS) {
-      if (!continuesStreak(dayStatus(plans, cursor))) break;
+      const status = getDayStatus(cursor);
+      if (!continuesStreak(status)) break;
       streakLength += 1;
       cursor = addDays(cursor, -1);
     }
   }
 
-  const week: DayStatus[] = [];
-  for (let i = 6; i >= 0; i--) {
-    week.push(dayStatus(plans, addDays(today, -i)));
+  let minEntryDate: string | null = null;
+  for (const plan of plans) {
+    for (const e of plan.entries) {
+      if (e.date >= plan.startDate && e.date <= today) {
+        if (minEntryDate === null || e.date < minEntryDate) {
+          minEntryDate = e.date;
+        }
+      }
+    }
   }
 
-  return { streakLength, week };
+  let longestStreak = 0;
+  if (earliestStart !== null && minEntryDate !== null) {
+    const lookbackStart = addDays(today, -(MAX_LOOKBACK_DAYS - 1));
+    let scanStart = earliestStart > lookbackStart ? earliestStart : lookbackStart;
+    if (minEntryDate > scanStart) scanStart = minEntryDate;
+    longestStreak = computeLongestStreak(scanStart, today, getDayStatus);
+  }
+
+  const week: DayStatus[] = [];
+  for (let i = 6; i >= 0; i--) {
+    week.push(getDayStatus(addDays(today, -i)));
+  }
+
+  return { streakLength, longestStreak, week };
 };
 
 /**
@@ -113,14 +189,16 @@ export const deriveActivityStreaks = (
   plans: StreakPlanInput[],
   today: string
 ): Record<PlanActivity, ActivityStreakResult> => {
+  const emptyWeek = (): DayStatus[] => ["none", "none", "none", "none", "none", "none", "none"];
   const result: Record<PlanActivity, ActivityStreakResult> = {
-    read: { streakLength: 0, completedToday: false, startDate: null, activeDaysCount: 0 },
-    listen: { streakLength: 0, completedToday: false, startDate: null, activeDaysCount: 0 },
-    memorize: { streakLength: 0, completedToday: false, startDate: null, activeDaysCount: 0 },
-    review: { streakLength: 0, completedToday: false, startDate: null, activeDaysCount: 0 },
+    read: { streakLength: 0, longestStreak: 0, completedToday: false, startDate: null, activeDaysCount: 0, week: emptyWeek() },
+    listen: { streakLength: 0, longestStreak: 0, completedToday: false, startDate: null, activeDaysCount: 0, week: emptyWeek() },
+    memorize: { streakLength: 0, longestStreak: 0, completedToday: false, startDate: null, activeDaysCount: 0, week: emptyWeek() },
+    review: { streakLength: 0, longestStreak: 0, completedToday: false, startDate: null, activeDaysCount: 0, week: emptyWeek() },
   };
 
   const minDay365 = addDays(today, -364);
+  const lookbackStart = addDays(today, -(MAX_LOOKBACK_DAYS - 1));
 
   for (const act of PLAN_ACTIVITIES) {
     const activityPlans = plans
@@ -141,8 +219,12 @@ export const deriveActivityStreaks = (
 
     if (!earliestStart) continue;
 
+    const statusCache = new Map<string, DayStatus>();
     const activityDayStatus = (date: string): DayStatus => {
+      const cached = statusCache.get(date);
+      if (cached !== undefined) return cached;
       let anyAssignment = false;
+      let anyCompleted = false;
       for (const { plan, trackKeys } of activityPlans) {
         if (date < plan.startDate) continue;
         const entriesUpToDate = plan.entries.filter((e) => e.date <= date);
@@ -150,34 +232,44 @@ export const deriveActivityStreaks = (
         const actAssignments = assignments.filter((a) => trackKeys.has(a.trackKey));
         if (actAssignments.length > 0) {
           anyAssignment = true;
-          if (!actAssignments.every((a) => a.completed)) return "missed";
+          if (actAssignments.some((a) => a.completed)) {
+            anyCompleted = true;
+            break;
+          }
         }
       }
-      return anyAssignment ? "done" : "none";
+      const computed: DayStatus = !anyAssignment
+        ? "none"
+        : anyCompleted
+          ? "done"
+          : "missed";
+      statusCache.set(date, computed);
+      return computed;
     };
 
     const todayStatus = activityDayStatus(today);
     const completedToday = todayStatus === "done";
 
-    // Compute active days in the rolling 365-day window
+    // Compute active days in the rolling 365-day window and earliest entry in lookback window
     const activeDates = new Set<string>();
+    let minEntryDate: string | null = null;
     for (const { plan, trackKeys } of activityPlans) {
       for (const e of plan.entries) {
-        if (
-          trackKeys.has(e.track_key) &&
-          e.date >= plan.startDate &&
-          e.date >= minDay365 &&
-          e.date <= today
-        ) {
-          activeDates.add(e.date);
+        if (trackKeys.has(e.track_key) && e.date >= plan.startDate && e.date <= today) {
+          if (e.date >= minDay365) {
+            activeDates.add(e.date);
+          }
+          if (e.date >= lookbackStart && (minEntryDate === null || e.date < minEntryDate)) {
+            minEntryDate = e.date;
+          }
         }
       }
     }
 
     let streakLength = 0;
+    let hasDone = false;
     if (activeDates.size > 0) {
       let count = 0;
-      let hasDone = false;
       let cursor = continuesStreak(todayStatus) ? today : addDays(today, -1);
       while (cursor >= earliestStart && count < MAX_LOOKBACK_DAYS) {
         const status = activityDayStatus(cursor);
@@ -191,11 +283,25 @@ export const deriveActivityStreaks = (
       }
     }
 
+    let longestStreak = 0;
+    if (minEntryDate !== null) {
+      let scanStart = earliestStart > lookbackStart ? earliestStart : lookbackStart;
+      if (minEntryDate > scanStart) scanStart = minEntryDate;
+      longestStreak = computeLongestStreak(scanStart, today, activityDayStatus);
+    }
+
+    const week: DayStatus[] = [];
+    for (let i = 6; i >= 0; i--) {
+      week.push(activityDayStatus(addDays(today, -i)));
+    }
+
     result[act] = {
       streakLength,
+      longestStreak,
       completedToday,
       startDate: earliestStart,
       activeDaysCount: activeDates.size,
+      week,
     };
   }
 

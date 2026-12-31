@@ -2,7 +2,9 @@
 
 **Status:** derived and verified in the reader lab (Phase 0 of the [design migration](../plans/design-migration/INDEX.md)) · **Issue:** #360 · **ADR:** [0047](../architecture/adr/0047-adopt-reader-lab-design-language.md)
 
-This is the specification the migration implements against, and the input to the canon rewrite in subtask 1.1. It is **not** the canon: [`design-principles.md`](design-principles.md) is, and it still describes the language being replaced until 1.1 rewrites it from this file.
+> **Historical.** This spec drove the reader-lab migration and is kept for its measurements (depth, atmosphere, per-band behaviour). [`design-principles.md`](design-principles.md) is the canon; where they disagree — notably the gold/emerald two-accent grammar (superseded by one emerald accent), the chip type step (ADR 0081 Addendum 1) and card stacks (sanctioned index grids) — the canon wins. Do not apply a rule from here without checking it there.
+
+This is the specification the migration implemented against, and the input to the canon rewrite in subtask 1.1.
 
 ## How to read this
 

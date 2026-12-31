@@ -1,9 +1,14 @@
 import { describe, expect, it } from "vitest";
-import { PLAN_TEMPLATES, type PlanTemplate } from "@/app/constants/plans";
+import {
+  PLAN_TEMPLATES,
+  planTemplateFromDefinition,
+  type PlanTemplate,
+} from "@/app/constants/plans";
 import {
   deriveAwradDashboard,
   deriveActivityTotals,
   deriveHeatmapBuckets,
+  pagesToJuzEquivalent,
   type DashboardInputPlan,
 } from "@/app/lib/plans/dashboard";
 import { deriveActivityStreaks, type StreakPlanInput } from "@/app/lib/plans/streak";
@@ -425,5 +430,98 @@ describe("deriveAwradDashboard", () => {
     // BUT completed reading plan is included in lifetime totals
     expect(dashboard.totals.read.pages).toBe(5);
     expect(dashboard.totals.listen.pages).toBe(5);
+    expect(dashboard.streaks.byActivity.listen.week).toEqual([
+      "none",
+      "none",
+      "none",
+      "none",
+      "none",
+      "none",
+      "done",
+    ]);
+  });
+
+  it("tracks per-activity longestStreak and 7-day week statuses when current streak is broken", () => {
+    const entries: ProgressLogEntry[] = [
+      makeEntry("reading", "2026-09-01", 1, 5),
+      makeEntry("reading", "2026-09-02", 6, 10),
+      makeEntry("reading", "2026-09-03", 11, 15),
+      makeEntry("reading", "2026-09-04", 16, 20),
+      makeEntry("reading", "2026-09-06", 21, 25),
+      makeEntry("reading", "2026-09-07", 26, 30),
+      // 2026-09-08..2026-09-11 missed -> current streak = 0, personal best = 4
+    ];
+    const streaks = deriveActivityStreaks(
+      [{ startDate: "2026-09-01", template: wird, params: {}, entries }],
+      TODAY
+    );
+    expect(streaks.read.streakLength).toBe(0);
+    expect(streaks.read.longestStreak).toBe(4);
+    expect(streaks.read.activeDaysCount).toBe(6);
+    // 2026-09-05 (missed), 06 (done), 07 (done), 08 (missed), 09 (missed), 10 (missed), 11 (missed)
+    expect(streaks.read.week).toEqual([
+      "missed",
+      "done",
+      "done",
+      "missed",
+      "missed",
+      "missed",
+      "missed",
+    ]);
+  });
+
+  it("counts a day as done for an activity when at least one same-activity assignment is completed (Rule D3)", () => {
+    const plans: StreakPlanInput[] = [
+      {
+        startDate: TODAY,
+        template: wird,
+        params: {},
+        entries: [makeEntry("reading", TODAY, 1, 5)],
+      },
+      {
+        startDate: TODAY,
+        template: wird,
+        params: {},
+        entries: [],
+      },
+    ];
+    const streaks = deriveActivityStreaks(plans, TODAY);
+    expect(streaks.read.completedToday).toBe(true);
+    expect(streaks.read.week[6]).toBe("done");
+    expect(streaks.read.streakLength).toBe(1);
+  });
+
+  it("does not inflate weekly longestStreak with trailing non-due rest days", () => {
+    // Weekly Friday plan: 2026-09-04 is Friday (done), 2026-09-05..10 are rest days ("none"),
+    // 2026-09-11 is Friday (TODAY, not yet done -> "missed").
+    const weeklyTemplate = planTemplateFromDefinition({
+      activity: "read",
+      unit: "page",
+      rangeStart: 293,
+      rangeEnd: 304,
+      cadence: { type: "weekly", weekday: 5 },
+    });
+    const plans: StreakPlanInput[] = [
+      {
+        startDate: "2026-09-04",
+        template: weeklyTemplate,
+        params: { trackUnits: { custom: "page" } },
+        entries: [makeEntry("custom", "2026-09-04", 293, 304)],
+      },
+    ];
+    const onThursday = deriveActivityStreaks(plans, "2026-09-10");
+    expect(onThursday.read.longestStreak).toBe(1);
+    expect(onThursday.read.week[6]).toBe("none");
+
+    const afterMissedFriday = deriveActivityStreaks(plans, "2026-09-12");
+    expect(afterMissedFriday.read.longestStreak).toBe(1);
+  });
+});
+
+describe("pagesToJuzEquivalent", () => {
+  it("computes juz equivalent rounded to one decimal place", () => {
+    expect(pagesToJuzEquivalent(0)).toBe(0);
+    expect(pagesToJuzEquivalent(99)).toBe(4.9);
+    expect(pagesToJuzEquivalent(604)).toBe(30);
   });
 });

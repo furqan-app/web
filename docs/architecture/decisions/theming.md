@@ -141,3 +141,15 @@ Active decisions for theming & design language — component library, theme arch
 - Keep hover highlights gated behind `@media (hover: hover) and (pointer: fine)` so touch taps never stick hovered, and preserve `.fq-chrome-tonal-active` tint on `:active` press.
 - Preserve the `56px` desktop vertical rail footprint (`≥1367px`, ADR 0079) and leave Mushaf fonts, 15-slot line rhythm, and page JSON untouched.
 - **Overlay tonal tokens (#742):** All three theme blocks define `--sheet-shadow`, `--side-sheet-shadow`, `--dialog-shadow`, `--sheet-handle`, and `--overlay-scrim-alpha`. Keep all three shadow tokens strictly `none` in `.theme-dark` (ADR 0032); overlays render opaque `--chrome` surfaces (`.fq-sheet-surface` / `.fq-dialog-surface`) without glass `backdrop-blur` on the panel face.
+
+---
+
+## Unified Navigation Tabs, Choice Chips & Separator Rules
+
+**Status:** active (2026-12-31, #743)
+
+**Decision:** Split tab-like controls strictly by role across the app instead of boxed segmented tracks (`bg-muted` with `bg-card` cutouts, which invert luminance in dark mode):
+- **Navigation tabs** (`SegmentedTabs`, `components/ui/tabs.tsx`, `Sidebar`, `StudentWorkspaceBar`) render as unboxed `border-b border-border` strips with a `2.5px` rounded emerald bottom bar (`bg-primary dark:bg-accent-foreground`), `min-h-[44px]` default (`h-9` compact exception in `Sidebar`), roving `tabIndex`, and RTL-aware Arrow/Home/End keyboard navigation.
+- **Form & settings choice pickers** (`app/components/ui/choice-chip.ts`, used across `CustomWirdForm`, `StartPointPicker`, `PlanEnrollForm`, `OfflineMemorizationSection`, `MemorizationSessionSummarySheet`, `DailyWirdReminderSection`) render as unboxed `flex flex-wrap` rows of compact content-sized `rounded-full` tonal chips (`bg-foreground/[0.06] dark:bg-foreground/[0.09]` idle; `bg-accent border-primary/35 text-accent-foreground font-semibold` active) with inline icons beside labels (`size-3.5`) and `motion-reduce:active:scale-100`, keeping the form's submit button as the sole solid emerald CTA.
+- **No middle-dot (`·`) or bullet (`•`) separators in UI copy:** separate distinct metadata via layout, spacing, parentheses `(…)`, or locale commas (`، ` / `, `).
+- **Neutral fills on dark cards:** use `bg-foreground/[0.06] dark:bg-foreground/10` instead of `bg-muted` (which vanishes against `--card` in dark mode).

@@ -150,4 +150,38 @@ describe("QuantityStepper Component", () => {
     });
     expect(onChange).toHaveBeenLastCalledWith(2);
   });
+
+  it("displays Arabic-Indic numerals when locale='ar' and accepts typed Arabic-Indic input", () => {
+    const onChange = vi.fn();
+    const renderer = mount(
+      <QuantityStepper
+        value={0.5}
+        onChange={onChange}
+        min={0.5}
+        step={1}
+        locale="ar"
+      />
+    );
+
+    const getInput = () => renderer.root.findByType("input");
+    expect(getInput().props.value).toBe("٠٫٥");
+
+    act(() => {
+      getInput().props.onChange({ target: { value: "أ٥ب" } });
+    });
+    expect(getInput().props.value).toBe("٥");
+    act(() => {
+      getInput().props.onBlur({ target: { value: getInput().props.value } });
+    });
+    expect(onChange).toHaveBeenLastCalledWith(5);
+
+    act(() => {
+      getInput().props.onChange({ target: { value: "٠٫٥" } });
+    });
+    expect(getInput().props.value).toBe("٠٫٥");
+    act(() => {
+      getInput().props.onBlur({ target: { value: getInput().props.value } });
+    });
+    expect(onChange).toHaveBeenLastCalledWith(0.5);
+  });
 });

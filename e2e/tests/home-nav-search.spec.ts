@@ -7,8 +7,8 @@ import { waitForReaderContent, skipNonDesktop } from "../helpers/reader";
 function getHomeSearchInput(page: Page, locale: "ar" | "en" = "ar") {
   const placeholder =
     locale === "ar"
-      ? "ابحث بسورة (الكهف)، جزء (جزء ٢٠)، أو صفحة (صفحة ٥٠)..."
-      : "Search by surah (e.g. Mulk, 67), juz (juz 30), or page (page 50)...";
+      ? "سورة، جزء أو صفحة"
+      : "Surah, juz, or page";
   return page.getByPlaceholder(placeholder);
 }
 

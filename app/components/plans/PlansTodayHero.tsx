@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import { useLocale, useTranslations as useNextIntlTranslations } from "next-intl";
-import { AlertCircle, Bell, Check, ChevronRight, X } from "lucide-react";
+import { AlertCircle, Bell, Check, ChevronRight, Flame, TrendingUp, X } from "lucide-react";
 import { useQuery } from "@tanstack/react-query";
 import { useSession } from "next-auth/react";
 import useTranslations from "@hooks/use-translations";
@@ -44,7 +44,7 @@ const WeekStrip = ({ week, label }: { week: StreakResult["week"]; label: string 
             key={i}
             className={cn(
               "h-1.5 flex-1 rounded-full",
-              status === "done" ? "bg-primary" : "bg-muted dark:bg-white/[0.08]",
+              status === "done" ? "bg-primary" : "bg-foreground/[0.08] dark:bg-foreground/[0.12]",
               i === todayIndex && "shadow-[0_0_0_3px_hsl(var(--primary)/0.2)]"
             )}
           />
@@ -100,7 +100,7 @@ const HeroReminderRow = ({ onSelectReminders }: { onSelectReminders?: () => void
   }
 
   return (
-    <div className="pt-3 border-t border-border/60">
+    <div className="border-t border-border px-3.5">
       <button
         type="button"
         data-testid="plans-hero-reminder-row"
@@ -111,7 +111,7 @@ const HeroReminderRow = ({ onSelectReminders }: { onSelectReminders?: () => void
             openSettings("wird-reminder");
           }
         }}
-        className="flex w-full items-center justify-between py-0.5 text-xs text-muted-foreground transition-colors hover:text-foreground"
+        className="fq-focus-ring flex min-h-11 w-full items-center justify-between gap-2 text-xs text-muted-foreground transition-colors hover:text-foreground"
       >
         <div className="flex items-center gap-2">
           <Bell className="size-3.5 text-muted-foreground shrink-0" />
@@ -129,6 +129,7 @@ const HeroReminderRow = ({ onSelectReminders }: { onSelectReminders?: () => void
 // usePlanStreak. Renders nothing if there are no active plans (caller-gated).
 export const PlansTodayHero = ({
   onSelectReminders,
+  onSelectProgress,
   grantId,
   readOnly = false,
   canOpenMushaf = true,
@@ -136,6 +137,7 @@ export const PlansTodayHero = ({
   hasStreakAccess = true,
 }: {
   onSelectReminders?: () => void;
+  onSelectProgress?: () => void;
   grantId?: string;
   readOnly?: boolean;
   canOpenMushaf?: boolean;
@@ -259,7 +261,8 @@ export const PlansTodayHero = ({
 
   if (allDone) {
     return (
-      <SurfaceCard variant="hero" padding="lg" className="text-center">
+      <SurfaceCard padding="none" className="overflow-hidden text-center">
+        <div className="px-4 pb-4 pt-5">
         {deniedBanner ? <div className="mb-3">{deniedBanner}</div> : null}
         <span className="mx-auto mb-3 grid size-11 place-items-center rounded-full bg-primary text-primary-foreground">
           <Check className="size-5" strokeWidth={2.4} />
@@ -285,8 +288,23 @@ export const PlansTodayHero = ({
             <WeekStrip week={week} label={t("plans.hero.last7Days", "Last 7 days")} />
           </div>
         ) : null}
+        {!grantId && onSelectProgress ? (
+          <div className="mt-4">
+            <button
+              type="button"
+              data-testid="plans-hero-view-progress"
+              onClick={onSelectProgress}
+              className="fq-focus-ring inline-flex min-h-11 items-center justify-center gap-2 rounded-full bg-accent px-4 py-2 text-xs font-medium text-accent-foreground transition-transform duration-150 active:scale-[0.97]"
+            >
+              <TrendingUp className="size-3.5 shrink-0" strokeWidth={1.8} aria-hidden="true" />
+              <span>{t("plans.hero.viewProgress", "View your progress")}</span>
+              <ChevronRight className="size-3.5 shrink-0 rtl:rotate-180" strokeWidth={1.8} aria-hidden="true" />
+            </button>
+          </div>
+        ) : null}
+        </div>
         {autoRows.length > 0 ? (
-          <div className="mt-4 flex flex-col gap-2 text-start">
+          <div className="divide-y divide-border border-t border-border text-start">
             {autoRows.map(({ plan, assignment }) => (
               <PlanAssignmentRow
                 key={`${plan.planId}-${assignment.trackKey}`}
@@ -310,37 +328,43 @@ export const PlansTodayHero = ({
   }
 
   return (
-    <SurfaceCard variant="hero" padding="lg" className="flex flex-col gap-3.5">
-      {deniedBanner}
-      <div className="flex items-center justify-between gap-3">
-        <div>
-          <div className="text-sm font-semibold text-foreground">
+    <SurfaceCard padding="none" className="overflow-hidden">
+      {deniedBanner ? <div className="px-3.5 pt-3">{deniedBanner}</div> : null}
+      <header className="flex flex-col gap-2.5 border-b border-border px-3.5 pb-3 pt-3">
+        <div className="flex items-center gap-2">
+          <h2 className="text-sm font-semibold text-foreground">
             {grantId
               ? t("plans.student.hero.title", "Today's wird")
               : t("plans.hero.title", "Today's wird")}
-          </div>
-          <div className="mt-0.5 text-xs text-muted-foreground">
+          </h2>
+          <span className="flex-none rounded-full bg-foreground/[0.06] px-2 py-0.5 text-[11px] font-medium tabular-nums text-muted-foreground dark:bg-foreground/10">
             {toLocaleNumeral(doneCount, locale)} {t("plans.hero.of", "of")}{" "}
-            {toLocaleNumeral(totalCount, locale)} {t("plans.hero.today", "today")}
-          </div>
-        </div>
-        {hasStreakAccess ? (
-          <div className="text-end">
-            <div className="text-base sm:text-lg font-semibold tabular-nums text-accent-foreground">
+            {toLocaleNumeral(totalCount, locale)}
+          </span>
+          {hasStreakAccess && streakLength > 0 ? (
+            <span className="ms-auto inline-flex items-center gap-1.5 text-[13px] font-semibold tabular-nums text-foreground">
+              <Flame
+                data-active={streakLength > 1}
+                className={cn(
+                  "size-4",
+                  streakLength > 1 ? "fill-current text-destructive" : "text-muted-foreground",
+                )}
+                strokeWidth={1.8}
+                aria-hidden="true"
+              />
               {tIntl("plans.hero.streakDays", {
                 count: streakLength,
                 n: toLocaleNumeral(streakLength, locale),
               })}
-            </div>
-          </div>
+            </span>
+          ) : null}
+        </div>
+        {week.length === 7 ? (
+          <WeekStrip week={week} label={t("plans.hero.last7Days", "Last 7 days")} />
         ) : null}
-      </div>
+      </header>
 
-      {week.length === 7 ? (
-        <WeekStrip week={week} label={t("plans.hero.last7Days", "Last 7 days")} />
-      ) : null}
-
-      <div className="flex flex-col gap-2">
+      <div className="divide-y divide-border">
         {rows.map(({ plan, assignment }) => (
           <PlanAssignmentRow
             key={`${plan.planId}-${assignment.trackKey}`}
@@ -356,12 +380,12 @@ export const PlansTodayHero = ({
             disableToggle={isHeartLockedTrack(plan.templateKey, assignment.trackKey)}
           />
         ))}
-        {!isOnline && !effectiveReadOnly ? (
-          <p className="text-center text-xs text-muted-foreground">
-            {t("plans.offlineNotice", "Connect to the internet to check off progress")}
-          </p>
-        ) : null}
       </div>
+      {!isOnline && !effectiveReadOnly ? (
+        <p className="border-t border-border px-3.5 py-2.5 text-center text-xs text-muted-foreground">
+          {t("plans.offlineNotice", "Connect to the internet to check off progress")}
+        </p>
+      ) : null}
 
       {!grantId ? <HeroReminderRow onSelectReminders={onSelectReminders} /> : null}
     </SurfaceCard>

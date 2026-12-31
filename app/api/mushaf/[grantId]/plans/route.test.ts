@@ -508,7 +508,7 @@ describe("grant-scoped plans, progress & streak routes", () => {
         permissions: { ...NO_PERMISSIONS, plansView: true },
       });
       vi.mocked(getStreakForUser).mockResolvedValueOnce({
-        data: { streakLength: 3, week: [] },
+        data: { streakLength: 3, longestStreak: 3, week: [] },
       });
 
       const res = await getStreak(
@@ -529,7 +529,7 @@ describe("grant-scoped plans, progress & streak routes", () => {
         permissions: { ...NO_PERMISSIONS, progressView: true },
       });
       vi.mocked(getStreakForUser).mockResolvedValueOnce({
-        data: { streakLength: 5, week: [] },
+        data: { streakLength: 5, longestStreak: 5, week: [] },
       });
 
       const res = await getStreak(

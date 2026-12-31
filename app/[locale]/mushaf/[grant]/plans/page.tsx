@@ -51,7 +51,7 @@ export default async function StudentPlansPage({
   const canManageHeartPulse = canEditPlans && auth.permissions.heartView;
   const subtitle = canEditPlans
     ? ownerName
-    : `${ownerName} · ${tr("mushaf.permissions.level.view", "View")}`;
+    : `${ownerName} (${tr("mushaf.permissions.level.view", "View")})`;
 
   return (
     <PageShell>

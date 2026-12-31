@@ -32,6 +32,9 @@ import {
   pageOfVerse,
   pageVerseCount,
 } from "@/app/lib/plans/verse-index";
+import { pagesToJuzEquivalent } from "@/app/lib/plans/khatma-progress";
+
+export { pagesToJuzEquivalent };
 
 export type DashboardInputPlan = {
   id: number;
@@ -72,6 +75,72 @@ export type AwradDashboardData = {
   heatmap: DashboardHeatmapData;
 };
 
+const MUSHAF_TOTAL_PAGES = MUSHAF_LAST_PAGE;
+
+const computeEntryVolume = (
+  plan: DashboardInputPlan,
+  entry: ProgressLogEntry & { unit?: string }
+): { pages: number; verses: number } | null => {
+  const start = Number(entry.range_start);
+  const end = Number(entry.range_end);
+  if (!Number.isInteger(start) || !Number.isInteger(end) || end < start) return null;
+
+  const effectiveUnit =
+    (entry.unit as PlanUnit | undefined) ??
+    resolveTrackUnit(plan.template, plan.params, entry.track_key);
+
+  if (effectiveUnit === "page") {
+    if (start < MUSHAF_FIRST_PAGE || end > MUSHAF_LAST_PAGE) {
+      console.warn(
+        `[dashboard] Skipping out-of-range page entry: start=${start}, end=${end}, planId=${plan.id}, track=${entry.track_key}`
+      );
+      return null;
+    }
+    const pages = end - start + 1;
+    let verses = 0;
+
+    // Exact verse count contained in these pages
+    try {
+      const vStart = pageFirstVerseOrdinal(start);
+      const vEnd = pageLastVerseOrdinal(end);
+      verses = vEnd - vStart + 1;
+    } catch (err) {
+      console.warn(
+        `[dashboard] Error computing verses for page entry: start=${start}, end=${end}, planId=${plan.id}`,
+        err
+      );
+    }
+
+    return { pages, verses };
+  }
+
+  // Verse unit
+  if (start < MUSHAF_FIRST_VERSE || end > MUSHAF_LAST_VERSE) {
+    console.warn(
+      `[dashboard] Skipping out-of-range verse entry: start=${start}, end=${end}, planId=${plan.id}, track=${entry.track_key}`
+    );
+    return null;
+  }
+  const verses = end - start + 1;
+  let fracPages = 0;
+
+  // Reconcile exact fractional page equivalent
+  try {
+    for (let v = start; v <= end; v++) {
+      const p = pageOfVerse(v);
+      const countOnPage = pageVerseCount(p);
+      fracPages += 1 / countOnPage;
+    }
+  } catch (err) {
+    console.warn(
+      `[dashboard] Error computing fractional pages for verse entry: start=${start}, end=${end}, planId=${plan.id}`,
+      err
+    );
+  }
+
+  return { pages: fracPages, verses };
+};
+
 /**
  * Derives cumulative totals per activity across ALL plans (active, paused, completed, abandoned),
  * reconciling page-unit and verse-unit tracks using static verse indexing.
@@ -99,72 +168,21 @@ export const deriveActivityTotals = (
       const track = trackMap.get(entry.track_key);
       if (!track) continue;
 
+      const volume = computeEntryVolume(plan, entry);
+      if (!volume) continue;
+
       const act = track.activity;
-      const start = Number(entry.range_start);
-      const end = Number(entry.range_end);
-      if (!Number.isInteger(start) || !Number.isInteger(end) || end < start) continue;
-
-      const effectiveUnit =
-        (entry.unit as PlanUnit | undefined) ??
-        resolveTrackUnit(plan.template, plan.params, entry.track_key);
-
-      if (effectiveUnit === "page") {
-        if (start < MUSHAF_FIRST_PAGE || end > MUSHAF_LAST_PAGE) {
-          console.warn(
-            `[dashboard] Skipping out-of-range page entry: start=${start}, end=${end}, planId=${plan.id}, track=${entry.track_key}`
-          );
-          continue;
-        }
-        const pages = end - start + 1;
-        accumulatedPages[act] += pages;
-
-        // Exact verse count contained in these pages
-        try {
-          const vStart = pageFirstVerseOrdinal(start);
-          const vEnd = pageLastVerseOrdinal(end);
-          const verses = vEnd - vStart + 1;
-          accumulatedVerses[act] += verses;
-        } catch (err) {
-          console.warn(
-            `[dashboard] Error computing verses for page entry: start=${start}, end=${end}, planId=${plan.id}`,
-            err
-          );
-        }
-      } else {
-        // Verse unit
-        if (start < MUSHAF_FIRST_VERSE || end > MUSHAF_LAST_VERSE) {
-          console.warn(
-            `[dashboard] Skipping out-of-range verse entry: start=${start}, end=${end}, planId=${plan.id}, track=${entry.track_key}`
-          );
-          continue;
-        }
-        const verses = end - start + 1;
-        accumulatedVerses[act] += verses;
-
-        // Reconcile exact fractional page equivalent
-        try {
-          let fracPages = 0;
-          for (let v = start; v <= end; v++) {
-            const p = pageOfVerse(v);
-            const countOnPage = pageVerseCount(p);
-            fracPages += 1 / countOnPage;
-          }
-          accumulatedPages[act] += fracPages;
-        } catch (err) {
-          console.warn(
-            `[dashboard] Error computing fractional pages for verse entry: start=${start}, end=${end}, planId=${plan.id}`,
-            err
-          );
-        }
-      }
+      accumulatedPages[act] += volume.pages;
+      accumulatedVerses[act] += volume.verses;
     }
   }
 
+  const readPages = Math.round(accumulatedPages.read);
   const totals: Record<PlanActivity, ActivityTotals> = {
     read: {
-      pages: Math.round(accumulatedPages.read),
+      pages: readPages,
       verses: accumulatedVerses.read,
-      khatmat: Math.floor(Math.round(accumulatedPages.read) / 604),
+      khatmat: Math.floor(readPages / MUSHAF_TOTAL_PAGES),
     },
     listen: {
       pages: Math.round(accumulatedPages.listen),

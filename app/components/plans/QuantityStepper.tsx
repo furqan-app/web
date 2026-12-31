@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import { Minus, Plus } from "lucide-react";
+import { toLocaleNumeral } from "@utils/i18n";
 
 type Props = {
   value: number;
@@ -10,25 +11,45 @@ type Props = {
   max?: number;
   /** 1 (default) = whole-number stepper; 0.5 = fractional-page mode (ADR 0038). */
   step?: number;
+  /** Optional locale for numeral localization (e.g. "ar" -> Arabic-Indic digits). */
+  locale?: string;
 };
 
 const BUTTON_CLASS =
-  "grid size-9 flex-none place-items-center rounded-full border-[1.5px] border-primary text-primary transition-colors hover:bg-primary/10 disabled:opacity-40 disabled:hover:bg-transparent active:scale-95 duration-150";
+  "fq-focus-ring grid size-10 flex-none place-items-center rounded-full border border-border bg-card text-foreground transition-colors hover:bg-foreground/[0.06] dark:hover:bg-foreground/10 disabled:opacity-40 disabled:hover:bg-card active:scale-95 duration-150";
 
 const roundToStep = (n: number, step: number) => Math.round(n / step) * step;
+
+const normalizeNumericInput = (raw: string): string =>
+  raw
+    .replace(/[٠-٩]/g, (d) => String("٠١٢٣٤٥٦٧٨٩".indexOf(d)))
+    .replace(/٫/g, ".");
+
+const formatStepperValue = (value: number, locale?: string): string => {
+  if (!locale || locale !== "ar") return String(value);
+  return toLocaleNumeral(value, locale).replace(".", "٫");
+};
 
 // -/+ circular stepper flanking a directly-editable centered number, matching
 // the Claude Design reference's pages/day controls (listening wird, husun's
 // hifz qty) with typing added — clicking +/- 20 times to go 40 -> 20 is bad UX.
-export const QuantityStepper = ({ value, onChange, min = 1, max, step = 1 }: Props) => {
+export const QuantityStepper = ({
+  value,
+  onChange,
+  min = 1,
+  max,
+  step = 1,
+  locale,
+}: Props) => {
   const isFractional = step < 1 || min < 1;
   // Local draft so a mid-edit empty/partial field doesn't clamp on every
   // keystroke — only committed (clamped/rounded to a step multiple >= min) on blur.
   const [draft, setDraft] = useState<string | null>(null);
 
   const commit = (raw: string) => {
-    const n = Number(raw);
-    if (Number.isFinite(n)) {
+    const normalized = normalizeNumericInput(raw);
+    const n = Number(normalized);
+    if (Number.isFinite(n) && normalized.trim() !== "") {
       if (step === 1 && min < 1 && n > 0 && n < 1) {
         onChange(min);
       } else {
@@ -60,14 +81,19 @@ export const QuantityStepper = ({ value, onChange, min = 1, max, step = 1 }: Pro
         aria-label="-"
         className={BUTTON_CLASS}
       >
-        <Minus className="size-4" strokeWidth={2.4} />
+        <Minus className="size-4" strokeWidth={2} />
       </button>
       <input
         type="text"
         inputMode={isFractional ? "decimal" : "numeric"}
-        value={draft ?? String(value)}
+        value={draft ?? formatStepperValue(value, locale)}
         onChange={(e) =>
-          setDraft(e.target.value.replace(isFractional ? /[^0-9.]/g : /[^0-9]/g, ""))
+          setDraft(
+            e.target.value.replace(
+              isFractional ? /[^0-9.٠-٩٫]/g : /[^0-9٠-٩]/g,
+              ""
+            )
+          )
         }
         onBlur={(e) => commit(e.target.value)}
         onKeyDown={(e) => {
@@ -91,7 +117,7 @@ export const QuantityStepper = ({ value, onChange, min = 1, max, step = 1 }: Pro
         aria-label="+"
         className={BUTTON_CLASS}
       >
-        <Plus className="size-4" strokeWidth={2.4} />
+        <Plus className="size-4" strokeWidth={2} />
       </button>
     </div>
   );

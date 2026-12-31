@@ -11,6 +11,7 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog";
 import { MEMORIZATION_WORD_FEEDBACK_EVENT } from "@/app/components/recitation/MemorizationWordFeedbackPopover";
+import { choiceChipClassName } from "@/app/components/ui/choice-chip";
 import { useMemorization } from "@/app/contexts/MemorizationContext";
 import { useCloseOnBackGesture } from "@/app/hooks/use-close-on-back-gesture";
 import { useReaderNavigation } from "@/app/contexts/ReaderNavigationContext";
@@ -290,7 +291,7 @@ function SessionSummarySheetDialog({
               <div
                 role="tablist"
                 aria-label={t("memorization.summary.filtersAria", "Mistake filters")}
-                className="grid grid-cols-2 gap-1 rounded-xl bg-muted/45 p-1 sm:grid-cols-4"
+                className="flex flex-wrap gap-1.5"
               >
                 {FILTERS.map((value) => {
                   const selected = filter === value;
@@ -303,18 +304,13 @@ function SessionSummarySheetDialog({
                       aria-selected={selected}
                       data-testid={`memorization-summary-filter-${value}`}
                       onClick={() => setFilter(value)}
-                      className={cn(
-                        "fq-focus-ring inline-flex min-h-11 items-center justify-center gap-1.5 rounded-lg border px-2 text-xs font-medium transition-colors",
-                        selected
-                          ? "border-primary/25 bg-background text-primary shadow-sm"
-                          : "border-transparent bg-transparent text-muted-foreground hover:text-foreground",
-                      )}
+                      className={choiceChipClassName(selected, { size: "md" })}
                     >
                       <span>{filterLabel(value)}</span>
                       <span
                         className={cn(
                           "text-[11px] tabular-nums",
-                          selected ? "text-primary/80" : "text-muted-foreground/75",
+                          selected ? "opacity-80" : "text-muted-foreground/80",
                         )}
                       >
                         {toLocaleNumeral(count, locale)}

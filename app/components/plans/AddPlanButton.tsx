@@ -46,11 +46,11 @@ export const AddPlanButton = ({
           data-testid="add-plan-button"
           onClick={() => setOpen(true)}
           className={cn(
-            "flex w-full items-center gap-3 rounded-2xl border border-dashed border-border bg-card px-4 py-3.5 text-start hover:bg-accent/40 transition-colors active:scale-[0.99] duration-150",
+            "fq-hover-lift flex w-full items-center gap-3 rounded-2xl border border-dashed border-border bg-card px-4 py-3.5 text-start active:scale-[0.99] motion-reduce:active:scale-100",
             className
           )}
         >
-          <span className="grid size-9 flex-none place-items-center rounded-[11px] bg-accent/60 border border-primary/25 text-accent-foreground">
+          <span className="grid size-9 flex-none place-items-center rounded-full bg-foreground/[0.06] text-muted-foreground dark:bg-foreground/10">
             <Plus className="size-[18px]" strokeWidth={2} />
           </span>
           <div className="flex-1 min-w-0">

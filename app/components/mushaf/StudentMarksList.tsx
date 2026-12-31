@@ -573,12 +573,12 @@ export const StudentMarksList = ({
                 return (
                   <div
                     key={key}
-                    className="fq-section-row items-start transition-colors hover:bg-[hsl(var(--well)/var(--well-alpha))]"
+                    className="fq-section-row items-start"
                   >
                     {effectiveCanOpenMushaf ? (
                       <Link
                         href={`/mushaf/${grantId}/pages/${mark.page_number}`}
-                        className="fq-focus-ring-inset flex flex-1 min-w-0 items-start gap-3 rounded-md"
+                        className="fq-focus-ring-inset fq-hover-nudge flex flex-1 min-w-0 items-start gap-3 rounded-md"
                       >
                         {renderMarkContent(mark)}
                       </Link>

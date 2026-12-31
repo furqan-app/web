@@ -80,6 +80,7 @@ function TrackCard({
   max = 20,
   step = 1,
 }: TrackCardProps) {
+  const locale = useLocale();
   return (
     <div
       onClick={disabled ? undefined : onToggle}
@@ -120,7 +121,7 @@ function TrackCard({
           {unitLabel && (
             <span className="text-[11px] text-muted-foreground font-medium">{unitLabel}</span>
           )}
-          <QuantityStepper value={value} onChange={onValueChange} min={min} max={max} step={step} />
+          <QuantityStepper value={value} onChange={onValueChange} min={min} max={max} step={step} locale={locale} />
         </div>
       )}
     </div>

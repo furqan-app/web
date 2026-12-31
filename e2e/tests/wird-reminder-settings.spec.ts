@@ -165,7 +165,8 @@ test.describe("Daily Wird Reminder Settings & Deep Link Affordance (#600)", () =
     await plansTab.click();
     await expect(plansTab).toHaveAttribute("aria-selected", "true");
 
-    // Click dedicated set button on the plan card
+    // "Set dedicated time" lives in the plan row's actions menu
+    await page.locator(`[data-testid="plan-actions-${planId}"]`).click();
     const dedicatedSetButton = page.locator(`[data-testid="plan-card-dedicated-set-${planId}"]`);
     await expect(dedicatedSetButton).toBeVisible();
     const setPromise = page.waitForResponse(

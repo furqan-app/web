@@ -129,7 +129,7 @@ Rules:
 
 ## Design & UX
 
-Nobody on the team is a designer. For UI work, consult `docs/design/design-principles.md` (aesthetic direction) and `docs/standards/styling.md` (tokens, RTL/LTR, the Motion section) before making layout or visual decisions, and list any UI/UX concerns in the plan. `/review-fq-work` and `check-fq-standards` carry a Design & UX checklist (contrast, hierarchy, spacing scale, RTL parity, touch-target size, reduced-motion).
+Nobody on the team is a designer. For UI work, consult `docs/design/design-principles.md` (aesthetic direction — especially its Information hierarchy, Approved patterns and Taste ledger, with screenshots in `docs/design/reference/`) and `docs/standards/styling.md` (tokens, RTL/LTR, the Motion section) before making layout or visual decisions, and list any UI/UX concerns in the plan. `/review-fq-work` and `check-fq-standards` carry a Design & UX checklist (contrast, hierarchy, spacing scale, RTL parity, touch-target size, reduced-motion).
 
 ## ِArabic Response
 عند الرد بالعربية، استخدم العربية المصرية عند طلبها، واجعل اتجاه كل سطر عربي من اليمين إلى اليسار.

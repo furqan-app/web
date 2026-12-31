@@ -45,6 +45,11 @@ This check is a literal, mandatory action every time — it has been skipped bef
 
 **UI tasks.** If the task involves components, pages, layout, or styling, consult `docs/design/design-principles.md` and `docs/standards/styling.md` (including its Motion section) during investigation, and list any UI/UX concerns — contrast, hierarchy, spacing scale, RTL/LTR parity, touch targets, reduced motion — directly in the plan.
 
+For any UI task the plan must also contain:
+- **A data-tier table** — every field the surface shows, assigned to tier 1–4 per `design-principles.md` → *Information hierarchy*, with its resulting size/weight/colour. Ask the user only about fields whose tier is genuinely unclear; do not re-ask settled tiers.
+- **The pattern it reuses** from *Approved patterns* (or why none fits), and a check of the design against the *Taste ledger*'s rejected column.
+- **A pointer to the reference screenshot** in `docs/design/reference/` the result should sit beside.
+
 ### 3. Verify the solution together — before writing anything
 
 First, assess task complexity. A task is **simple** if it meets ALL of these:

@@ -1,5 +1,6 @@
 "use client";
 
+import { useEffect, useRef } from "react";
 import {
   BookOpen,
   Bookmark,
@@ -38,6 +39,19 @@ export const StudentWorkspaceBar = () => {
   const pathname = usePathname();
   const workspace = useStudentWorkspace();
   const t = useTranslations();
+  const navRef = useRef<HTMLElement | null>(null);
+
+  useEffect(() => {
+    const nav = navRef.current;
+    const activeEl = nav?.querySelector<HTMLElement>('[aria-current="page"]');
+    if (nav && activeEl && nav.scrollWidth > nav.clientWidth) {
+      const navRect = nav.getBoundingClientRect();
+      const elRect = activeEl.getBoundingClientRect();
+      const delta =
+        elRect.left + elRect.width / 2 - (navRect.left + navRect.width / 2);
+      nav.scrollLeft += delta;
+    }
+  }, [pathname]);
 
   if (!workspace || !pathname || READER_ROUTE_RE.test(pathname)) {
     return null;
@@ -152,6 +166,7 @@ export const StudentWorkspaceBar = () => {
         </div>
 
         <nav
+          ref={navRef}
           aria-label={t("mushaf.workspace.label", "Student workspace")}
           className="flex items-center gap-1 overflow-x-auto fq-scroll-nice -mx-1 px-1"
         >
@@ -164,10 +179,10 @@ export const StudentWorkspaceBar = () => {
                 href={item.href}
                 aria-current={active ? "page" : undefined}
                 className={cn(
-                  "fq-focus-ring relative inline-flex min-h-[44px] shrink-0 items-center gap-1.5 whitespace-nowrap px-3 text-xs font-medium transition-colors",
+                  "fq-focus-ring relative inline-flex min-h-[44px] shrink-0 items-center gap-1.5 whitespace-nowrap px-3 text-xs transition-colors duration-150 after:content-[''] after:absolute after:inset-x-2 after:bottom-0 after:h-[2.5px] after:rounded-full after:bg-primary dark:after:bg-accent-foreground after:transition-opacity after:duration-150",
                   active
-                    ? "border-b-2 border-primary text-accent-foreground"
-                    : "border-b-2 border-transparent text-muted-foreground hover:text-foreground",
+                    ? "font-semibold text-foreground after:opacity-100"
+                    : "font-medium text-muted-foreground hover:text-foreground after:opacity-0",
                 )}
               >
                 <Icon className="size-4 shrink-0" strokeWidth={1.8} />

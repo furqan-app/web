@@ -278,7 +278,7 @@ const Sidebar = ({ surahs, rubs }: Props) => {
           dir={getLanguageDirection(locale)}
           className="flex-1 flex flex-col min-h-0"
         >
-          <TabsList className="w-full h-9 p-0 px-2 rounded-none bg-transparent border-b border-border justify-around shrink-0">
+          <TabsList className="w-full h-9 px-2 shrink-0">
             {[
               { value: "surahs", label: t("surahs", "Surahs") },
               { value: "rubs", label: t("rubs", "Rubs") },
@@ -288,7 +288,7 @@ const Sidebar = ({ surahs, rubs }: Props) => {
               <TabsTrigger
                 key={tab.value}
                 value={tab.value}
-                className="relative flex-1 h-full px-1.5 pt-0 pb-0.5 rounded-none border-0 bg-transparent text-xs leading-none font-medium text-muted-foreground hover:text-foreground outline-none transition-colors duration-150 data-[state=active]:bg-transparent data-[state=active]:text-foreground data-[state=active]:border-0 data-[state=active]:border-transparent data-[state=active]:shadow-none after:content-[''] after:absolute after:inset-x-2 after:-bottom-px after:h-[2px] after:rounded-full after:bg-accent-foreground after:opacity-0 data-[state=active]:after:opacity-100 after:transition-opacity after:duration-150"
+                className="flex-1 min-h-0 h-full px-1.5 pt-0 pb-0.5 leading-none after:h-[2px]"
               >
                 {tab.label}
               </TabsTrigger>

@@ -194,6 +194,7 @@ describe("Marks sync engine (app/lib/marks/sync.ts)", () => {
             verse_number: 255,
             from_user: 7,
             author_name: "Viewer Student",
+            edited_at: 1_700_000_000_000,
           },
         ],
       });
@@ -205,6 +206,8 @@ describe("Marks sync engine (app/lib/marks/sync.ts)", () => {
       expect(pulled?.sync).toBe("synced");
       expect(pulled?.from_user).toBe(7);
       expect(pulled?.author_name).toBe("Viewer Student");
+      // Keeps the server's edit time instead of stamping the pull time.
+      expect(pulled?.updated_at).toBe(1_700_000_000_000);
     });
   });
 

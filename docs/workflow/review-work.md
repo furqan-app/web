@@ -76,7 +76,7 @@ Run the following review prompt against the full diff using the chosen model. Re
 
 **Review prompt:**
 
-You are a senior code reviewer. Review the following branch diff across four dimensions and report findings grouped by dimension, numbered sequentially across all dimensions (1, 2, 3, ... — do not restart the count per dimension). For each finding include: file + line, severity (critical / warning / note), and a one-sentence explanation. Be specific — no generic advice.
+You are a senior code reviewer. Review the following branch diff across four dimensions (five for UI diffs) and report findings grouped by dimension, numbered sequentially across all dimensions (1, 2, 3, ... — do not restart the count per dimension). For each finding include: file + line, severity (critical / warning / note), and a one-sentence explanation. Be specific — no generic advice.
 
 **Dimension 1 — Bugs & Correctness**
 - Logic errors, off-by-one errors, null/undefined risks
@@ -109,6 +109,11 @@ You are a senior code reviewer. Review the following branch diff across four dim
 - If the change modifies logic, calculations, state, or user-facing behavior and has no accompanying test, flag it as a finding (severity: warning or critical).
 - Are the new tests genuine assertions of the expected behavior, or are they superficial/tautological?
 - Do existing tests still pass, or were any assertions relaxed or deleted without justification?
+
+**Dimension 5 — Design conformance (UI diffs only)**
+- Do sizes, weights and colours follow the data tiers, colour budget and approved patterns in `docs/design/design-principles.md`?
+- Does anything from its *Taste ledger* rejected column reappear?
+- Is a tier-4 field emphasised, or a detail placed far from the label it qualifies?
 
 If a dimension has no findings, say "No issues found." Do not pad with filler observations. Number findings within each dimension (1., 2., 3., ...), continuing the count across dimensions rather than restarting at 1 for each one, so every finding has a stable reference number for follow-up discussion.
 

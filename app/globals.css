@@ -2257,6 +2257,25 @@ body,
     border-color: hsl(var(--chrome-hairline));
   }
 
+  /* Interactive cards and rows respond to a fine pointer with depth: a small
+     lift and a deeper cast, never a sideways move or a colour change. No hover
+     transforms on touch or for reduced-motion users. */
+  @media (hover: hover) and (pointer: fine) and (prefers-reduced-motion: no-preference) {
+    .fq-hover-lift, .fq-hover-nudge, .fq-hover-card, .fq-hover-card > a {
+      transition: transform 160ms ease-out, box-shadow 160ms ease-out;
+    }
+    .fq-hover-lift:hover:not(:active):not(:disabled):not([aria-disabled="true"]),
+    .fq-hover-nudge:hover:not(:active):not(:disabled):not([aria-disabled="true"]),
+    .fq-hover-card:has(> a:hover:not(:active):not([aria-disabled="true"])) {
+      transform: translateY(-2px);
+    }
+    .fq-hover-lift:hover:not(:active):not(:disabled):not([aria-disabled="true"]),
+    .fq-hover-nudge:hover:not(:active):not(:disabled):not([aria-disabled="true"]),
+    .fq-hover-card > a:hover:not(:active):not([aria-disabled="true"]) {
+      box-shadow: var(--panel-cast);
+    }
+  }
+
   /* Canonical card surface for non-reader routes and panels (ADR 0081). */
   .fq-card {
     border-radius: 1rem;

@@ -1,9 +1,7 @@
-import { setRequestLocale } from "next-intl/server";
-import { HomeHero } from "../components/home/HomeHero";
+import { getTranslations, setRequestLocale } from "next-intl/server";
 import { HomeSearchSection } from "../components/home/HomeSearchSection";
 import { getSurahs } from "../hooks/get-surahs";
 import { Locale } from "../types/config";
-import { getLanguageDirection } from "../utils/i18n";
 import { PageShell } from "../components/ui/PageShell";
 
 // Bounds Hostinger CDN edge-cache poisoning to a 5-minute window instead of
@@ -18,13 +16,18 @@ export default async function Home({
   const { locale } = await params;
   setRequestLocale(locale);
 
-  const surahs = await getSurahs();
-  const isRTL = getLanguageDirection(locale) === "rtl";
+  const [surahs, t] = await Promise.all([getSurahs(), getTranslations("home")]);
 
   return (
-    <PageShell maxWidth="5xl" className="min-h-screen">
-      <HomeHero isRTL={isRTL} />
-      <HomeSearchSection surahs={surahs} />
+    <PageShell maxWidth="6xl">
+      <HomeSearchSection
+        surahs={surahs}
+        heading={
+          <h1 id="home-reading-title" className="text-lg font-semibold tracking-tight text-foreground md:text-xl">
+            {t("readingTitle")}
+          </h1>
+        }
+      />
     </PageShell>
   );
 }
