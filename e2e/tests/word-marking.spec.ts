@@ -431,11 +431,10 @@ test.describe("My Marks Management", () => {
     });
 
     // Verify mark item content
-    await expect(page.getByText("الفاتحة - ١").first()).toBeVisible({
+    await expect(page.getByText("آية ١، صفحة ١").first()).toBeVisible({
       timeout: 10000,
     });
     await expect(page.getByText("ملاحظة سورة الفاتحة")).toBeVisible();
-    await expect(page.getByText("صفحة ١").first()).toBeVisible();
 
     // 3. Test category filtering (desktop horizontal pills)
     const similarFilter = page.locator("button").filter({ hasText: "متشابه" });
@@ -447,7 +446,7 @@ test.describe("My Marks Management", () => {
     // Filter back to all -> shows item again
     const allFilter = page.locator("button").filter({ hasText: "الكل" });
     await allFilter.click();
-    await expect(page.getByText("الفاتحة - ١").first()).toBeVisible({
+    await expect(page.getByText("آية ١، صفحة ١").first()).toBeVisible({
       timeout: 10000,
     });
 
@@ -459,7 +458,7 @@ test.describe("My Marks Management", () => {
 
     // 5. Navigate back to /ar/marks and delete mark in-place
     await page.goto("/ar/marks");
-    await expect(page.getByText("الفاتحة - ١").first()).toBeVisible({
+    await expect(page.getByText("آية ١، صفحة ١").first()).toBeVisible({
       timeout: 10000,
     });
 
@@ -530,10 +529,12 @@ test.describe("English Locale & Tajweed Edition Continuity", () => {
     // Visit /en/marks
     await page.goto("/en/marks");
     await expect(page.getByText("My Marks")).toBeVisible({ timeout: 10000 });
-    await expect(page.getByText("Al-Fatihah - 1").first()).toBeVisible({
+    await expect(page.getByText("Al-Fatihah").first()).toBeVisible({
       timeout: 10000,
     });
-    await expect(page.getByText("Page 1").first()).toBeVisible();
+    await expect(page.getByText("Verse 1, Page 1").first()).toBeVisible({
+      timeout: 10000,
+    });
   });
 
   test("marks remain visible when switching to Tajweed edition (ADR 0033)", async ({
@@ -674,7 +675,8 @@ test.describe("Reader to My Marks Round-Trip", () => {
     // 3. Navigate to /ar/marks and jump back to page 2
     await page.goto("/ar/marks");
     await expect(page.locator("main")).toBeVisible();
-    await expect(page.getByText("البقرة - ١").first()).toBeVisible({ timeout: 10000 });
+    await expect(page.getByText("البقرة").first()).toBeVisible({ timeout: 10000 });
+    await expect(page.getByText("آية ١، صفحة ٢").first()).toBeVisible({ timeout: 10000 });
 
     const page2Link = page.locator('a[href*="/pages/2"]').first();
     await page2Link.click();
@@ -687,7 +689,7 @@ test.describe("Reader to My Marks Round-Trip", () => {
     // 4. Navigate to /ar/marks and jump back to page 1
     await page.goto("/ar/marks");
     await expect(page.locator("main")).toBeVisible();
-    await expect(page.getByText("الفاتحة - ١").first()).toBeVisible({ timeout: 10000 });
+    await expect(page.getByText("آية ١، صفحة ١").first()).toBeVisible({ timeout: 10000 });
 
     const page1Link = page.locator('a[href*="/pages/1"]').first();
     await page1Link.click();
@@ -720,7 +722,7 @@ test.describe("My Marks Deletion Cache Freshness", () => {
     // 2. Go to /ar/marks and delete the mark
     await page.goto("/ar/marks");
     await expect(page.locator("main")).toBeVisible();
-    await expect(page.getByText("الفاتحة - ١").first()).toBeVisible({ timeout: 10000 });
+    await expect(page.getByText("آية ١، صفحة ١").first()).toBeVisible({ timeout: 10000 });
 
     const deleteBtn = page.getByRole("button", { name: "إزالة العلامة" }).first();
     await deleteBtn.click();
@@ -786,7 +788,7 @@ test.describe("Offline & Guest Marking (ADR 0061)", () => {
     await page.goto("/ar/marks");
     await expect(page.locator("main")).toBeVisible();
     await expect(page.getByText("الفاتحة").first()).toBeVisible({ timeout: 10000 });
-    await expect(page.getByText("الفاتحة - ١").first()).toBeVisible({ timeout: 10000 });
+    await expect(page.getByText("آية ١، صفحة ١").first()).toBeVisible({ timeout: 10000 });
     await expect(page.getByText("سجّل الدخول لرؤية علاماتك.")).toBeHidden();
   });
 
