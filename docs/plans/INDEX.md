@@ -147,7 +147,7 @@ Generated from each plan's YAML frontmatter by `.claude/skills/scripts/gen-plans
 | theming | [Design Migration — reader-lab language, app-wide](design-migration/INDEX.md) | in-progress | feature |
 | theming | [App-wide UI consistency: calm typography scale, shared surfaces & visual polish](app-wide-ui-consistency.md) | implemented | feature |
 | theming | [Dark Theme Visual Refinement — Unify Mushaf & App Shell Palette](dark-theme-mushaf-unification.md) | implemented | feature |
-| theming | [Home Page Design Fixes](home-page-design-fixes.md) | implemented | feature |
+| theming | [Home Page Design Fixes & Native-Like Inner Lists](home-page-design-fixes.md) | implemented | feature |
 | theming | [Native brand icons and splash from the Furqan mark](app-brand-icons.md) | implemented | feature |
 | theming | [Reading-desk depth for light & gold — and de-duplicating the reader CSS](theme-depth-unification.md) | implemented | feature |
 | theming | [Remove Homepage Basmala Overline and Recommended Surahs Section](remove-homepage-basmala-recommended.md) | implemented | feature |

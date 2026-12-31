@@ -19,7 +19,6 @@ import {
 } from "@utils/nav-search";
 import { toLocaleNumeral } from "@utils/i18n";
 import { SurahList } from "@components/SurahList";
-import { cn } from "@/lib/utils";
 
 type Props = {
   surahs: SurahResult[];
@@ -27,7 +26,7 @@ type Props = {
   onQueryChange: (value: string) => void;
 };
 
-// Navigation search for the home page: filters the surah grid by name/number
+// Navigation search for the home page: filters the surah index by name/number
 // and offers Juz/Page jump rows. Verse-text search stays in the global nav
 // SearchBar — this surface never queries an API.
 export const HomeSearch = ({ surahs, query, onQueryChange }: Props) => {
@@ -67,7 +66,7 @@ export const HomeSearch = ({ surahs, query, onQueryChange }: Props) => {
 
   const navigateToPage = (page: number) => router.push(`${basePath}/${page}`);
 
-  // Enter activates the most specific target: first jump row, else first card.
+  // Enter activates the most specific target: first jump row, else first surah.
   const handleKeyDown = (e: React.KeyboardEvent<HTMLInputElement>) => {
     if (e.key === "Escape") {
       onQueryChange("");
@@ -81,43 +80,47 @@ export const HomeSearch = ({ surahs, query, onQueryChange }: Props) => {
       if (page !== null) navigateToPage(page);
       return;
     }
-    const firstCard = filtered[0];
-    if (firstCard) navigateToPage(Number(firstCard.pages.split("-")[0]));
+    const firstSurah = filtered[0];
+    if (firstSurah) navigateToPage(Number(firstSurah.pages.split("-")[0]));
   };
 
-  const showGrid = !isFiltering || filtered.length > 0 || rows.length === 0;
+  const showIndex = !isFiltering || filtered.length > 0 || rows.length === 0;
 
   return (
-    <section aria-label={t("searchLabel")} className="relative">
-      {/* Static control bar — scrolls with the page (sticky rejected in live
-          review: cards showed through around the bar's edges). */}
-      <div className="py-1">
-        <div className="relative flex items-center">
-          <Search
-            className="size-4 text-muted-foreground absolute start-3 pointer-events-none"
-            strokeWidth={1.8}
-            aria-hidden="true"
-          />
-          <input
-            type="text"
-            value={query}
-            onChange={(e) => onQueryChange(e.target.value)}
-            onKeyDown={handleKeyDown}
-            placeholder={t("searchPlaceholder")}
-            aria-label={t("searchPlaceholder")}
-            dir={query ? "auto" : undefined}
-            className="fq-focus-ring w-full h-10 rounded-xl border border-border bg-card ps-9 pe-10 text-sm text-foreground placeholder:text-muted-foreground transition-colors duration-150 hover:border-primary/40 focus:border-primary/60 outline-none"
-          />
-          {isFiltering && (
-            <button
-              type="button"
-              onClick={() => onQueryChange("")}
-              aria-label={t("searchClear")}
-              className="absolute end-2 size-7 grid place-items-center rounded-md text-muted-foreground hover:text-foreground hover:bg-[hsl(var(--well)/var(--well-alpha))] transition-colors duration-150 fq-focus-ring"
-            >
-              <X className="size-4" strokeWidth={1.8} />
-            </button>
-          )}
+    <section aria-label={t("searchLabel")} className="min-w-0">
+      <div className="space-y-3">
+        <div className="space-y-3 lg:space-y-4">
+          <header className="flex min-h-8 flex-wrap items-baseline justify-between gap-x-3 gap-y-1">
+            <h2 className="text-base font-semibold text-foreground">{t("indexTitle")}</h2>
+            <p className="text-xs tabular-nums text-muted-foreground">{t("indexCount", { count: toLocaleNumeral(surahs.length, locale) })}</p>
+          </header>
+          <div className="relative flex items-center">
+            <Search
+              className="pointer-events-none absolute start-3 size-4 text-muted-foreground"
+              strokeWidth={1.8}
+              aria-hidden="true"
+            />
+            <input
+              type="text"
+              value={query}
+              onChange={(e) => onQueryChange(e.target.value)}
+              onKeyDown={handleKeyDown}
+              placeholder={t("searchPlaceholder")}
+              aria-label={t("searchInputLabel")}
+              dir={query ? "auto" : undefined}
+              className="fq-focus-ring min-h-12 w-full rounded-xl border border-border bg-secondary ps-10 pe-12 text-sm text-foreground outline-none placeholder:text-muted-foreground"
+            />
+            {isFiltering && (
+              <button
+                type="button"
+                onClick={() => onQueryChange("")}
+                aria-label={t("searchClear")}
+                className="fq-focus-ring absolute end-0 grid size-12 place-items-center rounded-xl text-muted-foreground"
+              >
+                <X className="size-4" strokeWidth={1.8} />
+              </button>
+            )}
+          </div>
         </div>
 
         {/* Live result count */}
@@ -147,7 +150,7 @@ export const HomeSearch = ({ surahs, query, onQueryChange }: Props) => {
 
         {/* Bare prefix guidance prompt ("جزء" → اكتب رقم الجزء (١–٣٠) للانتقال) */}
         {parsed.barePrefix && (
-          <p className="mt-1.5 text-xs text-primary font-medium" role="status">
+          <p className="mt-1.5 text-xs text-accent-foreground font-medium" role="status">
             {parsed.barePrefix === "juz"
               ? t("juzPrompt", {
                   min: toLocaleNumeral(1, locale),
@@ -181,9 +184,9 @@ export const HomeSearch = ({ surahs, query, onQueryChange }: Props) => {
                       }
                       handleReaderJump(e, jumpTo, page);
                     }}
-                    className="fq-focus-ring flex items-center gap-2.5 px-3 py-2 rounded-xl border border-border bg-card hover:border-primary/50 transition-colors duration-150 text-sm text-foreground"
+                    className="fq-focus-ring fq-hover-lift flex min-h-11 items-center gap-2.5 px-3 py-2 rounded-xl border border-border bg-card text-sm text-foreground"
                   >
-                    <Icon className="size-4 shrink-0 text-primary" strokeWidth={1.7} aria-hidden="true" />
+                    <Icon className="size-4 shrink-0 text-accent-foreground" strokeWidth={1.7} aria-hidden="true" />
                     {isJuz
                       ? page !== null
                         ? t("juzRow", {
@@ -200,8 +203,8 @@ export const HomeSearch = ({ surahs, query, onQueryChange }: Props) => {
         )}
       </div>
 
-      {!showGrid ? null : filtered.length > 0 ? (
-        <SurahList surahs={filtered} className="mt-4" />
+      {!showIndex ? null : filtered.length > 0 ? (
+        <SurahList surahs={filtered} className="mt-3" />
       ) : (
         isFiltering && !parsed.barePrefix && (
           <div className="flex flex-col items-center gap-3 px-6 py-16 text-center">
@@ -209,7 +212,7 @@ export const HomeSearch = ({ surahs, query, onQueryChange }: Props) => {
               <SearchX className="size-6" strokeWidth={1.6} />
             </span>
             <p className="text-sm font-medium text-foreground">{t("noMatches")}</p>
-            <p className={cn("text-xs text-muted-foreground max-w-xs")}>{t("verseSearchHint")}</p>
+            <p className="max-w-xs text-xs text-muted-foreground">{t("verseSearchHint")}</p>
           </div>
         )
       )}

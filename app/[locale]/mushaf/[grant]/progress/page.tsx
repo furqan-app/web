@@ -46,7 +46,7 @@ export default async function StudentProgressPage({
   };
 
   const ownerName = owner?.name ?? tr("mushaf.unknownUser", "Unknown user");
-  const subtitle = `${ownerName} · ${tr("mushaf.permissions.level.view", "View")}`;
+  const subtitle = `${ownerName} (${tr("mushaf.permissions.level.view", "View")})`;
 
   return (
     <PageShell>

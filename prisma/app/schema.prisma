@@ -15,6 +15,7 @@ model User {
   password   String?
   created_at DateTime @default(now())
   updated_at DateTime @updatedAt
+  visit_days VisitDay[]
 
   @@map("users")
 }
@@ -244,4 +245,14 @@ model UserSurahPageMemorization {
   @@unique([user_id, chapter_id, page_number])
   @@index([user_id, chapter_id])
   @@map("user_surah_page_memorizations")
+}
+
+// One device-local visit date per account, deduplicated across devices.
+model VisitDay {
+  user_id Int
+  date    String @db.Char(10)
+  user    User   @relation(fields: [user_id], references: [id], onDelete: Cascade)
+
+  @@id([user_id, date])
+  @@map("visit_days")
 }

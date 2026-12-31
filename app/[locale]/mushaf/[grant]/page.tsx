@@ -180,11 +180,11 @@ export default async function StudentWorkspaceOverviewPage({
               <Link
                 key={section.key}
                 href={section.href}
-                className="fq-focus-ring group block rounded-2xl last:odd:sm:col-span-2"
+                className="fq-focus-ring fq-hover-lift group block rounded-2xl last:odd:sm:col-span-2"
               >
                 <SurfaceCard
                   padding="md"
-                  className="h-full transition-colors group-hover:border-primary/40 group-hover:bg-[hsl(var(--well)/var(--well-alpha))]"
+                  className="h-full"
                 >
                   <div className="flex h-full flex-col gap-3">
                     <div className="flex items-start justify-between gap-3">

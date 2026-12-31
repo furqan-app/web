@@ -12,6 +12,7 @@ import { usePlans } from "@/app/hooks/use-plans";
 import useTranslations from "@/app/hooks/use-translations";
 import { toLocaleNumeral } from "@/app/utils/i18n";
 import { MAX_GENERAL_WIRD_REMINDERS } from "@/app/constants/notifications";
+import { choiceChipClassName } from "@/app/components/ui/choice-chip";
 
 type GeneralSlot = {
   id: number;
@@ -372,7 +373,7 @@ export function DailyWirdReminderSection({ portalContainer: externalContainer }:
                       <div
                         role="radiogroup"
                         aria-label={t("notifications.settings.wirdReminderRecurrence", "Repeat")}
-                        className="flex gap-1 rounded-full bg-muted/60 p-0.5"
+                        className="flex flex-wrap gap-1.5"
                       >
                         <button
                           type="button"
@@ -380,11 +381,10 @@ export function DailyWirdReminderSection({ portalContainer: externalContainer }:
                           aria-checked={!isWeekly}
                           disabled={isLoading || isUpdating}
                           onClick={() => handleSlotRecurrenceChange(slot.slot, "daily")}
-                          className={`min-h-[44px] px-2.5 rounded-full text-[11px] font-medium transition-colors disabled:opacity-50 ${
-                            !isWeekly
-                              ? "bg-primary text-primary-foreground font-medium"
-                              : "text-muted-foreground hover:text-foreground"
-                          }`}
+                          className={choiceChipClassName(!isWeekly, {
+                            size: "md",
+                            disabled: isLoading || isUpdating,
+                          })}
                         >
                           {t("notifications.settings.wirdReminderDaily", "Daily")}
                         </button>
@@ -394,11 +394,10 @@ export function DailyWirdReminderSection({ portalContainer: externalContainer }:
                           aria-checked={isWeekly}
                           disabled={isLoading || isUpdating}
                           onClick={() => handleSlotRecurrenceChange(slot.slot, "weekly")}
-                          className={`min-h-[44px] px-2.5 rounded-full text-[11px] font-medium transition-colors disabled:opacity-50 ${
-                            isWeekly
-                              ? "bg-primary text-primary-foreground font-medium"
-                              : "text-muted-foreground hover:text-foreground"
-                          }`}
+                          className={choiceChipClassName(isWeekly, {
+                            size: "md",
+                            disabled: isLoading || isUpdating,
+                          })}
                         >
                           {t("notifications.settings.wirdReminderWeekly", "Weekly")}
                         </button>
@@ -408,7 +407,7 @@ export function DailyWirdReminderSection({ portalContainer: externalContainer }:
                       <div
                         role="radiogroup"
                         aria-label={t("plans.custom.weekdayLabel", "Due weekday")}
-                        className="flex gap-1 overflow-x-auto fq-scroll-nice"
+                        className="flex flex-wrap gap-1.5"
                       >
                         {weekdayNames.map((dayName, i) => {
                           const isSelected = slotWeekday === i;
@@ -422,11 +421,11 @@ export function DailyWirdReminderSection({ portalContainer: externalContainer }:
                               onClick={() =>
                                 handleSlotRecurrenceChange(slot.slot, "weekly", i)
                               }
-                              className={`flex-1 min-h-[44px] min-w-[44px] whitespace-nowrap px-1 rounded-lg text-[11px] font-medium transition-colors disabled:opacity-50 ${
-                                isSelected
-                                  ? "bg-primary text-primary-foreground font-medium"
-                                  : "text-muted-foreground hover:text-foreground hover:bg-muted/50"
-                              }`}
+                              className={choiceChipClassName(isSelected, {
+                                size: "md",
+                                disabled: isLoading || isUpdating,
+                                className: "min-w-[44px]",
+                              })}
                             >
                               {dayName}
                             </button>

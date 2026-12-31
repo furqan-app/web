@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import { useLocale } from "next-intl";
 import useTranslations from "@hooks/use-translations";
 import {
   PLAN_TEMPLATES,
@@ -16,6 +17,7 @@ import type { UserPlanListItem } from "@/app/server/actions/plans";
 import { JuzRangeSlider } from "./JuzRangeSlider";
 import { QuantityStepper } from "./QuantityStepper";
 import { StartPointPicker } from "./StartPointPicker";
+import { choiceChipClassName } from "@/app/components/ui/choice-chip";
 
 /**
  * A group of quantity fields that share one unit choice (ADR 0038, widened):
@@ -89,6 +91,7 @@ type Props = {
 
 export const PlanEnrollForm = ({ templateKey, existingPlan, onDone, grantId }: Props) => {
   const t = useTranslations();
+  const locale = useLocale();
   const { enroll, updateParams } = usePlans({ grantId });
 
   const template = PLAN_TEMPLATES[templateKey];
@@ -264,17 +267,14 @@ export const PlanEnrollForm = ({ templateKey, existingPlan, onDone, grantId }: P
         return (
           <div key={group.independentTrackKey} className="flex flex-col gap-4">
             {modeOptions.length > 1 ? (
-              <div className="flex justify-center gap-1 rounded-full bg-muted p-1">
+              <div className="flex flex-wrap justify-center gap-1.5">
                 {modeOptions.map((opt) => (
                   <button
                     key={opt.key}
                     type="button"
+                    aria-pressed={mode === opt.key}
                     onClick={() => changeGroupMode(group, opt.key)}
-                    className={`rounded-full px-3 py-1.5 text-xs font-medium transition-colors ${
-                      mode === opt.key
-                        ? "bg-primary text-primary-foreground"
-                        : "text-muted-foreground hover:text-foreground"
-                    }`}
+                    className={choiceChipClassName(mode === opt.key, { size: "sm" })}
                   >
                     {t(opt.labelKey, opt.defaultLabel)}
                   </button>
@@ -303,6 +303,7 @@ export const PlanEnrollForm = ({ templateKey, existingPlan, onDone, grantId }: P
                     onChange={(v) => setValues((prev) => ({ ...prev, [trackKey]: v }))}
                     min={FRACTION_ELIGIBLE_TRACKS.has(trackKey) && mode === "fraction" ? 0.5 : 1}
                     step={FRACTION_ELIGIBLE_TRACKS.has(trackKey) && mode === "fraction" ? 0.5 : 1}
+                    locale={locale}
                   />
                 </div>
               );

@@ -495,6 +495,12 @@ const serwist = new Serwist({
       matcher: ({ sameOrigin, url }) => sameOrigin && isMarksApi(url),
       handler: new NetworkOnly(),
     },
+    // Visit reconciliation and the account-scoped home summary must never read a stale cached snapshot.
+    {
+      matcher: ({ sameOrigin, url }) =>
+        sameOrigin && (url.pathname === "/api/visit-days" || url.pathname === "/api/plans/today"),
+      handler: new NetworkOnly(),
+    },
     // Quran Heart Memorization Map API (ADR 0077, #651)
     {
       matcher: ({ sameOrigin, url }) => sameOrigin && isMemorizationApi(url),

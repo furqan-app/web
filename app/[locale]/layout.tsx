@@ -1,3 +1,4 @@
+import { VisitSync } from "@/app/components/visits/VisitSync";
 import { NextIntlClientProvider } from "next-intl";
 import { getMessages, setRequestLocale } from "next-intl/server";
 import { notFound } from "next/navigation";
@@ -92,6 +93,7 @@ export default async function LocaleLayout({
                                     <PlansWidget />
                                     <LastReadPageSync />
                                     <MarksSync />
+                                    <VisitSync />
                                     <NativeAppLinkListener />
                                     <NativePushTapListener />
                                     <NativeSignInErrorNotice />

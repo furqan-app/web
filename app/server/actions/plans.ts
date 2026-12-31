@@ -264,10 +264,10 @@ export const getPlanStreak = async (
     const json = await fetch(url, { headers: JSON_HEADERS }).then((r) => r.json());
     checkGrantError(json, grantId);
     const { data, success } = json;
-    return success && data ? data : { streakLength: 0, week: [] };
+    return success && data ? data : { streakLength: 0, longestStreak: 0, week: [] };
   } catch (e) {
     console.error(e);
-    return { streakLength: 0, week: [] };
+    return { streakLength: 0, longestStreak: 0, week: [] };
   }
 };
 

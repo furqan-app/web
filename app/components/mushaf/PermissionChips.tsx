@@ -70,8 +70,7 @@ export const PermissionChips = ({ permissions, className }: Props) => {
             }`}
           >
             <span>{areaLabel}</span>
-            <span className="opacity-70">·</span>
-            <span>{levelLabel}</span>
+            <span className="opacity-75">({levelLabel})</span>
           </span>
         );
       })}

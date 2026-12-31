@@ -56,8 +56,8 @@ describe("marks enrich helper", () => {
         from_user: 10,
         to_user: 20,
         created_at: new Date(),
-        updated_at: new Date(),
-        client_updated_at: null,
+        updated_at: new Date("2026-12-01T10:00:00Z"),
+        client_updated_at: new Date("2026-12-01T09:59:00Z"),
         author_name: "Student",
         is_own: false,
       } as unknown as MarkWithAuthor,
@@ -71,7 +71,7 @@ describe("marks enrich helper", () => {
         from_user: 99,
         to_user: 20,
         created_at: new Date(),
-        updated_at: new Date(),
+        updated_at: new Date("2026-12-02T10:00:00Z"),
         client_updated_at: null,
         author_name: null,
         is_own: true,
@@ -92,6 +92,8 @@ describe("marks enrich helper", () => {
         snippet: "ٱللَّهِ",
         from_user: 10,
         author_name: "Student",
+        // Writer's clock wins over the server row time when known.
+        edited_at: Date.parse("2026-12-01T09:59:00Z"),
       },
       {
         category: "linking",
@@ -105,6 +107,7 @@ describe("marks enrich helper", () => {
         snippet: "بِسْمِ ٱللَّهِ ٱلرَّحْمَـٰنِ ٱلرَّحِيمِ",
         from_user: 99,
         author_name: null,
+        edited_at: Date.parse("2026-12-02T10:00:00Z"),
       },
     ]);
   });

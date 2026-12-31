@@ -1,26 +1,32 @@
 "use client";
 
-import { useState } from "react";
+import { useState, type ReactNode } from "react";
 import { SurahResult } from "@types";
 import { HomeContinueReadingCard } from "@components/home/HomeContinueReadingCard";
 import { HomeSearch } from "@components/home/HomeSearch";
+import { HomeActivity } from "@components/home/HomeActivity";
 
 type Props = {
   surahs: SurahResult[];
+  heading: ReactNode;
 };
 
-// One client boundary around the interactive band of the home page so the
-// continue-reading card and search field react to a single
-// query string. Idle state renders everything (matching SSR); an active query
-// hides the extras and lets results own the page.
-export const HomeSearchSection = ({ surahs }: Props) => {
+export const HomeSearchSection = ({ surahs, heading }: Props) => {
   const [query, setQuery] = useState("");
   const isFiltering = query.trim().length > 0;
 
   return (
-    <>
-      {!isFiltering && <HomeContinueReadingCard surahs={surahs} />}
+    <div className="flex flex-col gap-8">
+      <section aria-labelledby="home-reading-title" className="min-w-0">
+        {isFiltering ? heading : (
+          <HomeActivity heading={heading}>
+            <div className="fq-hover-card lg:h-full">
+              <HomeContinueReadingCard surahs={surahs} />
+            </div>
+          </HomeActivity>
+        )}
+      </section>
       <HomeSearch surahs={surahs} query={query} onQueryChange={setQuery} />
-    </>
+    </div>
   );
 };

@@ -1,102 +1,93 @@
 ---
-title: Home Page Design Fixes
+title: Home Page Design Fixes & Native-Like Inner Lists
 type: feature
-date: 2026-08-13
+date: 2026-12-31
 status: implemented
 area: theming
+issue: 743
+adr: [0081, 0087]
 ---
 
-# Home Page Design Fixes
+# Home Page Design Fixes & Native-Like Inner Lists
 
 ## Summary
 
-A design-critique pass on `app/[locale]/page.tsx` found three things worth fixing on the home surah-list surface:
+Delivers [issue #743](https://github.com/furqan-app/web/issues/743) (building on #741 and #742):
 
-1. **Two WCAG contrast failures** on the surah-list card in dark theme.
-2. **Generic card depth** on `SurahListItem` (the entry point to the mushaf).
-3. **A boilerplate hero** that displaced content for returning users.
+1. **Dark-theme contrast & depth baseline**: decoupled `.theme-dark`'s `--accent-foreground` from `--primary` (5.0:1 vs `--accent`), raised `--muted-foreground` (5.0:1 vs `--card`), and adopted depth-only hover lift (`.fq-hover-lift` / `.fq-hover-card`) without color shifts or sideways movement.
+2. **Personal home & local-first visit streak (ADR 0087)**: recomposed `app/[locale]/page.tsx` into a compact emerald **Continue Reading** card (shared geometric ornament mask, surah glyph, "page N of 604" progress bar) paired with `HomeActivity` (local-first cross-device visit streak with flame icon + due-only account-scoped daily awrad progress; stacked cleanly with a hairline divider on mobile, equal two-column cards on desktop) above the full-width 4-per-row separate `.fq-card` surah index and live navigation search.
+3. **Native-like inner lists (Marks, Plans, Progress, Plan Creation, Shared Mushaf)**: unified **Group cards** with hairline rows and **Data rows** (neutral icon+label pill, details beside it, content on line 2), monochrome filter chip row and threaded comment bubbles with preserved `edited_at` timestamps on `/marks`, 7-day horizontal streak dashes + 2-day consecutive floor + Heart Map bridge on `/plans` Progress tab, clean two-group `PlansBrowseDialog` + flattened `CustomWirdForm` with collapsible `StartPointPicker` and localized `QuantityStepper`, and reader `PlansWidget` + student workspace bar polish.
+4. **App-wide unified Navigation Tabs & Choice Chips**: replaced boxed segmented tracks across the app with unboxed emerald underline tabs (`SegmentedTabs`, `components/ui/tabs.tsx`, `Sidebar`, `StudentWorkspaceBar`) and unboxed compact `rounded-full` tonal choice chips (`app/components/ui/choice-chip.ts`), eliminating dark-mode luminance inversion.
 
-Plus a fourth item — an unlabelled mobile nav row — which triggered a long nav restructuring that ended up **outside this plan**: the current top nav is a flat header with every control directly accessible; `NavOverflowMenu` was built, iterated, and then deleted entirely. See `restructure-navigation.md` and the Revision History below; the nav is **not** part of this plan's end state.
+## Explicitly Deferred Out of This Pass
 
-## Root Cause / Approach
+- **Settings sidebar (`app/components/SettingsSidebar.tsx`, `app/components/settings/SettingsSection.tsx`)**: Not yet reviewed or redesigned in this pass (#743 closing scope). Only the 4 memorization choice pickers inside `OfflineMemorizationSection.tsx` were migrated to the unified `choiceChipClassName` style as part of the app-wide tabs/chips pass; a full Settings sidebar visual/UX review remains deferred to a follow-up task.
 
-### 1. Dark-theme contrast
+## Approach & Approved Patterns
 
-`.theme-dark`'s `--accent-foreground` (mirrored from `--primary`) on `--accent` measured 2.4:1; `--muted-foreground` on `--card` measured 4.1:1. Both need ≥4.5:1 (WCAG AA). Per **Dark Theme Color Semantics** (ADR 0031) the badge stays emerald — no gold exception.
+### 1. Dark-theme contrast & hover language
 
-**Fix (revised during implementation):** `--accent-foreground` is deliberately mirrored to `--primary` in every theme, and `--primary` had just been retinted (`brand-mark-icons.md`) to keep white-on-primary button text at 5.09:1 — bumping `--primary` to fix the badge would drop that to ~2.7:1, and no single `--primary` lightness satisfies both. So **decouple `--accent-foreground` from `--primary` in dark theme only** (independent value `169 88% 39%`, 5.0:1 against `--accent`); bump `--muted-foreground` to `206 9% 56%` (5.0:1 against `--card`). `--primary` and the light/gold blocks are untouched. Computed via the WCAG relative-luminance formula against the real HSL values.
-
-### 2. `SurahListItem` card depth
-
-`SurahListItem` is shared between the home grid and the reader sidebar — the fix applies **everywhere it renders**, one visual language, no home-only variant. Scope: replace generic `shadow-sm`/`hover:shadow-md` with the DESIGN.md standard card-lift shadow token, stronger on hover. **No ornament** — a 4-corner star SVG and a single-corner rosette PNG were both tried and rejected by the user; `design-principles.md` is unchanged.
-
-### 3. Hero — reverted to unconditional
-
-A `HomeHero` client component was built to collapse the hero (title + a prominent Continue Reading button, no tagline) for returning users, detected via `LastReadPageContext`. After seeing it rendered the user reverted it entirely: `app/[locale]/page.tsx` renders the full hero inline again (title + tagline, **no badge**) for every visitor in every state. `HomeHero.tsx` was deleted; the home page no longer reads `LastReadPageContext` at all. The Arabic tagline's `max-width` was loosened slightly to avoid an awkward 4-line wrap.
-
-### Non-fixes
-
-The surah-grid loading/empty state was dropped from scope — `getSurahs()` reads a static build-time-committed JSON and throws (caught by Next's error boundary) rather than ever rendering an empty grid; per the Static Generation Strategy that state structurally cannot occur.
-
-## Decision Tree / Algorithm
-
-The hero is unconditional — no decision tree. Contrast fix, as implemented:
-
-| Token (`.theme-dark` / `.theme-dark.dark` only) | Was | Now | Ratio |
+| Token (`.theme-dark` only) | Was | Now | Ratio |
 |---|---|---|---|
-| `--accent-foreground` | mirrors `--primary` (`169 88% 26%`) | own value `169 88% 39%` | 5.0:1 vs `--accent` (was 2.4:1) |
-| `--muted-foreground` | `206 9% 50%` | `206 9% 56%` | 5.0:1 vs `--card` (was 4.1:1) |
-| `--primary` | — | untouched | white-on-primary button text stays 5.09:1 |
+| `--accent-foreground` | mirrors `--primary` | decoupled emerald lightness | ≥5.0:1 vs `--accent` & `--card` |
+| `--muted-foreground` | 4.1:1 vs `--card` | raised lightness | ≥5.0:1 vs `--card` |
+| `--primary` | — | untouched | white-on-primary stays ≥5.09:1 |
 
-Light and gold themes unaffected.
+Clickable cards and tiles signal hover through subtle vertical depth lift + cast (`.fq-hover-lift` / `.fq-hover-card`) gated on `@media (hover: hover) and (pointer: fine)` and disabled under `prefers-reduced-motion: reduce`, never color shifts or sideways movement.
 
-## Verified Test Cases
+### 2. Personal Home & Local-First Visit Streak (ADR 0087)
 
-- Full hero (title + tagline, no badge) renders identically for every visitor on `/en` and `/ar`, mobile and desktop, regardless of reading history.
-- `SurahListItem` in the reader sidebar → same shadow treatment as the home grid, not a separate variant; `isActive` prop / sidebar usage still works.
-- Dark-theme badge (5.0:1), verse-count text (5.0:1), and the existing white-on-primary button text (5.09:1, unchanged) — all computed against real rendered HSL values, all ≥4.5:1.
+- **Layout**: Reading section (heading + `HomeContinueReadingCard` + `HomeActivity`) stacks above the full-width Surah Index (`HomeSearch` + 1/2/3/4-column `SurahList` of separate `.fq-card` tiles with mirrored geometric ornament `public/images/surah-ornament.png`). On phones, `HomeContinueReadingCard` and `HomeActivity` form one combined card with stacked hairline rows (`streak` above `today's awrad` so `٠ من ٥` never wraps); on desktop (`lg+`), they sit side by side as two equal cards. Active search hides personal reading/activity while preserving focus and jump/filter/clear contracts.
+- **Visit streak**: `VisitSync` mounts in `app/[locale]/layout.tsx` and records unique local-calendar visit dates (`localVisitDate`) on visible launch, foreground return, and midnight rollover. Guests store locally and merge into an account only on observed sign-in (single-snapshot `recoverGuestClaim` avoids cross-tab deletion races). Online confirmed `"unauthenticated"` resets owner to `"guest"` so expired sessions never leak or write into a previous account; offline preserves the provisional local partition per ADR 0087. Reader routes (`/pages/`) defer sync via idle callback. `/api/visit-days` and `/api/plans/today` are `NetworkOnly` in `app/sw.ts` ahead of `...defaultCache`, and `/api/plans/today` rejects `expectedUserId` mismatches with `409`.
 
-## Files to Change
+### 3. My Marks (`MyMarksList.tsx`)
 
-- `app/globals.css` — `.theme-dark` / `.theme-dark.dark`: `--accent-foreground` decoupled from `--primary` (own value `169 88% 39%`); `--muted-foreground` → `206 9% 56%`. `--primary` and the light/gold blocks untouched.
-- `app/components/SurahListItem.tsx` — the standard card-lift shadow token replaces `shadow-sm`/`hover:shadow-md`, stronger on hover. No ornament.
-- `app/[locale]/page.tsx` — hero markup inline (plain server component): title + tagline, no badge, RTL-widened tagline `max-width`, unconditional. `HomeHero` render + import removed.
-- `app/components/HomeHero.tsx` — created, then **deleted**.
-- `messages/en.json` / `messages/ar.json` — removed the unused `home.badge` key.
-- `docs/architecture/DECISIONS.md` — "Dark Theme Color Semantics": document the `--accent-foreground` / `--primary` decoupling and why.
-- `docs/design/design-principles.md` — **not changed** (both ornament attempts were reverted).
-- `docs/architecture/COMPONENTS.md` — `SurahListItem` shadow note; `HomeHero` added then removed.
+- Monochrome horizontal filter chip row (`role="group"`, `aria-pressed`, `fq-scroll-nice`, wraps at `md+`, solid primary active).
+- One **Group card** per surah (`SurahNumberStar` compact + surah glyph + `11px` count pill) with hairline rows: neutral category pill (coloured icon only) + locale-comma verse/page beside it, Uthmanic snippet (`16px` / `17px`), and threaded comment bubble (`MarkComment`, no nested `tabIndex` inside `<Link>`).
+- `/api/marks` returns `edited_at` (`client_updated_at ?? updated_at`) and `sync.ts` persists it on pull so relative timestamps stay accurate. Infinite scroll windowing (`#551`) is preserved.
 
-## Constraints
+### 4. Plans Hub, Progress Tab, Creation Dialog & Reader Widget
 
-- `SurahListItem` is a shared component — its depth change applies globally (home + sidebar), never forked into a home-only variant. The `isActive`/sidebar path must keep working.
-- The contrast fix is dark-theme-only by nature of the failing values — do not touch light or gold theme tokens.
-- The badge stays emerald (`--accent`/`--accent-foreground`) — do not reach for gold as a "fix" (ADR 0031: gold is reader-page-only, no exceptions in chrome).
-- `--primary` must not be retuned to fix the badge — it is shared with the 5.09:1 white-on-primary button pairing. Fix via `--accent-foreground` alone, decoupled from `--primary` in dark theme only.
-- No ornament on `SurahListItem`, of any kind — two attempts (4-corner star SVG, single-corner rosette PNG) both rejected. If revisited, treat both as dead ends, not partial progress.
-- Do not touch `--mushaf-rim-*` / `--mushaf-sheet-*` / reader-page depth tokens — reserved for the actual mushaf reading page (Reader Surface Depth), architecturally distinct from the surah-list card.
-- No `bg-white`/`text-black`/raw hex — semantic tokens only. Logical `start`/`end` Tailwind variants for anything that mirrors in RTL.
+- **Today & My Plans (`MyPlansList.tsx`, `PlansTodayHero.tsx`, `PlanAssignmentRow.tsx`)**: Group cards for Today's wird, Active plans, and Completed plans; Data rows with neutral icon+label pills, default active/general-reminder states unlabelled, actions consolidated in the ⋮ menu, completion return bridge CTA (`plans-hero-view-progress`) in all-done hero state, and `hidePlanName` in `PlansWidget` so custom wird names are not repeated beneath their group heading.
+- **Progress Tab (`PlansProgressTab.tsx`, `streak.ts`, `dashboard.ts`, `khatma-progress.ts`)**:
+  - Top Khatma Hero & 30-day momentum card removed as misleading; Progress leads directly with the 4-activity **Activity Streaks** card (`progress-streaks-grid`).
+  - Pure read-time derivation (ADR 0030): `ActivityStreakResult` adds `week: DayStatus[]` (7 entries, oldest first, ending at `today`) and `longestStreak`. `deriveActivityStreaks` follows Rule D3 (`"done"` when ≥1 same-activity assignment completed); `computeLongestStreak` bridges `"none"` days only between `"done"` days (never inflating weekly `longestStreak` with trailing rest days). Client-callable `pagesToJuzEquivalent` lives in Node-free `app/lib/plans/khatma-progress.ts` so `PlansProgressTab` imports `dashboard.ts` type-only.
+  - 7-day horizontal rounded dashes (`grid-cols-7 gap-1.5`, `h-2 rounded-full`: emerald done, calm red `bg-destructive/55 dark:bg-destructive/60` missed past, hollow emerald outline today pending, neutral mini-bar rest day) with short weekday labels (`اليوم`/`Today` emerald), 3-state header legend, per-cell 7-day tally, header pill counting due-today activities only, rest-day `"No wird due"` copy, and `>= 2` day minimum for consecutive streak / personal best.
+  - Cumulative Totals (`progress-totals-card`) shows thin `h-1` emerald cycle bar + `11px` juz equivalent + cycle percentage, with verses first and pages in parentheses `(…)`.
+  - Clickable **Qur'an Heart Bridge** (`progress-heart-bridge`) links to `/heart` (or `/mushaf/[grant]/heart` gated on `workspace?.permissions.heartView` in student views).
+- **Plan Creation (`PlansBrowseDialog.tsx`, `CustomWirdForm.tsx`, `StartPointPicker.tsx`, `QuantityStepper.tsx`, `PlanEnrollForm.tsx`, `HeartPulsePlanDialog.tsx`, `AddPlanButton.tsx`)**:
+  - Unified inline `ViewHeader` (`44px` Back + centered title + close `×`), two hairline Group cards with neutral circular icon chips, accurate `isPresetCurrentlyActive` detection (`weekday: 5`, `unit: "page"`, `repeat: true`), calm `44px` Enroll pill / emerald `✓ Active` indicator, neutral circular icon chip on `AddPlanButton` empty state.
+  - Flattened `CustomWirdForm` section cards, collapsible hairline `StartPointPicker` (collapsed at page 1), shadcn `<Switch>` replacing raw browser checkbox for repeat khatma, calm neutral live summary with activity icon (leaving submit CTA as sole solid emerald button), and `locale` prop on `QuantityStepper` across `CustomWirdForm`, `PlanEnrollForm`, and `HeartPulsePlanDialog`.
+- **Student Workspace (`StudentWorkspaceBar.tsx`, `mushaf/[grant]/*`, `PermissionChips.tsx`)**: horizontal-only `nav.scrollLeft` centering for active mobile tabs, unified `2.5px` emerald underline bar, and middle dots replaced with parentheses `(…)`.
 
-## What NOT to Do
+### 5. Unified Navigation Tabs & Choice Chips
 
-- Do not add a second accent colour to "fix" the badge (One Accent Rule) — this is a value retune within emerald.
-- Do not fork `SurahListItem` into a home-page-only variant.
-- Do not add any ornament to `SurahListItem` (both attempts rejected this task).
-- Do not hand-author new intricate/arabesque SVG path data for future ornament work — this codebase has a documented poor track record with it (the mushaf reader's own hand-authored corner-medallion frame, ADR 0013, was built then fully removed; the brand mark needed two hand-drawn SVG attempts abandoned for an exported PNG, `brand-mark-icons.md`).
-- Do not mirror `--accent-foreground` back to `--primary` in dark theme as a "simplification" without re-deriving both contrast pairs (badge-vs-accent and button-text-vs-primary).
-- Do not re-add a returning-user hero collapse — the full hero is unconditional by explicit user decision; the home page must not read `LastReadPageContext`.
-- Do not add defensive UI for a surah-grid empty/loading state — it cannot occur (static build-time JSON).
-- Nav restructuring is **out of scope for this plan** — see `restructure-navigation.md` for the current header. Do not re-derive the nav from this file.
+| Role | Treatment | Applies to |
+|---|---|---|
+| **Navigation tabs** (`role="tablist"`) | Unboxed `border-b border-border`, `min-h-[44px]` (`h-9` Sidebar exception), `2.5px` rounded emerald bottom bar (`bg-primary dark:bg-accent-foreground`), roving `tabIndex` + RTL-aware Arrow/Home/End keys | `SegmentedTabs` (`MyPlansList`, `GenerateCodeCard`), `components/ui/tabs.tsx` (`OfflineRecitationSheet`, `Sidebar`), `StudentWorkspaceBar` |
+| **Form & settings choice chips** | Unboxed `flex flex-wrap` row of compact `rounded-full` tonal pills via `choiceChipClassName` (`app/components/ui/choice-chip.ts`) with inline `size-3.5` icons and `motion-reduce:active:scale-100` | `CustomWirdForm`, `StartPointPicker`, `PlanEnrollForm`, `OfflineMemorizationSection`, `MemorizationSessionSummarySheet`, `DailyWirdReminderSection` |
 
-## Decisions Made
+## Constraints & What NOT to Do
 
-- `SurahListItem`'s depth change applies globally (home + sidebar), not as a variant — user confirmed.
-- Ornament iterated twice, both rejected (4-corner star SVG "doesn't present islamic shape"; single-corner rosette PNG "looks bad"). Ships with the shadow-lift only.
-- Dark-theme contrast fix decouples `--accent-foreground` from `--primary` (independent `169 88% 39%`) rather than retuning `--primary` — a shared `--primary` bump would regress white-on-primary button contrast (5.09:1 → ~2.7:1), and no single `--primary` lightness satisfies both. Recorded in DECISIONS.md.
-- Hero-collapse-for-returning-users was implemented, then fully reverted after the user saw it — the full hero (title + tagline, no badge) is unconditional; `LastReadPageContext` is no longer read by the home page.
-- The surah-grid empty/loading state is dropped from scope — it cannot occur (Static Generation Strategy).
+- Do not touch mushaf reading surface fonts, 15-slot line rhythm, swipe/pager mechanics, nav transport, or search ranking.
+- Preserve `SurahListItem` as a shared component across home and sidebar (compact variant in sidebar, card variant on home).
+- Never use `bg-white`/`text-black`/raw hex outside theme blocks; use `bg-foreground/[0.06] dark:bg-foreground/10` for neutral chips/pills (not `bg-muted`, which vanishes against `--card` in dark).
+- Never reintroduce `--gold` tokens, middle dots (`·`) or bullets (`•`) in UI copy, green icon squares, raw `<input type="checkbox">` / `<input type="number">`, boxed segmented tab tracks, or colour-shifting hover on cards/opening rows.
+- Keep `app/lib/plans/dashboard.ts` type-only in client components (Node `fs` boundary via `verse-index.ts`); wrap any `Map`/`Set` iteration in `Array.from(...)` (`tsc` lacks `downlevelIteration`).
+- Preserve ADR 0030 (zero plan-streak DB tables), ADR 0008 (scalar Quran refs only in `furqan_app`), and ADR 0087 (account isolation, offline session vs sign-out distinction, NetworkOnly reconciliation, no eager network on reader routes).
+- Preserve all 4 E2E `data-testid`s on Progress tab (`progress-empty-state`, `progress-streaks-grid`, `progress-totals-card`, `progress-heatmap-card`) and `tab-plans` compatibility anchor on `/plans`.
+- Do not add defensive surah-grid empty/loading states (static build-time JSON) or re-add recommended-surah strips / `HomeHero`.
+- Never run `npm run build` for local screenshots (it deploys Prisma migrations). Review Play Console `Data safety` and store screenshots before release for new `VisitDay` account data and redesigned screens.
+
+## Verified Test Cases & Checks
+
+- `npx eslint` clean across all modified and new files; `npx tsc --noEmit` passes with zero errors.
+- Targeted Vitest suites pass across visit calendar/store/sync (`dates.test.ts`, `store.test.ts`, `VisitSync.test.tsx`), home activity (`HomeActivity.test.tsx`), today API guard (`app/api/plans/today/route.test.ts`), visit-days API (`app/api/visit-days/route.test.ts`), marks enrich/sync (`enrich.test.ts`, `sync.test.ts`), plan streaks/dashboard/weekly engine (`streak.test.ts`, `dashboard.test.ts`, `engine-weekly.test.ts`), custom wird/stepper/widget (`custom-wird-form.test.ts`, `QuantityStepper.test.tsx`, `PlansWidget.smart-completion.test.tsx`), shared UI primitives (`ui-primitives.test.tsx`), sidebar (`Sidebar.test.tsx`), and offline memorization (`OfflineMemorizationSection.test.tsx`).
+- Playwright visual captures verified on phone (`360px`/`390px`/`412px`) and desktop (`1280px`) across Arabic RTL + English LTR and Light + Gold + Dark themes for Home, My Marks, Plans (Today / Progress / Browse / Custom Wird), Reader `PlansWidget` sheet, Shared Mushaf hub, and Student Workspace.
+- Dual independent read-only reviews completed via OpenCode (`deepseek-v4.1-flash-free`) and Codex (`gpt-6.2-sol`) across all 5 review dimensions; all critical, bug, test-gap, accessibility, and design-conformance findings resolved and re-verified.
 
 ## Revision History
 
-- 2026-08-13 — folded Addendum "Universal nav menu; sidebar toggle moves into Nav" (#279) and the base plan's item 4 (mobile nav collapse). The mobile nav went through several iterations here — a mobile-only `NavOverflowMenu` (a `Popover` v1, rebuilt as a bottom `Sheet` v2 with a shared `menuRow` template), then made universal at every breakpoint, with the surah-sidebar toggle relocated from a floating pill into `Nav.tsx` — each explicitly flagged "not the final design".
-- 2026-08-19 — folded Addendum "Restructure Navigation & Direct Settings Access". **Supersedes the entire `NavOverflowMenu` line above** — `NavOverflowMenu.tsx` is **deleted**; `SettingsSidebar`, `NotificationBell`, `SharedMushafLink`, and `UserMenu` render directly in the top header row at all breakpoints, every control 1-click accessible, no hamburger sheet. This work is now owned by `restructure-navigation.md`. Only the contrast, `SurahListItem` shadow, and hero-revert changes above remain this plan's own.
+- **2026-08-13** — Folded Addendum "Universal nav menu; sidebar toggle moves into Nav" (#279) and mobile nav collapse iterations.
+- **2026-08-19** — Folded Addendum "Restructure Navigation & Direct Settings Access". **Superseded the `NavOverflowMenu` line above** (`NavOverflowMenu.tsx` deleted; controls live directly in `Nav.tsx`, owned by `restructure-navigation.md`).
+- **2026-12-29 → 2026-12-31** — Folded Addendum "Issue #743: Native-like lists and a personal home" and subsequent Plans / Progress / Dialog / Unified Tabs & Choice Chips / Dual-Reviewer remediation passes. **Superseded the historical prohibitions on altering the home hero (`HomeHero.tsx` deleted; `LastReadPageContext` restored in `HomeContinueReadingCard`), adding a geometric ornament to `SurahListItem` (shared `surah-ornament.png` mask approved), placing reading beside the index on desktop (restored full-width 4-per-row surah index below the reading section), using `·`-joined metadata (retired per Taste ledger), showing a Khatma Hero on Progress tab (replaced by 7-day horizontal streak dashes), and boxed segmented tabs (replaced app-wide by underline tabs + tonal choice chips).** Settings sidebar full review explicitly deferred to a follow-up task.

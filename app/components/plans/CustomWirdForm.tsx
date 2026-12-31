@@ -9,7 +9,6 @@ import {
   Brain,
   RotateCcw,
   Lock,
-  Sparkles,
   Check,
   ChevronsUpDown,
 } from "lucide-react";
@@ -25,6 +24,7 @@ import {
 } from "@/app/constants/plans";
 import type { PlanPreset } from "@/app/constants/plan-presets";
 import { PLAN_ACTIVITY_UI, PLAN_TEMPLATE_UI } from "@/app/constants/plan-ui";
+import { choiceChipClassName } from "@/app/components/ui/choice-chip";
 import type { UserPlanListItem } from "@/app/server/actions/plans";
 import {
   computeCadenceEstimate,
@@ -57,6 +57,7 @@ import {
 } from "@/components/ui/command";
 import { cn } from "@/lib/utils";
 import { NumberCombobox } from "@/components/ui/number-combobox";
+import { Switch } from "@/components/ui/switch";
 
 const formatLocalDate = (date: Date): string => {
   const y = date.getFullYear();
@@ -661,8 +662,10 @@ export const CustomWirdForm = ({ existingPlan, preset, onDone, grantId }: Props)
     { key: "verse", labelKey: "plans.custom.rangeMode.verse", defaultLabel: "By verse" },
   ];
 
+  const SelectedActivityIcon = ACTIVITY_ICONS[activity];
+
   return (
-    <div ref={setContainerEl} className="flex flex-col gap-6">
+    <div ref={setContainerEl} className="flex flex-col gap-4">
       {/* 1. Name Input */}
       <div className="flex flex-col gap-1.5">
         <div className="flex items-center justify-between">
@@ -696,7 +699,7 @@ export const CustomWirdForm = ({ existingPlan, preset, onDone, grantId }: Props)
       </div>
 
       {/* 2. Activity Picker */}
-      <div className="flex flex-col gap-2">
+      <div className="flex flex-col gap-1.5">
         <div className="flex items-center justify-between">
           <label className="text-xs font-medium text-foreground">
             {t("plans.custom.activityLabel", "Activity")}
@@ -711,7 +714,7 @@ export const CustomWirdForm = ({ existingPlan, preset, onDone, grantId }: Props)
         <div
           role="radiogroup"
           aria-label={t("plans.custom.activityLabel", "Activity")}
-          className="grid grid-cols-4 gap-1.5 p-1 rounded-2xl bg-muted/60 border border-border"
+          className="flex flex-wrap gap-2"
         >
           {PLAN_ACTIVITIES.map((act) => {
             const isSelected = activity === act;
@@ -724,16 +727,13 @@ export const CustomWirdForm = ({ existingPlan, preset, onDone, grantId }: Props)
                 aria-checked={isSelected}
                 disabled={isEdit}
                 onClick={() => setActivity(act)}
-                className={cn(
-                  "flex flex-col items-center justify-center gap-1 min-h-[44px] py-2 px-1 rounded-xl transition-all duration-150 fq-focus-ring text-xs",
-                  isSelected
-                    ? "bg-card text-foreground shadow-sm font-medium border border-border/60"
-                    : "text-muted-foreground hover:text-foreground",
-                  isEdit && "opacity-70 cursor-not-allowed"
-                )}
+                className={choiceChipClassName(isSelected, {
+                  size: "md",
+                  disabled: isEdit,
+                })}
               >
-                <Icon className="size-4" strokeWidth={1.8} />
-                <span className="text-[11px]">
+                <Icon className="size-3.5 shrink-0" strokeWidth={1.8} />
+                <span>
                   {t(PLAN_ACTIVITY_UI[act].labelKey, PLAN_ACTIVITY_UI[act].defaultLabel)}
                 </span>
               </button>
@@ -743,12 +743,12 @@ export const CustomWirdForm = ({ existingPlan, preset, onDone, grantId }: Props)
       </div>
 
       {/* 3. Range Section ("What") */}
-      <div className="flex flex-col gap-4 rounded-2xl border border-border bg-card/40 p-4">
+      <div className="flex flex-col gap-3 rounded-2xl border border-border bg-card p-3.5">
         <div className="flex items-center justify-between">
           <span className="text-xs font-medium text-foreground">
             {t("plans.custom.rangeLabel", "Target range")}
           </span>
-          <span className="text-xs font-medium text-accent-foreground">
+          <span className="text-xs font-medium tabular-nums text-accent-foreground">
             {unit === "verse"
               ? tIntl("plans.custom.versesCount", {
                   count: totalUnits,
@@ -763,7 +763,7 @@ export const CustomWirdForm = ({ existingPlan, preset, onDone, grantId }: Props)
 
         {/* Range frozen banner if progress logged */}
         {isRangeFrozen ? (
-          <div className="flex items-center gap-2 rounded-xl bg-muted/60 px-3 py-2 text-xs text-muted-foreground">
+          <div className="flex items-center gap-2 rounded-xl bg-foreground/[0.04] px-3 py-2 text-xs text-muted-foreground dark:bg-foreground/[0.06]">
             <Lock className="size-3.5 flex-none" />
             <span>
               {t(
@@ -774,11 +774,11 @@ export const CustomWirdForm = ({ existingPlan, preset, onDone, grantId }: Props)
           </div>
         ) : null}
 
-        {/* Range mode segmented tabs */}
+        {/* Range mode choice chips */}
         <div
           role="radiogroup"
           aria-label={t("plans.custom.rangeLabel", "Target range")}
-          className="flex p-1 rounded-xl bg-muted/60 border border-border overflow-x-auto fq-scroll-nice"
+          className="flex flex-wrap gap-1.5"
         >
           {rangeModes.map((mode) => {
             const isSelected = rangeMode === mode.key;
@@ -795,13 +795,10 @@ export const CustomWirdForm = ({ existingPlan, preset, onDone, grantId }: Props)
                 aria-checked={isSelected}
                 disabled={isDisabled}
                 onClick={() => handleRangeModeChange(mode.key)}
-                className={cn(
-                  "flex-1 min-h-[44px] whitespace-nowrap px-2 py-1.5 rounded-lg text-xs font-medium transition-all duration-150 fq-focus-ring flex items-center justify-center",
-                  isSelected
-                    ? "bg-card text-foreground shadow-sm font-medium border border-border/60"
-                    : "text-muted-foreground hover:text-foreground",
-                  isDisabled && "opacity-40 cursor-not-allowed"
-                )}
+                className={choiceChipClassName(isSelected, {
+                  size: "sm",
+                  disabled: isDisabled,
+                })}
               >
                 {t(mode.labelKey, mode.defaultLabel)}
               </button>
@@ -811,27 +808,12 @@ export const CustomWirdForm = ({ existingPlan, preset, onDone, grantId }: Props)
 
         {/* Mode-specific controls */}
         {rangeMode === "mushaf" ? (
-          <div className="flex flex-col gap-3">
-            <div className="flex items-center justify-between rounded-xl bg-card border border-border px-3 py-2.5">
-              <div className="flex items-center gap-2">
-                <BookOpen className="size-4 text-accent-foreground" />
-                <span className="text-xs font-medium text-foreground">
-                  {t("plans.custom.rangeMode.wholeMushaf", "Whole Quran")}
-                </span>
-              </div>
-              <span className="rounded-md bg-accent/60 border border-primary/25 px-2 py-0.5 text-xs font-medium text-accent-foreground">
-                {toLocaleNumeral(startPage, locale)} – {toLocaleNumeral(604, locale)}{" "}
-                {t("plans.pages", "pages")}
-              </span>
-            </div>
-
-            <StartPointPicker
-              value={startPage}
-              onChange={setStartPage}
-              portalContainer={containerEl}
-              disabled={isRangeFrozen}
-            />
-          </div>
+          <StartPointPicker
+            value={startPage}
+            onChange={setStartPage}
+            portalContainer={containerEl}
+            disabled={isRangeFrozen}
+          />
         ) : null}
 
         {rangeMode === "surah" ? (
@@ -985,28 +967,23 @@ export const CustomWirdForm = ({ existingPlan, preset, onDone, grantId }: Props)
       </div>
 
       {/* 4. Cadence Section ("How") */}
-      <div className="flex flex-col gap-4 rounded-2xl border border-border bg-card/40 p-4">
+      <div className="flex flex-col gap-3.5 rounded-2xl border border-border bg-card p-3.5">
         <label className="text-xs font-medium text-foreground">
           {t("plans.custom.cadenceLabel", "Schedule")}
         </label>
 
-        {/* 3 Mental Model Tabs: Daily | Weekly | Target Date */}
+        {/* 3 Mental Model Choice Chips: Daily | Weekly | Target Date */}
         <div
           role="radiogroup"
           aria-label={t("plans.custom.cadenceLabel", "Schedule")}
-          className="flex p-1 rounded-xl bg-muted/60 border border-border"
+          className="flex flex-wrap gap-1.5"
         >
           <button
             type="button"
             role="radio"
             aria-checked={cadenceTab === "daily"}
             onClick={() => setCadenceTab("daily")}
-            className={cn(
-              "flex-1 min-h-[44px] py-1.5 rounded-lg text-xs font-medium transition-all duration-150 fq-focus-ring flex items-center justify-center",
-              cadenceTab === "daily"
-                ? "bg-card text-foreground shadow-sm font-medium border border-border/60"
-                : "text-muted-foreground hover:text-foreground"
-            )}
+            className={choiceChipClassName(cadenceTab === "daily", { size: "sm" })}
           >
             {t("plans.custom.cadenceTabs.daily", "Daily")}
           </button>
@@ -1015,12 +992,7 @@ export const CustomWirdForm = ({ existingPlan, preset, onDone, grantId }: Props)
             role="radio"
             aria-checked={cadenceTab === "weekly"}
             onClick={() => setCadenceTab("weekly")}
-            className={cn(
-              "flex-1 min-h-[44px] py-1.5 rounded-lg text-xs font-medium transition-all duration-150 fq-focus-ring flex items-center justify-center",
-              cadenceTab === "weekly"
-                ? "bg-card text-foreground shadow-sm font-medium border border-border/60"
-                : "text-muted-foreground hover:text-foreground"
-            )}
+            className={choiceChipClassName(cadenceTab === "weekly", { size: "sm" })}
           >
             {t("plans.custom.cadenceTabs.weekly", "Weekly")}
           </button>
@@ -1029,12 +1001,7 @@ export const CustomWirdForm = ({ existingPlan, preset, onDone, grantId }: Props)
             role="radio"
             aria-checked={cadenceTab === "deadline"}
             onClick={() => setCadenceTab("deadline")}
-            className={cn(
-              "flex-1 min-h-[44px] py-1.5 rounded-lg text-xs font-medium transition-all duration-150 fq-focus-ring flex items-center justify-center",
-              cadenceTab === "deadline"
-                ? "bg-card text-foreground shadow-sm font-medium border border-border/60"
-                : "text-muted-foreground hover:text-foreground"
-            )}
+            className={choiceChipClassName(cadenceTab === "deadline", { size: "sm" })}
           >
             {t("plans.custom.cadenceTabs.deadline", "By deadline")}
           </button>
@@ -1042,19 +1009,16 @@ export const CustomWirdForm = ({ existingPlan, preset, onDone, grantId }: Props)
 
         {/* Sub-form: Daily Tab */}
         {cadenceTab === "daily" ? (
-          <div className="flex flex-col gap-3.5 pt-1">
+          <div className="flex flex-col gap-3 pt-0.5">
             {rangeMode !== "mushaf" ? (
-              <div className="flex justify-center gap-1 rounded-full bg-muted/60 p-1 max-w-[280px] mx-auto w-full">
+              <div className="flex flex-wrap justify-center gap-1.5">
                 <button
                   type="button"
                   aria-pressed={dailySubtype === "fullRange"}
                   onClick={() => setDailySubtype("fullRange")}
-                  className={cn(
-                    "flex-1 min-h-[40px] flex items-center justify-center rounded-full py-1 text-xs font-medium transition-colors text-center px-2",
-                    dailySubtype === "fullRange"
-                      ? "bg-primary text-primary-foreground font-medium"
-                      : "text-muted-foreground hover:text-foreground"
-                  )}
+                  className={choiceChipClassName(dailySubtype === "fullRange", {
+                    size: "sm",
+                  })}
                 >
                   {t("plans.custom.dailySubtype.fullRange", "Full range daily")}
                 </button>
@@ -1062,12 +1026,9 @@ export const CustomWirdForm = ({ existingPlan, preset, onDone, grantId }: Props)
                   type="button"
                   aria-pressed={dailySubtype === "pace"}
                   onClick={() => setDailySubtype("pace")}
-                  className={cn(
-                    "flex-1 min-h-[40px] flex items-center justify-center rounded-full py-1 text-xs font-medium transition-colors text-center px-2",
-                    dailySubtype === "pace"
-                      ? "bg-primary text-primary-foreground font-medium"
-                      : "text-muted-foreground hover:text-foreground"
-                  )}
+                  className={choiceChipClassName(dailySubtype === "pace", {
+                    size: "sm",
+                  })}
                 >
                   {t("plans.custom.dailySubtype.pace", "Fixed daily pace")}
                 </button>
@@ -1076,8 +1037,8 @@ export const CustomWirdForm = ({ existingPlan, preset, onDone, grantId }: Props)
 
             {/* Stepper: shown if cadenceType is pace */}
             {cadenceType === "pace" ? (
-              <div className="flex flex-col items-center gap-2">
-                <span className="text-xs text-muted-foreground font-medium">
+              <div className="flex flex-col items-center gap-2 py-1">
+                <span className="text-xs font-medium text-muted-foreground">
                   {unit === "verse"
                     ? tIntl("plans.custom.versesPerDay", {
                         count: paceAmount,
@@ -1096,6 +1057,7 @@ export const CustomWirdForm = ({ existingPlan, preset, onDone, grantId }: Props)
                   min={unit === "page" ? 0.5 : 1}
                   max={totalUnits}
                   step={1}
+                  locale={locale}
                 />
               </div>
             ) : (
@@ -1104,17 +1066,13 @@ export const CustomWirdForm = ({ existingPlan, preset, onDone, grantId }: Props)
               </p>
             )}
 
-            {/* Repeating khatma toggle (when rangeMode is whole mushaf and cadence is pace) */}
+            {/* Repeating khatma toggle (hairline-separated Switch row) */}
             {rangeMode === "mushaf" && cadenceType === "pace" ? (
-              <div className="flex items-start gap-3 rounded-xl border border-border bg-muted/40 p-3 mt-1 transition-colors">
-                <input
-                  type="checkbox"
-                  id="repeat-khatma"
-                  checked={repeat}
-                  onChange={(e) => setRepeat(e.target.checked)}
-                  className="mt-0.5 size-4 rounded border-border text-primary focus:ring-primary fq-focus-ring cursor-pointer"
-                />
-                <label htmlFor="repeat-khatma" className="flex flex-col gap-0.5 cursor-pointer flex-1">
+              <div className="flex items-center justify-between gap-3 border-t border-border pt-3">
+                <label
+                  htmlFor="repeat-khatma"
+                  className="flex flex-1 cursor-pointer flex-col gap-0.5 text-start"
+                >
                   <span className="text-xs font-medium text-foreground">
                     {t("plans.custom.repeatKhatma.title", "Repeat khatma automatically upon completion")}
                   </span>
@@ -1125,6 +1083,11 @@ export const CustomWirdForm = ({ existingPlan, preset, onDone, grantId }: Props)
                     )}
                   </span>
                 </label>
+                <Switch
+                  id="repeat-khatma"
+                  checked={repeat}
+                  onCheckedChange={setRepeat}
+                />
               </div>
             ) : null}
           </div>
@@ -1132,14 +1095,14 @@ export const CustomWirdForm = ({ existingPlan, preset, onDone, grantId }: Props)
 
         {/* Sub-form: Weekly Tab */}
         {cadenceTab === "weekly" ? (
-          <div className="flex flex-col gap-3 pt-1">
+          <div className="flex flex-col gap-2.5 pt-0.5">
             <span className="text-xs text-muted-foreground text-center">
               {t("plans.custom.weeklyHint", "Due on the same weekday every week")}
             </span>
             <div
               role="radiogroup"
               aria-label={t("plans.custom.weekdayLabel", "Due weekday")}
-              className="flex gap-1 p-1 rounded-xl bg-muted/60 border border-border overflow-x-auto fq-scroll-nice"
+              className="flex flex-wrap justify-center gap-1.5"
             >
               {weekdayNames.map((dayName, i) => {
                 const isSelected = weekday === i;
@@ -1150,12 +1113,7 @@ export const CustomWirdForm = ({ existingPlan, preset, onDone, grantId }: Props)
                     role="radio"
                     aria-checked={isSelected}
                     onClick={() => setWeekday(i)}
-                    className={cn(
-                      "flex-1 min-h-[44px] min-w-[40px] whitespace-nowrap px-1 py-1.5 rounded-lg text-xs font-medium transition-all duration-150 fq-focus-ring flex items-center justify-center",
-                      isSelected
-                        ? "bg-primary text-primary-foreground font-medium"
-                        : "text-muted-foreground hover:text-foreground"
-                    )}
+                    className={choiceChipClassName(isSelected, { size: "sm" })}
                   >
                     {dayName}
                   </button>
@@ -1167,7 +1125,7 @@ export const CustomWirdForm = ({ existingPlan, preset, onDone, grantId }: Props)
 
         {/* Sub-form: Deadline Tab */}
         {cadenceTab === "deadline" ? (
-          <div className="flex flex-col gap-3.5 pt-1">
+          <div className="flex flex-col gap-3 pt-0.5">
             <div className="flex flex-col gap-2">
               <div className="flex items-center justify-between">
                 <label className="text-xs font-medium text-foreground">
@@ -1180,9 +1138,9 @@ export const CustomWirdForm = ({ existingPlan, preset, onDone, grantId }: Props)
                       key={days}
                       type="button"
                       onClick={() => setDeadlineEndDate(getDatePlusDays(days))}
-                      className="rounded-md border border-border bg-card px-1.5 py-0.5 text-[11px] font-medium text-muted-foreground hover:bg-muted/40 transition-colors"
+                      className="rounded-full bg-foreground/[0.06] px-2.5 py-0.5 text-[11px] font-medium tabular-nums text-muted-foreground transition-colors hover:bg-foreground/[0.1] hover:text-foreground dark:bg-foreground/[0.09] dark:hover:bg-foreground/[0.14]"
                     >
-                      +{days}
+                      +{toLocaleNumeral(days, locale)}
                     </button>
                   ))}
                 </div>
@@ -1207,6 +1165,7 @@ export const CustomWirdForm = ({ existingPlan, preset, onDone, grantId }: Props)
                   onChange={setRepetitions}
                   min={1}
                   step={1}
+                  locale={locale}
                 />
               </div>
             ) : null}
@@ -1214,20 +1173,18 @@ export const CustomWirdForm = ({ existingPlan, preset, onDone, grantId }: Props)
         ) : null}
       </div>
 
-      {/* 5. Prominent Live Wird Summary Banner */}
-      <div className="relative overflow-hidden rounded-2xl border-2 border-primary/25 bg-accent/50 p-4 transition-all duration-200 shadow-sm">
-        <div className="flex items-start gap-3">
-          <div className="flex size-9 flex-none items-center justify-center rounded-xl bg-primary text-primary-foreground shadow-sm mt-0.5">
-            <Sparkles className="size-4" />
-          </div>
-          <div className="flex flex-1 flex-col gap-1 min-w-0">
-            <span className="text-[11px] font-medium uppercase tracking-wider text-accent-foreground">
-              {t("plans.custom.summaryBannerTitle", "Wird summary")}
-            </span>
-            <p className="text-[13px] font-medium text-foreground leading-relaxed">
-              {summarySentence}
-            </p>
-          </div>
+      {/* 5. Calm Live Wird Summary (leaves Submit CTA as the sole primary emerald action) */}
+      <div className="flex items-start gap-3 rounded-2xl border border-border bg-foreground/[0.04] px-3.5 py-3 dark:bg-foreground/[0.06]">
+        <span className="mt-0.5 grid size-8 flex-none place-items-center rounded-full bg-foreground/[0.06] text-accent-foreground dark:bg-foreground/10">
+          <SelectedActivityIcon className="size-4" strokeWidth={1.8} aria-hidden="true" />
+        </span>
+        <div className="flex min-w-0 flex-1 flex-col gap-0.5 text-start">
+          <span className="text-[11px] font-medium text-muted-foreground">
+            {t("plans.custom.summaryBannerTitle", "Wird summary")}
+          </span>
+          <p className="text-[13px] font-normal leading-relaxed text-foreground">
+            {summarySentence}
+          </p>
         </div>
       </div>
 

@@ -73,8 +73,9 @@ test.describe.skip("Plans Page: Custom Wird Creation & Editing (#610)", () => {
     const planCard = page.getByText("ورد سورة الكهف");
     await expect(planCard).toBeVisible();
 
-    // Edit button is present on the custom plan card
-    const editBtn = page.getByRole("button", { name: "تعديل" });
+    // Edit lives in the plan row's actions menu
+    await page.getByRole("button", { name: "إجراءات الخطة" }).first().click();
+    const editBtn = page.getByRole("menuitem", { name: "تعديل" });
     await expect(editBtn).toBeVisible();
     await editBtn.click();
 

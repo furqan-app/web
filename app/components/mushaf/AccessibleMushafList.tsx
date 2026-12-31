@@ -33,13 +33,13 @@ export const AccessibleMushafList = ({ grants }: Props) => {
           {t("mushaf.accessible.empty", "No shared mushafs yet.")}
         </p>
       ) : (
-        <ul className="flex flex-col gap-2">
+        <ul className="fq-section-group">
           {grants.map((grant) => (
             <li key={grant.grantId}>
               <Link
                 locale={locale}
                 href={`/mushaf/${grant.grantId}`}
-                className="fq-focus-ring group flex flex-col gap-2 rounded-xl border border-border bg-background px-3 py-2.5 transition-colors hover:border-primary/40 hover:bg-[hsl(var(--well)/var(--well-alpha))]"
+                className="fq-focus-ring-inset fq-hover-nudge group flex min-h-[44px] flex-col gap-2 px-4 py-3"
               >
                 <div className="flex items-center gap-3">
                   <PersonAvatar name={grant.user?.name} />
@@ -53,8 +53,8 @@ export const AccessibleMushafList = ({ grants }: Props) => {
                   <span className="flex-none flex items-center gap-1 text-xs font-medium text-accent-foreground">
                     {t("mushaf.accessible.open", "Open")}
                     <ArrowRight
-                      className={`size-3.5 transition-transform group-hover:translate-x-0.5 ${
-                        isRTL ? "rotate-180 group-hover:-translate-x-0.5" : ""
+                      className={`size-3.5 ${
+                        isRTL ? "rotate-180" : ""
                       }`}
                       strokeWidth={2}
                     />

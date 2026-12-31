@@ -16,7 +16,7 @@ Use semantic Tailwind tokens, not raw colors:
 | `bg-card` / `text-card-foreground` | Card surfaces |
 | `bg-muted` / `text-muted-foreground` | Subtle backgrounds, secondary text |
 | `bg-primary` / `text-primary-foreground` | Primary actions |
-| `bg-accent` / `text-accent-foreground` | Hover states, highlights |
+| `bg-accent` / `text-accent-foreground` | Highlights and control states (not clickable-card hover) |
 | `text-destructive` | Errors, delete actions |
 | `border` | All borders |
 | `ring` | Focus rings |
@@ -46,6 +46,8 @@ Stack: Tailwind + shadcn + Radix, CSS transitions only — no JS animation libra
 **Easing & duration.** Tailwind's default `ease-in`/`ease-out` are weak; define stronger curves as CSS vars in `globals.css` and reference them (`--ease-out: cubic-bezier(0.23, 1, 0.32, 1)` for entering, `--ease-in-out: cubic-bezier(0.77, 0, 0.175, 1)` for in-place movement). Entering/exiting → `ease-out`; moving in place → `ease-in-out`; hover/colour → `ease`. **Never `ease-in`.** Button feedback 100–160ms · tooltips 125–200ms · dropdowns/dialogs 150–250ms · sheets 200–500ms. Stay under 300ms for anything that isn't a full-screen modal; exit faster than enter.
 
 **Component states.** Pressables compress on press: `active:scale-[0.97]` with `transition-transform duration-150`. Never enter from `scale(0)` — start at `scale-95` + `opacity-0`. For Radix popovers/dropdowns set `transform-origin: var(--radix-<primitive>-content-transform-origin)` so they scale from their trigger; `Dialog` is the exception (keep `center`). Prefer `transition-*` over `@keyframes` for anything that can retrigger rapidly — transitions retarget mid-flight, keyframes restart.
+
+**Clickable-card hover.** A card or tile that opens an action responds to hover with depth — a small lift (`translateY(-2px)`) and a deeper `--panel-cast` — never a sideways move and never a change of its background, border, text, or icon colour. Use `.fq-hover-lift` for a standalone card, `.fq-hover-card` for a surface with a direct primary link, and `.fq-hover-nudge` for an opening row (same depth treatment); movement is enabled only for fine pointers with hover and no reduced-motion preference. Preserve visible keyboard focus and selected/disabled states; do not imply an inert surface is clickable. Buttons, inputs, and selection-state styling are separate controls.
 
 **Performance.** Animate only `transform` and `opacity`. Don't put an animated custom property on a parent with many children — it forces a style recalc on every descendant.
 

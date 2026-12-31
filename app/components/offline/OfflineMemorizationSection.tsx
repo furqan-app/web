@@ -21,6 +21,7 @@ import {
   type ModelTierPreference,
 } from "@/app/lib/recitation-tracker";
 import { toLocaleNumeral } from "@/app/utils/i18n";
+import { choiceChipClassName } from "@/app/components/ui/choice-chip";
 import { cn } from "@/lib/utils";
 
 /**
@@ -198,7 +199,7 @@ export function OfflineMemorizationSection() {
         <div
           role="group"
           aria-label={t("memorization.engineLabel", "Recitation engine")}
-          className="grid grid-cols-2 gap-0.5 rounded-lg border border-border/50 bg-muted/50 p-0.5"
+          className="flex flex-wrap gap-1.5"
         >
           {MEMORIZATION_ENGINE_ORDER.map((id) => {
             const selected = activeEngine === id;
@@ -212,12 +213,10 @@ export function OfflineMemorizationSection() {
                 aria-pressed={selected}
                 disabled={!isSessionIdle || unavailable}
                 onClick={() => setEngine(id)}
-                className={cn(
-                  "fq-focus-ring inline-flex h-7 items-center justify-center rounded-md border px-2 text-center text-[11px] font-medium transition-colors disabled:pointer-events-none disabled:opacity-50",
-                  selected
-                    ? "border-primary/35 bg-primary/15 text-primary"
-                    : "border-transparent bg-transparent text-muted-foreground hover:text-foreground",
-                )}
+                className={choiceChipClassName(selected, {
+                  size: "xs",
+                  disabled: !isSessionIdle || unavailable,
+                })}
               >
                 {engineLabel(id)}
               </button>
@@ -239,7 +238,7 @@ export function OfflineMemorizationSection() {
         <div
           role="group"
           aria-label={t("memorization.strictnessLabel", "Strictness level")}
-          className="grid grid-cols-3 gap-0.5 rounded-lg border border-border/50 bg-muted/50 p-0.5"
+          className="flex flex-wrap gap-1.5"
         >
           {MEMORIZATION_STRICTNESS_ORDER.map((level) => {
             const selected = strictness === level;
@@ -250,12 +249,7 @@ export function OfflineMemorizationSection() {
                 data-testid={`settings-memorization-strictness-${level}`}
                 aria-pressed={selected}
                 onClick={() => setStrictness(level)}
-                className={cn(
-                  "fq-focus-ring inline-flex h-7 items-center justify-center rounded-md border px-2 text-center text-[11px] font-medium transition-colors",
-                  selected
-                    ? "border-primary/35 bg-primary/15 text-primary"
-                    : "border-transparent bg-transparent text-muted-foreground hover:text-foreground",
-                )}
+                className={choiceChipClassName(selected, { size: "xs" })}
               >
                 {levelLabel(level)}
               </button>
@@ -277,7 +271,7 @@ export function OfflineMemorizationSection() {
         <div
           role="group"
           aria-label={t("memorization.scopeLabel", "Tracking scope")}
-          className="grid grid-cols-2 gap-0.5 rounded-lg border border-border/50 bg-muted/50 p-0.5"
+          className="flex flex-wrap gap-1.5"
         >
           {MEMORIZATION_SCOPE_ORDER.map((nextScope) => {
             const selected = activeScope === nextScope;
@@ -289,12 +283,10 @@ export function OfflineMemorizationSection() {
                 aria-pressed={selected}
                 disabled={!isSessionIdle}
                 onClick={() => setScope(nextScope)}
-                className={cn(
-                  "fq-focus-ring inline-flex h-7 items-center justify-center rounded-md border px-2 text-center text-[11px] font-medium transition-colors disabled:pointer-events-none disabled:opacity-50",
-                  selected
-                    ? "border-primary/35 bg-primary/15 text-primary"
-                    : "border-transparent bg-transparent text-muted-foreground hover:text-foreground",
-                )}
+                className={choiceChipClassName(selected, {
+                  size: "xs",
+                  disabled: !isSessionIdle,
+                })}
               >
                 {scopeLabel(nextScope)}
               </button>
@@ -317,7 +309,7 @@ export function OfflineMemorizationSection() {
         <div
           role="group"
           aria-label={t("memorization.modelTierLabel", "Model quality")}
-          className="grid grid-cols-3 gap-0.5 rounded-lg border border-border/50 bg-muted/50 p-0.5"
+          className="flex flex-wrap gap-1.5"
         >
           {MODEL_TIER_ORDER.map((tier) => {
             const selected = activeTier === tier;
@@ -329,12 +321,10 @@ export function OfflineMemorizationSection() {
                 aria-pressed={selected}
                 disabled={!isSessionIdle}
                 onClick={() => setModelTier(tier)}
-                className={cn(
-                  "fq-focus-ring inline-flex h-7 items-center justify-center rounded-md border px-2 text-center text-[11px] font-medium transition-colors disabled:pointer-events-none disabled:opacity-50",
-                  selected
-                    ? "border-primary/35 bg-primary/15 text-primary"
-                    : "border-transparent bg-transparent text-muted-foreground hover:text-foreground",
-                )}
+                className={choiceChipClassName(selected, {
+                  size: "xs",
+                  disabled: !isSessionIdle,
+                })}
               >
                 {modelTierLabel(tier)}
               </button>

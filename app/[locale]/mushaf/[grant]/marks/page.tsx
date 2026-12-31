@@ -48,7 +48,7 @@ export default async function StudentMarksPage({
   const ownerName = owner?.name ?? tr("mushaf.unknownUser", "Unknown user");
   const isViewOnly = !auth.permissions.marksListEdit;
   const subtitle = isViewOnly
-    ? `${ownerName} · ${tr("mushaf.permissions.level.view", "View")}`
+    ? `${ownerName} (${tr("mushaf.permissions.level.view", "View")})`
     : ownerName;
 
   return (

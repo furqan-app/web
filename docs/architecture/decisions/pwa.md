@@ -299,3 +299,10 @@ pair is ready — see [ADR 0065](../adr/0065-launch-splash-continuity-cover.md).
 - `clearTilawaModelCache()` deletes `tilawa-models` and the pre-built IndexedDB `tilawa-ref-index-v1`, while preserving `tilawa-ort-v3`.
 - Clearing the TajweedFormer cache invokes `client.removeModels()` and deletes Furqan's derived IndexedDB `tajweedformer-ref-index-v1` phonetic index.
 
+
+
+## Local-first visit streak
+
+**Status:** active (issue #743).
+
+**Decision:** App visits record unique device-local calendar dates for a guest or signed-in account. Offline dates reconcile by set union across devices; consecutive-day streaks derive from dates and remain separate from awrad completion. See [ADR 0087](../adr/0087-local-first-visit-streak.md). Preserve pending dates across offline launches and account boundaries, never treat an unknown session as sign-out, and bypass default service-worker caching for reconciliation.

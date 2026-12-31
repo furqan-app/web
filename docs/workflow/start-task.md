@@ -26,7 +26,8 @@ Context-aware implementation of a planned task. Loads the right context (decisio
 - **UI mode** — if the task involves components, pages, layout, or styling, also:
   - Read `docs/standards/styling.md` and `docs/standards/component-patterns.md` (if not already loaded above)
   - Read `docs/architecture/APP_PURPOSE.md` for UX principles before making any layout decisions
-  - Read `docs/design/design-principles.md` for aesthetic direction and component conventions
+  - Read `docs/design/design-principles.md` for aesthetic direction and component conventions — in particular *Information hierarchy*, *Semantic data colour*, *Approved patterns* and the *Taste ledger* — and open the matching screenshots in `docs/design/reference/`
+  - Style from the plan's data-tier table; reuse an approved pattern's component/classes before writing new ones
   - If the task involves animation, transitions, or interactive states (press/hover/enter/exit), read the Motion section of `docs/standards/styling.md`
 
 ### 3. Pre-implementation guardrail check

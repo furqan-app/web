@@ -53,3 +53,18 @@ Adopt **Option B**: establish a single canonical UI Type Scale and shared surfac
 - **+** Makes consistency structural via `PageShell`, `PageHeader`, `SurfaceCard`, `SignedOutCard`, `EmptyStateCard`, and `SegmentedTabs` rather than relying on manual class copying.
 - **-** Requires updating a broad set of non-reader components and regenerating/verifying visual baselines across locales and themes.
 - **-** Introduces shared wrapper components that future features must adopt instead of authoring inline `<main>`, `<header>`, or card containers.
+
+## Addendum 1 — Data-row tiers (2026-12-30, #743)
+
+**Decision:** the scale gains an information-tier mapping for list/data surfaces, user-approved on the home and My Marks redesign (`docs/design/design-principles.md` → *Information hierarchy*):
+
+| Role | Classes | Size |
+|---|---|---|
+| Filter chips that are a list page's primary navigation | `text-[13px] font-medium`, `h-9` | 13px — supersedes the 12/11px chip step for this one role; small pills/badges keep 11px |
+| In-row type label (e.g. mark category) | `text-[13px] font-medium` | 13px |
+| User-written body text (comments) | `text-[13px]` regular, never bold | 13px |
+| Row details (verse · page) | `text-xs text-muted-foreground`, adjacent to the label it qualifies | 12px |
+| Secondary (relative time, counts) | `text-[11px] text-muted-foreground` | 11px |
+
+**Why:** the generic scale left these roles unassigned, and each new surface guessed differently — comment authors came out bold and as large as the filters. The tiers make the size follow importance. **Consequence:** a list surface that renders a tier-4 field bold or at body size, or puts its details on the far edge, is non-conforming.
+

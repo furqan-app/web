@@ -274,7 +274,9 @@ async function executeSync(): Promise<void> {
       chapter_name_arabic: m.chapter_name_arabic,
       verse_number: m.verse_number,
       deleted: false,
-      updated_at: Date.now(),
+      // Server edit time, not pull time — otherwise every synced mark would
+      // read as edited "now" after each pull.
+      updated_at: m.edited_at ?? Date.now(),
       sync: "synced",
       from_user: m.from_user,
       author_name: m.author_name,

@@ -3,10 +3,19 @@
     "title": "Furqan",
     "tagline": "Every word is a trust, every verse a journey — annotate, reflect, and perfect your memorization of the Noble Quran, guided step by step alongside your teacher.",
     "description": "Read and Listen to Quran",
-    "continueReading": "Continue Reading",
+    "readingTitle": "Reading",
+    "lastLocation": "Last read",
+    "pageOf": "Page {page} of {total}",
     "resumeReading": "Resume Reading",
+    "visitStreak": "{count, plural, one {{n}-day streak} other {{n}-day streak}}",
+    "dailyTitle": "Today’s awrad",
+    "dailyProgress": "{done} of {total}",
+    "dailyComplete": "Complete",
+    "indexTitle": "Surah index",
+    "indexCount": "{count} surahs",
     "searchLabel": "Navigation search",
-    "searchPlaceholder": "Search by surah (e.g. Mulk, 67), juz (juz 30), or page (page 50)...",
+    "searchPlaceholder": "Surah, juz, or page",
+    "searchInputLabel": "Search for a surah, juz, or page",
     "searchClear": "Clear search",
     "resultsCount": "{count} results",
     "juzRow": "Juz {n} · starts p. {page}",
@@ -215,6 +224,9 @@
     "pressBackAgain": "Press back again to exit the app"
   },
   "marks": {
+    "otherAuthor": "Someone else",
+    "loadMore": "Load more",
+    "you": "You",
     "navLink": "My Marks",
     "pageTitle": "My Marks",
     "signedOut": "Sign in to see your marks.",
@@ -225,7 +237,6 @@
     "filterLabel": "Filter marks",
     "sessionExpired": "Session expired — sign in to sync your marks.",
     "syncFailedPermanently": "Some marks couldn't be saved due to invalid data and were removed.",
-    "loadMore": "Load more",
     "signOutSyncing": "Syncing marks…",
     "signOutPending": "{count, plural, one {{n} mark hasn’t synced yet} other {{n} marks haven’t synced yet}}",
     "signOutAnyway": "Sign out anyway",
@@ -451,18 +462,44 @@
       "title": "Progress & Milestones",
       "subtitle": "Track your consistency across recitation, listening, memorization, and review",
       "streaks": {
+        "title": "Activity streaks",
+        "scopeHint": "Last 7 days in your active plans",
         "read": "Reading",
         "listen": "Listening",
         "memorize": "Memorization",
         "review": "Review",
+        "noCurrentStreak": "No active streak",
+        "longest": "{count, plural, one {Longest: 1 day} other {Longest: {n} days}}",
+        "personalBest": "Personal best",
+        "legendDone": "Done",
+        "legendMissed": "Missed",
+        "legendToday": "Today",
+        "dayDone": "Completed",
+        "dayMissed": "Missed",
+        "dayPending": "Not done yet",
+        "dayNone": "No wird due",
+        "todayLabel": "Today",
+        "weekdays": {
+          "0": "Sun",
+          "1": "Mon",
+          "2": "Tue",
+          "3": "Wed",
+          "4": "Thu",
+          "5": "Fri",
+          "6": "Sat"
+        },
         "daysCount": "{count, plural, =0 {0 days} one {1 day} other {{n} days}}",
-        "activeDaysCount": "{count, plural, =0 {Start today} one {1 active day} other {{n} active days}}",
+        "activeDaysCount": "{count, plural, =0 {0 days in past year} one {1 day in past year} other {{n} days in past year}}",
         "completedToday": "Completed today",
-        "pendingToday": "Pending today",
+        "pendingToday": "Not done today",
         "noActivePlan": "No active plan"
       },
       "totals": {
         "title": "Cumulative Accomplishments",
+        "scopeHint": "All time across all plans",
+        "cyclePercent": "{percent}% of mushaf",
+        "percentLabel": "{percent}%",
+        "juzApprox": "~{n} juz",
         "readPages": "Pages read",
         "listenedPages": "Pages listened",
         "memorizedVerses": "Verses memorized",
@@ -470,6 +507,12 @@
         "pagesCount": "{count, plural, =0 {0 pages} one {1 page} other {{n} pages}}",
         "versesCount": "{count, plural, =0 {0 verses} one {1 verse} other {{n} verses}}",
         "khatmatCount": "{count, plural, =0 {0 khatmas} one {1 complete khatma} other {{n} khatmas}}"
+      },
+      "heartBridge": {
+        "title": "My Qur'an Heart",
+        "masteredPages": "{count, plural, =0 {0 mastered pages} one {1 mastered page} other {{n} mastered pages}}",
+        "needsReviewPages": "{count, plural, one {1 needs review} other {{n} need review}}",
+        "emptyHint": "Map your memorized and mastered pages on your Qur'an Heart"
       },
       "heatmap": {
         "title": "Study & Habit Calendar",
@@ -492,14 +535,20 @@
       "student": {
         "subtitle": "Track the student's consistency across recitation, listening, memorization, and review",
         "streaks": {
+          "scopeHint": "Last 7 days in student's active plans",
           "daysCount": "{count, plural, =0 {Not started yet} one {1 day} other {{n} days}}",
-          "activeDaysCount": "{count, plural, =0 {No activity yet} one {1 active day} other {{n} active days}}"
+          "activeDaysCount": "{count, plural, =0 {0 days in past year} one {1 day in past year} other {{n} days in past year}}"
         },
         "totals": {
           "title": "Cumulative Accomplishments",
+          "scopeHint": "All time across all student plans",
           "pagesCount": "{count, plural, =0 {Not started yet} one {1 page} other {{n} pages}}",
           "versesCount": "{count, plural, =0 {Not started yet} one {1 verse} other {{n} verses}}",
           "khatmatCount": "{count, plural, =0 {0 khatmas} one {1 complete khatma} other {{n} khatmas}}"
+        },
+        "heartBridge": {
+          "title": "Student's Qur'an Heart",
+          "emptyHint": "View the student's memorization map"
         },
         "heatmap": {
           "summary": "{activeDays, plural, =0 {No student activity recorded yet} one {1 active day in the past year} other {{activeDaysFormatted} active days in the past year}}",
@@ -550,9 +599,11 @@
       "keepGoing": "Keep going — you're now on",
       "reminderLabel": "Daily reminder: {time}",
       "remindersMultiple": "Daily reminders: {count}",
-      "reminderSet": "Set daily reminder"
+      "reminderSet": "Set daily reminder",
+      "viewProgress": "View your progress"
     },
     "dedicatedReminder": {
+      "label": "Dedicated reminder",
       "includedInGeneral": "Included in general reminders",
       "badge": "Dedicated reminder: {time}",
       "generalNotice": "Excluded from general reminders",

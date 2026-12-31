@@ -8,11 +8,8 @@ import {
   AlertCircle,
   AlertTriangle,
   Bookmark,
-  Check,
-  ChevronDown,
   List,
   LogIn,
-  MessageSquare,
   Trash2,
   X,
 } from "lucide-react";
@@ -39,13 +36,8 @@ import { nativeGoogleSignIn } from "@/app/lib/shell/native-signin";
 import { useOnlineStatus } from "@/app/hooks/use-online-status";
 import { evaluateMarkModalGates } from "@/app/lib/marks/gates";
 import { MarksSignedOutPrompt } from "./MarksSignedOutPrompt";
+import { SurahNumberStar } from "@/app/components/SurahListItem";
 import { EmptyStateCard } from "@/app/components/ui/EmptyStateCard";
-import {
-  DropdownMenu,
-  DropdownMenuContent,
-  DropdownMenuItem,
-  DropdownMenuTrigger,
-} from "@/components/ui/dropdown-menu";
 import { cn } from "@/lib/utils";
 
 const commentPreview = (comment: string) =>
@@ -53,19 +45,17 @@ const commentPreview = (comment: string) =>
     ? `${comment.slice(0, COMMENT_PREVIEW_CHAR_LIMIT)}…`
     : comment;
 
-// Map categories by key for instant lookup of icon, badgeBg, and badgeText
 const categoryByKey = Object.fromEntries(
   MARK_CATEGORIES.map((c) => [c.key, c])
 );
 
-// "All" + one filter per category with distinct icon and badge styling.
+// "All" + one filter per category. Icons stay monochrome: category colour
+// belongs to the reader highlight, not to this list.
 const FILTERS: Array<{
   key: string;
   labelKey: string;
   defaultLabel: string;
   icon?: LucideIcon;
-  badgeBg?: string;
-  badgeText?: string;
 }> = [
   { key: "all", labelKey: "marks.allLabel", defaultLabel: "All" },
   ...MARK_CATEGORIES.map((c) => ({
@@ -73,35 +63,85 @@ const FILTERS: Array<{
     labelKey: c.labelKey,
     defaultLabel: c.defaultLabel,
     icon: c.icon,
-    badgeBg: c.badgeBg,
-    badgeText: c.badgeText,
   })),
 ];
 
-const FilterIcon = ({
-  icon: Icon,
-  badgeBg,
-  badgeText,
+// "3 days ago" style stamp for the comment footer, in the locale's numerals.
+const relativeTime = (ms: number, locale: string) => {
+  const rtf = new Intl.RelativeTimeFormat(locale === "ar" ? "ar-u-nu-arab" : locale, { numeric: "auto" });
+  const seconds = Math.round((ms - Date.now()) / 1000);
+  const units: Array<[Intl.RelativeTimeFormatUnit, number]> = [
+    ["year", 31536000],
+    ["month", 2592000],
+    ["week", 604800],
+    ["day", 86400],
+    ["hour", 3600],
+    ["minute", 60],
+  ];
+  for (const [unit, size] of units) {
+    if (Math.abs(seconds) >= size) return rtf.format(Math.round(seconds / size), unit);
+  }
+  return rtf.format(0, "minute");
+};
+
+// First letter of the name, skipping the Arabic article "ال" so
+// "الشيخ أحمد" reads "ش" rather than a bare alef.
+const nameInitial = (name: string) => {
+  const first = name.trim().split(/\s+/)[0] ?? "";
+  const word = first.startsWith("ال") && first.length > 2 ? first.slice(2) : first;
+  return word.charAt(0).toUpperCase();
+};
+
+// Social-style comment: initial avatar, a bubble with author + text, and a
+// time stamp under it. Foreign authors (grant holders, ADR 0012) keep their
+// own name; your own marks read as you.
+const MarkComment = ({
+  comment,
+  authorName,
+  updatedAt,
+  locale,
 }: {
-  icon?: LucideIcon;
-  badgeBg?: string;
-  badgeText?: string;
-}) =>
-  Icon ? (
-    <span
-      className={cn(
-        "size-5 rounded-md flex items-center justify-center flex-none",
-        badgeBg,
-        badgeText
-      )}
-    >
-      <Icon className="size-3" strokeWidth={2} />
+  comment: string;
+  authorName: string;
+  updatedAt: number;
+  locale: string;
+}) => (
+  <span className="flex items-start gap-2">
+    {/* The author is secondary here: it lives in a hover tooltip on the avatar
+        and in the link's accessible name, avoiding a nested focusable inside <a>. */}
+    <span className="group/avatar relative flex-none rounded-full">
+      <span
+        aria-hidden
+        className="grid size-7 place-items-center rounded-full bg-primary text-[11px] font-medium text-primary-foreground"
+      >
+        {nameInitial(authorName)}
+      </span>
+      <span className="sr-only">{authorName}</span>
+      <span
+        aria-hidden
+        className="pointer-events-none absolute bottom-full start-0 z-10 mb-1.5 whitespace-nowrap rounded-md bg-foreground px-2 py-1 text-[11px] capitalize text-background opacity-0 shadow-sm transition-opacity duration-150 group-hover/avatar:opacity-100 group-focus-visible/avatar:opacity-100"
+      >
+        <bdi>{authorName}</bdi>
+      </span>
     </span>
-  ) : (
-    <List className="size-3.5 flex-none" strokeWidth={1.8} />
-  );
+    <span className="flex min-w-0 flex-col items-start gap-0.5">
+      <span className="w-fit min-w-0 max-w-full rounded-2xl rounded-ss-md bg-foreground/[0.06] px-3 py-1.5 dark:bg-foreground/10">
+        <span className="line-clamp-2 text-[13px] leading-relaxed text-foreground">
+          <bdi>{commentPreview(comment)}</bdi>
+        </span>
+      </span>
+      {updatedAt ? (
+        <time dateTime={new Date(updatedAt).toISOString()} className="px-3 text-[11px] text-muted-foreground">
+          {relativeTime(updatedAt, locale)}
+        </time>
+      ) : null}
+    </span>
+  </span>
+);
 
 type SurahGroup = {
+  // Surah number from the mark's location ("s:v[:w]"); null when unparsable.
+  chapterId: number | null;
   chapterNameSimple: string;
   chapterNameArabic: string;
   items: Array<LocalMark>;
@@ -122,7 +162,9 @@ const groupBySurah = (items: Array<LocalMark>): Array<SurahGroup> => {
       `Page ${item.page_number}`;
 
     if (!last || last.chapterNameSimple !== itemChapter) {
+      const chapterId = Number.parseInt(item.marked_id.split(":")[0], 10);
       groups.push({
+        chapterId: chapterId >= 1 && chapterId <= 114 ? chapterId : null,
         chapterNameSimple: item.chapter_name_simple || itemChapter,
         chapterNameArabic: item.chapter_name_arabic || itemChapter,
         items: [item],
@@ -138,12 +180,9 @@ const groupBySurah = (items: Array<LocalMark>): Array<SurahGroup> => {
 // Skeleton mirrors the real row's shape inside one group surface, so the
 // loading state does not restructure the page the moment data lands.
 const MarkRowSkeleton = () => (
-  <div className="fq-section-row animate-pulse">
-    <span className="size-6 rounded-md bg-muted flex-none" />
-    <div className="flex-1 min-w-0 flex flex-col gap-1.5">
-      <div className="h-3 w-24 rounded bg-muted" />
-      <div className="h-4 w-40 rounded bg-muted" />
-    </div>
+  <div className="flex animate-pulse flex-col gap-2 px-4 py-3.5">
+    <div className="h-5 w-48 rounded bg-muted" />
+    <div className="h-3 w-28 rounded bg-muted" />
   </div>
 );
 
@@ -179,6 +218,11 @@ export const MyMarksList = () => {
     getOwnerSnapshot,
     getServerOwnerSnapshot
   );
+
+  // Same rule as use-marks: no author, or the author is this device's owner.
+  const viewerId = Number(ownerStamp);
+  const isOwnMark = (mark: LocalMark) =>
+    mark.from_user === undefined || mark.from_user === viewerId;
 
   const [isStandalone, setIsStandalone] = useState(() =>
     typeof window !== "undefined" ? isStandaloneDisplayMode() : false
@@ -247,7 +291,7 @@ export const MyMarksList = () => {
         >
           <div className="flex items-center gap-2.5 min-w-0">
             <AlertTriangle className="size-4 flex-none text-warning" strokeWidth={1.9} />
-            <p className="text-xs font-medium text-foreground">
+            <p className="text-[13px] font-medium text-foreground">
               {t("marks.sessionExpired", "Session expired — sign in to sync your marks.")}
             </p>
           </div>
@@ -276,7 +320,7 @@ export const MyMarksList = () => {
         >
           <div className="flex items-center gap-2.5 min-w-0">
             <AlertCircle className="size-4 flex-none text-destructive" strokeWidth={1.9} />
-            <p className="text-xs font-medium text-foreground">
+            <p className="text-[13px] font-medium text-foreground">
               {t(
                 "marks.syncFailedPermanently",
                 "Some marks couldn't be saved due to invalid data and were removed."
@@ -286,7 +330,7 @@ export const MyMarksList = () => {
           <button
             onClick={() => clearDroppedMarks()}
             aria-label={t("close", "Close")}
-            className="fq-focus-ring flex-none rounded-lg p-1 text-destructive hover:bg-destructive/15 transition-[background-color,transform] duration-150 active:scale-95"
+            className="fq-focus-ring flex-none rounded-lg p-1 text-destructive transition-transform duration-150 active:scale-95"
           >
             <X className="size-4" strokeWidth={1.8} />
           </button>
@@ -322,74 +366,32 @@ export const MyMarksList = () => {
     );
   }
 
-  const activeFilter = FILTERS.find((f) => f.key === active) ?? FILTERS[0];
-
   return (
     <>
       {renderFailureAlerts()}
 
-      {/* Mobile: a compact dropdown so the 7 filters never overflow. */}
-      <div className="md:hidden mb-4">
-        <DropdownMenu>
-          <DropdownMenuTrigger
-            aria-label={t("marks.filterLabel", "Filter marks")}
-            className="fq-focus-ring w-full flex items-center justify-between gap-2 rounded-xl border border-border bg-card px-4 py-2.5 text-sm font-medium text-foreground"
-          >
-            <span className="flex items-center gap-2">
-              <FilterIcon
-                icon={activeFilter.icon}
-                badgeBg={activeFilter.badgeBg}
-                badgeText={activeFilter.badgeText}
-              />
-              {t(activeFilter.labelKey, activeFilter.defaultLabel)}
-            </span>
-            <ChevronDown className="size-4 text-muted-foreground flex-none" strokeWidth={1.8} />
-          </DropdownMenuTrigger>
-          <DropdownMenuContent
-            align="start"
-            className="w-[--radix-dropdown-menu-trigger-width] max-h-72 overflow-y-auto fq-scroll-nice"
-          >
-            {FILTERS.map((f) => (
-              <DropdownMenuItem
-                key={f.key}
-                onSelect={() => setActive(f.key)}
-                className="gap-2"
-              >
-                <FilterIcon
-                  icon={f.icon}
-                  badgeBg={f.badgeBg}
-                  badgeText={f.badgeText}
-                />
-                <span className="text-sm">{t(f.labelKey, f.defaultLabel)}</span>
-                {f.key === active ? (
-                  <Check className="size-4 ms-auto text-primary flex-none" strokeWidth={2} />
-                ) : null}
-              </DropdownMenuItem>
-            ))}
-          </DropdownMenuContent>
-        </DropdownMenu>
-      </div>
-
-      {/* Desktop: wrapping pill chips without horizontal scrolling */}
-      <div className="hidden md:flex flex-wrap items-center gap-2 mb-4">
+      {/* One monochrome chip row: scrolls sideways on phones, wraps from md up. */}
+      <div
+        role="group"
+        aria-label={t("marks.filterLabel", "Filter marks")}
+        className="fq-scroll-nice -mx-4 mb-6 flex gap-2 overflow-x-auto px-4 pb-1 md:mx-0 md:flex-wrap md:overflow-visible md:px-0 md:pb-0"
+      >
         {FILTERS.map((f) => {
           const isActive = f.key === active;
+          const Icon = f.icon ?? List;
           return (
             <button
               key={f.key}
               onClick={() => setActive(f.key)}
+              aria-pressed={isActive}
               className={cn(
-                "fq-focus-ring flex flex-none items-center gap-2 rounded-xl px-3 py-1.5 text-xs font-medium border transition-all duration-150 active:scale-[0.98]",
+                "fq-focus-ring flex h-9 flex-none items-center gap-1.5 rounded-full border px-3.5 text-[13px] font-medium transition-transform duration-150 active:scale-[0.97]",
                 isActive
-                  ? "bg-primary/10 text-primary border-primary/30 ring-1 ring-primary/20"
-                  : "border-transparent bg-[hsl(var(--well)/var(--well-alpha))] text-[hsl(var(--control-inert))] hover:text-[hsl(var(--control-live))]"
+                  ? "border-primary bg-primary text-primary-foreground"
+                  : "border-border bg-card text-muted-foreground"
               )}
             >
-              <FilterIcon
-                icon={f.icon}
-                badgeBg={f.badgeBg}
-                badgeText={f.badgeText}
-              />
+              <Icon className="size-3.5 flex-none" strokeWidth={2} aria-hidden />
               {t(f.labelKey, f.defaultLabel)}
             </button>
           );
@@ -401,103 +403,131 @@ export const MyMarksList = () => {
           title={t("marks.emptyCategory", "No marks in this category yet.")}
         />
       ) : (
-        // One surface per surah with hairline-separated rows, not a stack of
-        // identical floating cards
+        // Inset-grouped list: the surah name titles its own card, rows inside
+        // are hairline-separated.
         <div className="flex flex-col gap-4">
-          {groupBySurah(marks).map((group) => (
-            <div key={group.chapterNameSimple} className="fq-section-group fq-section-group-open">
-              <div
-                dir={locale === "ar" ? "rtl" : "ltr"}
-                className="fq-section-heading px-4 py-2"
-              >
-                <span className="text-[11px] font-medium uppercase tracking-[0.14em] text-primary">
-                  {locale === "ar"
-                    ? group.chapterNameArabic || group.chapterNameSimple
-                    : group.chapterNameSimple || group.chapterNameArabic}
-                </span>
-              </div>
+          {groupBySurah(marks).map((group) => {
+            const surahName =
+              locale === "ar"
+                ? group.chapterNameArabic || group.chapterNameSimple
+                : group.chapterNameSimple || group.chapterNameArabic;
 
-              {group.items.map((mark) => {
-                const key = markKey(mark);
-                const categoryInfo = categoryByKey[mark.category];
-                const CategoryIcon = categoryInfo?.icon ?? Bookmark;
+            return (
+              <section key={group.chapterNameSimple} className="fq-card overflow-hidden">
+                <h2 className="flex items-center gap-2.5 border-b border-border px-3.5 py-2">
+                  {group.chapterId ? (
+                    <SurahNumberStar compact label={toLocaleNumeral(group.chapterId, locale)} />
+                  ) : null}
+                  {locale === "ar" && group.chapterId ? (
+                    <span dir="rtl" className="min-w-0 flex-1 font-surahnames text-[24px] font-normal leading-none text-foreground">
+                      <span className="sr-only">{surahName}</span>
+                      <span aria-hidden>{String(group.chapterId).padStart(3, "0")}</span>
+                    </span>
+                  ) : (
+                    <span className="min-w-0 flex-1 truncate text-sm font-semibold text-foreground">
+                      {surahName}
+                    </span>
+                  )}
+                  <span className="flex-none rounded-full bg-foreground/[0.06] px-2 py-0.5 text-[11px] dark:bg-foreground/10 font-medium tabular-nums text-muted-foreground">
+                    {toLocaleNumeral(group.items.length, locale)}
+                  </span>
+                </h2>
 
-                const chapterName =
-                  locale === "ar"
-                    ? mark.chapter_name_arabic || mark.chapter_name_simple
-                    : mark.chapter_name_simple || mark.chapter_name_arabic;
+                <div className="divide-y divide-border">
+                  {group.items.map((mark) => {
+                    const key = markKey(mark);
+                    const categoryInfo = categoryByKey[mark.category];
+                    const CategoryIcon = categoryInfo?.icon ?? Bookmark;
+                    const categoryLabel = categoryInfo
+                      ? t(categoryInfo.labelKey, categoryInfo.defaultLabel)
+                      : null;
 
-                return (
-                  <div
-                    key={key}
-                    className="fq-section-row items-start transition-colors hover:bg-[hsl(var(--well)/var(--well-alpha))]"
-                  >
-                    <Link
-                      href={`/pages/${mark.page_number}`}
-                      locale={locale}
-                      className="fq-focus-ring-inset flex items-center gap-3 flex-1 min-w-0 rounded-md"
-                    >
-                      <span
-                        className={cn(
-                          "grid place-items-center size-7 rounded-lg flex-none",
-                          categoryInfo
-                            ? cn(categoryInfo.badgeBg, categoryInfo.badgeText)
-                            : "bg-muted text-muted-foreground"
-                        )}
-                      >
-                        <CategoryIcon className="size-3.5" strokeWidth={2} />
-                      </span>
-
-                      <div className="flex-1 min-w-0">
-                        {chapterName && mark.verse_number ? (
-                          <div className="text-xs text-muted-foreground">
-                            {chapterName} - {toLocaleNumeral(mark.verse_number, locale)}
-                          </div>
-                        ) : null}
-                        {mark.snippet ? (
-                          <div
-                            className="text-right font-uthmanic text-lg truncate"
-                            dir="rtl"
-                          >
-                            {mark.snippet}
-                          </div>
-                        ) : null}
-                        {mark.comment ? (
-                          <div
-                            dir="auto"
-                            className="mt-1 flex items-center gap-1.5 rounded-md border border-border bg-[hsl(var(--well)/var(--well-alpha))] px-2.5 py-1.5"
-                          >
-                            <MessageSquare className="size-3 flex-none text-[hsl(var(--control-inert))]" strokeWidth={1.8} />
-                            <span className="text-sm text-foreground/80 truncate">
-                              {commentPreview(mark.comment)}
+                    return (
+                      <div key={key} className="relative">
+                        <Link
+                          href={`/pages/${mark.page_number}`}
+                          locale={locale}
+                          className="fq-focus-ring-inset flex flex-col gap-1.5 px-3.5 py-2.5"
+                        >
+                          {/* Line 1: category (icon in its mark colour + name) and
+                              the verse/page details right beside it; end padding clears the
+                              absolutely placed remove button. */}
+                          <span className="flex min-h-7 min-w-0 items-center gap-2 pe-9">
+                            <span className="flex h-7 min-w-0 items-center gap-1.5 rounded-full bg-foreground/[0.06] pe-2.5 ps-2 dark:bg-foreground/10">
+                              <CategoryIcon
+                                className={cn("size-3.5 flex-none", categoryInfo?.badgeText ?? "text-muted-foreground")}
+                                strokeWidth={2}
+                                aria-hidden
+                              />
+                              {categoryLabel ? (
+                                <span className="truncate text-[13px] font-medium text-foreground">{categoryLabel}</span>
+                              ) : null}
                             </span>
-                          </div>
-                        ) : null}
+                            <span className="flex-none whitespace-nowrap text-xs text-muted-foreground">
+                              {mark.verse_number ? (
+                                <>
+                                  {t("verse", "Verse")} {toLocaleNumeral(mark.verse_number, locale)}
+                                  {locale === "ar" ? "، " : ", "}
+                                </>
+                              ) : null}
+                              {t("page", "Page")} {toLocaleNumeral(mark.page_number, locale)}
+                            </span>
+                          </span>
+
+                          {/* Line 2: the marked verse or word on its own line. */}
+                          {mark.snippet ? (
+                            <span
+                              dir="rtl"
+                              className="truncate font-uthmanic text-base leading-normal text-foreground ltr:text-left md:text-[17px]"
+                            >
+                              {mark.snippet}
+                            </span>
+                          ) : null}
+
+                          {mark.comment ? (
+                            // Thread line: drops from the category icon's
+                            // centre and curves into the comment avatar.
+                            <span className="relative ps-8">
+                              <span
+                                aria-hidden
+                                className="pointer-events-none absolute -top-1.5 start-[14px] h-5 w-[18px] rounded-es-[10px] border-b-[1.5px] border-s-[1.5px] border-foreground/20"
+                              />
+                              <MarkComment
+                              comment={mark.comment}
+                              authorName={
+                                isOwnMark(mark)
+                                  ? sessionUser?.name || t("marks.you", "You")
+                                  : mark.author_name || t("marks.otherAuthor", "Someone else")
+                              }
+                              updatedAt={mark.updated_at}
+                              locale={locale}
+                              />
+                            </span>
+                          ) : null}
+                        </Link>
+
+                        <button
+                          onClick={(e) => handleRemove(e, mark)}
+                          aria-label={t("markModal.removeMark", "Remove Mark")}
+                          className="fq-focus-ring absolute end-1 top-0.5 grid size-11 place-items-center rounded-full text-muted-foreground transition-transform duration-150 active:scale-95"
+                        >
+                          <Trash2 className="size-4" strokeWidth={1.8} />
+                        </button>
                       </div>
+                    );
+                  })}
+                </div>
+              </section>
+            );
+          })}
 
-                      <span className="text-xs text-muted-foreground flex-none">
-                        {t("page", "Page")} {toLocaleNumeral(mark.page_number, locale)}
-                      </span>
-                    </Link>
-
-                    <button
-                      onClick={(e) => handleRemove(e, mark)}
-                      aria-label={t("markModal.removeMark", "Remove Mark")}
-                      className="fq-chrome-btn fq-focus-ring size-8 hover:text-destructive"
-                    >
-                      <Trash2 className="size-4" strokeWidth={1.8} />
-                    </button>
-                  </div>
-                );
-              })}
-            </div>
-          ))}
-
+          {/* The scroll listener in useAllMarks grows the window; this is
+              the explicit fallback when the page is too short to scroll. */}
           {hasMore && (
-            <div className="flex justify-center py-2">
+            <div className="flex justify-center">
               <button
                 onClick={loadMore}
-                className="fq-focus-ring text-xs text-muted-foreground hover:text-foreground py-2 px-4 rounded-lg bg-[hsl(var(--well)/var(--well-alpha))] transition-colors"
+                className="fq-focus-ring min-h-11 rounded-full border border-border bg-card px-5 text-[13px] font-medium text-muted-foreground transition-transform duration-150 active:scale-[0.97]"
               >
                 {t("marks.loadMore", "Load more")}
               </button>

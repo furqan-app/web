@@ -3,10 +3,19 @@
     "title": "الفرقان",
     "tagline": "كلُّ كلمة أمانة، وكلُّ آية رحلة — علِّق وتأمَّل وأتقن حفظك للقرآن الكريم، خطوةً بخطوة بجانب شيخك.",
     "description": "اقرأ القرآن الكريم واستمع إليه",
-    "continueReading": "تابع القراءة",
+    "readingTitle": "القراءة",
+    "lastLocation": "آخر موضع",
+    "pageOf": "صفحة {page} من {total}",
     "resumeReading": "متابعة القراءة",
+    "visitStreak": "{count, plural, one {{n} يوم متتالي} two {{n} يوم متتالي} few {{n} أيام متتالية} many {{n} يومًا متتاليًا} other {{n} يوم متتالي}}",
+    "dailyTitle": "ورد اليوم",
+    "dailyProgress": "{done} من {total}",
+    "dailyComplete": "اكتمل",
+    "indexTitle": "فهرس السور",
+    "indexCount": "{count} سورة",
     "searchLabel": "البحث والتنقل",
-    "searchPlaceholder": "ابحث بسورة (الكهف)، جزء (جزء ٢٠)، أو صفحة (صفحة ٥٠)...",
+    "searchPlaceholder": "سورة، جزء أو صفحة",
+    "searchInputLabel": "ابحث عن سورة أو جزء أو صفحة",
     "searchClear": "مسح البحث",
     "resultsCount": "{count, plural, zero {لا توجد نتائج} one {نتيجة واحدة} two {نتيجتان} few {{n} نتائج} many {{n} نتيجة} other {{n} نتيجة}}",
     "juzRow": "الجزء {n} · يبدأ في ص {page}",
@@ -215,6 +224,9 @@
     "pressBackAgain": "اضغط رجوع مرة أخرى للخروج من التطبيق"
   },
   "marks": {
+    "otherAuthor": "مستخدم آخر",
+    "loadMore": "تحميل المزيد",
+    "you": "أنت",
     "navLink": "علاماتي",
     "pageTitle": "علاماتي",
     "signedOut": "سجّل الدخول لرؤية علاماتك.",
@@ -225,7 +237,6 @@
     "filterLabel": "تصفية العلامات",
     "sessionExpired": "انتهت الجلسة — سجّل الدخول لمزامنة علاماتك.",
     "syncFailedPermanently": "تعذر حفظ بعض العلامات بسبب بيانات غير صالحة وتمت إزالتها.",
-    "loadMore": "تحميل المزيد",
     "signOutSyncing": "جارٍ مزامنة العلامات…",
     "signOutPending": "{count, plural, one {علامة واحدة لم تتم مزامنتها بعد} two {علامتان لم تتم مزامنتهما بعد} few {{n} علامات لم تتم مزامنتها بعد} many {{n} علامة لم تتم مزامنتها بعد} other {{n} علامة لم تتم مزامنتها بعد}}",
     "signOutAnyway": "تسجيل الخروج على أي حال",
@@ -451,18 +462,44 @@
       "title": "سجل الإنجاز والتقدّم",
       "subtitle": "تابع التزامك بالتلاوة والاستماع والحفظ والمراجعة",
       "streaks": {
+        "title": "سلاسل الالتزام",
+        "scopeHint": "آخر ٧ أيام في خططك النشطة",
         "read": "التلاوة",
         "listen": "الاستماع",
         "memorize": "الحفظ",
         "review": "المراجعة",
+        "noCurrentStreak": "لا يوجد تتابع حالي",
+        "longest": "{count, plural, one {أطول سلسلة: يوم واحد} two {أطول سلسلة: يومان} few {أطول سلسلة: {n} أيام} many {أطول سلسلة: {n} يومًا} other {أطول سلسلة: {n} يوم}}",
+        "personalBest": "أفضل سلسلة",
+        "legendDone": "أُنجز",
+        "legendMissed": "فات",
+        "legendToday": "اليوم",
+        "dayDone": "أُنجز",
+        "dayMissed": "فات",
+        "dayPending": "لم يُنجز بعد",
+        "dayNone": "لا يوجد ورد",
+        "todayLabel": "اليوم",
+        "weekdays": {
+          "0": "أحد",
+          "1": "إثنين",
+          "2": "ثلاثاء",
+          "3": "أربعاء",
+          "4": "خميس",
+          "5": "جمعة",
+          "6": "سبت"
+        },
         "daysCount": "{count, plural, zero {لم تبدأ بعد} one {يوم واحد} two {يومان} few {{n} أيام} many {{n} يومًا} other {{n} يوم}}",
-        "activeDaysCount": "{count, plural, zero {ابدأ اليوم} one {يوم واحد نشط} two {يومان نشطان} few {{n} أيام نشطة} many {{n} يومًا نشطًا} other {{n} يوم نشط}}",
+        "activeDaysCount": "{count, plural, zero {لا يوجد إنجاز في آخر سنة} one {يوم واحد في آخر سنة} two {يومان في آخر سنة} few {{n} أيام في آخر سنة} many {{n} يومًا في آخر سنة} other {{n} يوم في آخر سنة}}",
         "completedToday": "أُنجز اليوم",
-        "pendingToday": "متبقٍ لليوم",
+        "pendingToday": "لم يُنجز اليوم",
         "noActivePlan": "لا توجد خطة مفعلة"
       },
       "totals": {
         "title": "إجمالي ما أتممته",
+        "scopeHint": "منذ البداية في كل خططك",
+        "cyclePercent": "{percent}٪ من المصحف",
+        "percentLabel": "{percent}٪",
+        "juzApprox": "{count, plural, one {نحو جزء واحد} two {نحو جزءين} few {نحو {n} أجزاء} many {نحو {n} جزءًا} other {نحو {n} جزء}}",
         "readPages": "صفحات تمت قراءتها",
         "listenedPages": "صفحات تم الاستماع إليها",
         "memorizedVerses": "آيات تم حفظها",
@@ -470,6 +507,12 @@
         "pagesCount": "{count, plural, zero {لم تبدأ بعد} one {صفحة واحدة} two {صفحتان} few {{n} صفحات} many {{n} صفحة} other {{n} صفحة}}",
         "versesCount": "{count, plural, zero {لم تبدأ بعد} one {آية واحدة} two {آيتان} few {{n} آيات} many {{n} آية} other {{n} آية}}",
         "khatmatCount": "{count, plural, zero {لم تبدأ بعد} one {ختمة واحدة} two {ختمتان} few {{n} ختمات} many {{n} ختمة} other {{n} ختمة}}"
+      },
+      "heartBridge": {
+        "title": "قلبي القرآني",
+        "masteredPages": "{count, plural, zero {٠ صفحات متقنة} one {صفحة واحدة متقنة} two {صفحتان متقنتان} few {{n} صفحات متقنة} many {{n} صفحة متقنة} other {{n} صفحة متقنة}}",
+        "needsReviewPages": "{count, plural, one {صفحة واحدة تحتاج تعاهدًا} two {صفحتان تحتاجان تعاهدًا} few {{n} صفحات تحتاج تعاهدًا} many {{n} صفحة تحتاج تعاهدًا} other {{n} صفحة تحتاج تعاهدًا}}",
+        "emptyHint": "تتبّع صفحات حفظك وإتقانك على خريطة قلبي القرآني"
       },
       "heatmap": {
         "title": "خريطة النشاط والمدارسة",
@@ -492,17 +535,23 @@
       "student": {
         "subtitle": "متابعة التزام الطالب بالتلاوة والاستماع والحفظ والمراجعة",
         "streaks": {
+          "scopeHint": "آخر ٧ أيام في خطط الطالب النشطة",
           "daysCount": "{count, plural, zero {لم يبدأ بعد} one {يوم واحد} two {يومان} few {{n} أيام} many {{n} يومًا} other {{n} يوم}}",
-          "activeDaysCount": "{count, plural, zero {لا يوجد نشاط بعد} one {يوم واحد نشط} two {يومان نشطان} few {{n} أيام نشطة} many {{n} يومًا نشطًا} other {{n} يوم نشط}}"
+          "activeDaysCount": "{count, plural, zero {لا يوجد إنجاز في آخر سنة} one {يوم واحد في آخر سنة} two {يومان في آخر سنة} few {{n} أيام في آخر سنة} many {{n} يومًا في آخر سنة} other {{n} يوم في آخر سنة}}"
         },
         "totals": {
           "title": "إجمالي ما أتمّه الطالب",
+          "scopeHint": "منذ البداية في كل خطط الطالب",
           "pagesCount": "{count, plural, zero {لم يبدأ بعد} one {صفحة واحدة} two {صفحتان} few {{n} صفحات} many {{n} صفحة} other {{n} صفحة}}",
           "versesCount": "{count, plural, zero {لم يبدأ بعد} one {آية واحدة} two {آيتان} few {{n} آيات} many {{n} آية} other {{n} آية}}",
           "khatmatCount": "{count, plural, zero {لم يبدأ بعد} one {ختمة واحدة} two {ختمتان} few {{n} ختمات} many {{n} ختمة} other {{n} ختمة}}"
         },
+        "heartBridge": {
+          "title": "قلب الطالب القرآني",
+          "emptyHint": "عرض خريطة حفظ الطالب وإتقانه"
+        },
         "heatmap": {
-          "summary": "{activeDays, plural, zero {لم يسجّل الطالب نشاطًا بعد} one {يوم واحد نشط خلال العام الماضي} two {يومان نشطان خلال العام الماضي} few {{activeDaysFormatted} أيام نشطة خلال العام الماضي} many {{activeDaysFormatted} يومًا نشطًا خلال العام الماضي} other {{activeDaysFormatted} يوم نشط خلال العام الماضي}}",
+          "summary": "{activeDays, plural, zero {لم يسجّل الطالب نشاطًا بعد} one {يوم واحد من المدارسة في آخر سنة} two {يومان من المدارسة في آخر سنة} few {{activeDaysFormatted} أيام من المدارسة في آخر سنة} many {{activeDaysFormatted} يومًا من المدارسة في آخر سنة} other {{activeDaysFormatted} يوم من المدارسة في آخر سنة}}",
           "legendCaption": "كل نقطة تمثل يومًا أنجز فيه الطالب وردًا أو أكثر"
         }
       }
@@ -550,9 +599,11 @@
       "keepGoing": "استمر — لقد حققت حتى الآن",
       "reminderLabel": "تذكير يومي: {time}",
       "remindersMultiple": "تذكيرات اليوم: {count}",
-      "reminderSet": "ضبط تذكير الورد اليومي"
+      "reminderSet": "ضبط تذكير الورد اليومي",
+      "viewProgress": "عرض تقدّمك"
     },
     "dedicatedReminder": {
+      "label": "تذكير مخصص",
       "includedInGeneral": "يتبع التذكيرات العامة",
       "badge": "تذكير مخصص: {time}",
       "generalNotice": "مستثنى من التذكيرات العامة",

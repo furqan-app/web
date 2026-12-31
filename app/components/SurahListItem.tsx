@@ -10,56 +10,27 @@ import { useSidebar } from "@/app/contexts/SidebarContext";
 import { useReaderNavigation, handleReaderJump } from "@/app/contexts/ReaderNavigationContext";
 import { cn } from "@/lib/utils";
 
-type MedallionProps = {
+type SurahNumberStarProps = {
   label: string;
   compact?: boolean;
   isActive?: boolean;
 };
 
-const SurahNumberMedallion = ({ label, compact, isActive }: MedallionProps) => (
-  <div className={cn("relative flex-none grid place-items-center", compact ? "size-8" : "size-10")}>
-    <svg
-      viewBox="0 0 36 36"
-      className={cn(
-        "absolute inset-0 size-full transition-colors duration-150",
-        isActive
-          ? "text-accent-foreground"
-          : "text-primary/70 group-hover:text-accent-foreground",
-      )}
-      fill="none"
-      aria-hidden="true"
-    >
-      <rect
-        x="5.5"
-        y="5.5"
-        width="25"
-        height="25"
-        rx="2.5"
-        stroke="currentColor"
-        strokeWidth="1.25"
-        className="fill-[hsl(var(--well)/var(--well-alpha))]"
-      />
-      <rect
-        x="5.5"
-        y="5.5"
-        width="25"
-        height="25"
-        rx="2.5"
-        stroke="currentColor"
-        strokeWidth="1.25"
-        transform="rotate(45 18 18)"
-        className="fill-[hsl(var(--well)/var(--well-alpha))]"
-      />
+export const SurahNumberStar = ({ label, compact, isActive }: SurahNumberStarProps) => (
+  <span
+    aria-hidden="true"
+    className={cn(
+      "relative grid shrink-0 place-items-center",
+      compact ? "size-8" : "size-10",
+      isActive ? "text-accent-foreground" : "text-primary",
+    )}
+  >
+    <svg viewBox="0 0 36 36" className="absolute inset-0 size-full" fill="none" stroke="currentColor" strokeWidth="1.25">
+      <rect x="5.5" y="5.5" width="25" height="25" rx="2.5" />
+      <rect x="5.5" y="5.5" width="25" height="25" rx="2.5" transform="rotate(45 18 18)" />
     </svg>
-    <span
-      className={cn(
-        "relative z-10 font-medium tabular-nums text-foreground",
-        compact ? "text-[11px]" : "text-xs",
-      )}
-    >
-      {label}
-    </span>
-  </div>
+    <span className={cn("relative font-medium tabular-nums text-foreground", compact ? "text-[11px]" : "text-xs")}>{label}</span>
+  </span>
 );
 
 type Props = {
@@ -113,10 +84,8 @@ export const SurahListItem = ({ surah, isActive, variant = "card" }: Props) => {
         onClick={handleClick}
         data-surah-id={surah.id}
         className={cn(
-          "group fq-focus-ring-inset relative flex items-center gap-3 px-4 py-2.5 transition-colors duration-150",
-          isActive
-            ? "bg-primary/10"
-            : "hover:bg-[hsl(var(--well)/var(--well-alpha))]",
+          "group fq-focus-ring-inset fq-hover-nudge relative flex items-center gap-3 px-4 py-2.5",
+          isActive && "bg-primary/10",
         )}
       >
         {isActive && (
@@ -125,7 +94,7 @@ export const SurahListItem = ({ surah, isActive, variant = "card" }: Props) => {
             aria-hidden="true"
           />
         )}
-        <SurahNumberMedallion label={surahNumberLabel} compact isActive={isActive} />
+        <SurahNumberStar label={surahNumberLabel} compact isActive={isActive} />
 
         {/* Surah Name + Compact Metadata */}
         <div className="flex-1 min-w-0">
@@ -138,9 +107,8 @@ export const SurahListItem = ({ surah, isActive, variant = "card" }: Props) => {
               {surah.name_simple}
             </div>
           )}
-          <div className="mt-1 flex items-center gap-1.5 text-[11px] leading-none text-muted-foreground">
+          <div className="mt-1 flex items-center gap-2 text-[11px] leading-none text-muted-foreground">
             <span>{revelationLabel}</span>
-            <span aria-hidden="true">·</span>
             <span>{versesLabel}</span>
           </div>
         </div>
@@ -157,46 +125,35 @@ export const SurahListItem = ({ surah, isActive, variant = "card" }: Props) => {
     <Link
       locale={locale}
       href={`${basePath}/${surahStartingPage}`}
-      // RTL cards show only the calligraphic glyph — without this the link's
-      // accessible name is the digit string ("067"), not the surah.
       aria-label={linkAriaLabel}
       aria-current={isActive ? "page" : undefined}
       onClick={handleClick}
       data-surah-id={surah.id}
       className={cn(
-        "group fq-card flex flex-col hover:border-primary/50 transition-all duration-150 relative overflow-hidden",
-        isActive && "border-primary/50 bg-primary/5",
+        "fq-card fq-focus-ring fq-hover-lift relative isolate flex h-full flex-col overflow-hidden",
+        isActive && "border-primary/50",
       )}
     >
-      {/* Upper Stage: Star Medallion + Calligraphic Name + Revelation Tag */}
-      <div className="p-3.5 sm:p-4 flex items-center justify-between gap-3 flex-1 min-w-0">
-        <SurahNumberMedallion label={surahNumberLabel} isActive={isActive} />
-
-        {/* Surah Name */}
-        <div className="flex-1 min-w-0">
+      <span
+        aria-hidden="true"
+        className="pointer-events-none absolute inset-y-0 end-0 -z-10 w-28 bg-foreground opacity-[0.09] dark:opacity-[0.12] [mask-image:url(/images/surah-ornament.png)] [mask-position:bottom_left] [mask-repeat:no-repeat] [mask-size:cover] ltr:-scale-x-100"
+      />
+      <div className="flex min-w-0 flex-1 items-center gap-3 p-3.5 sm:p-4">
+        <SurahNumberStar label={surahNumberLabel} />
+        <div className="min-w-0 flex-1">
           {isRTL ? (
-            <div className="font-surahnames text-[26px] sm:text-[28px] text-foreground leading-none pt-0.5">
-              {glyphCode}
-            </div>
+            <div dir="rtl" className="pt-0.5 font-surahnames text-[26px] leading-none text-foreground sm:text-[28px]">{glyphCode}</div>
           ) : (
-            <div className="font-medium text-[13px] text-foreground leading-tight">
-              {surah.name_simple}
-            </div>
+            <div className="break-words text-[13px] font-medium leading-tight text-foreground">{surah.name_simple}</div>
           )}
         </div>
-
-        {/* Revelation Tag */}
-        <span className="inline-flex items-center px-1.5 py-0.5 rounded text-[11px] font-medium border border-border/60 bg-[hsl(var(--well)/var(--well-alpha))] text-muted-foreground leading-none shrink-0">
+        <span className="shrink-0 rounded border border-border px-1.5 py-0.5 text-[11px] font-medium leading-none text-muted-foreground">
           {revelationLabel}
         </span>
       </div>
-
-      {/* Recessed Footer Well: Verse Count & Starting Page Landmark */}
-      <div className="px-3.5 py-1.5 border-t border-border/50 bg-[hsl(var(--well)/var(--well-alpha))] flex items-center justify-between text-[11px] text-muted-foreground/80">
+      <div className="flex items-center justify-between gap-2 border-t border-border/60 px-3.5 py-2 text-xs tabular-nums text-muted-foreground sm:px-4">
         <span>{versesLabel}</span>
-        <span>
-          {t("page", "Page")} {toLocaleNumeral(surahStartingPage, locale)}
-        </span>
+        <span>{t("page", "Page")} {toLocaleNumeral(surahStartingPage, locale)}</span>
       </div>
     </Link>
   );

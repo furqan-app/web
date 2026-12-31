@@ -425,7 +425,7 @@ test.describe("Language Switcher & Bi-Directionality (RTL vs LTR)", () => {
     await expect(page).toHaveURL("/en");
     await expect(page.locator("div[dir='ltr']").first()).toBeVisible();
     await expect(
-      page.getByPlaceholder("Search by surah (e.g. Mulk, 67), juz (juz 30), or page (page 50)...")
+      page.getByPlaceholder("Surah, juz, or page")
     ).toBeVisible();
     await expect(page.locator('nav button[aria-label="Settings"]')).toBeVisible();
   });

@@ -2,13 +2,13 @@
 
 import { useMemo, useState } from "react";
 import { useLocale, useTranslations as useNextIntlTranslations } from "next-intl";
-import { ChevronDown, MoreVertical, Pause, Pencil, Play, ShieldAlert, Target, XCircle, CheckCircle2, Bell, Plus, X } from "lucide-react";
+import { ChevronDown, History, MoreVertical, Pause, Pencil, Play, ShieldAlert, Target, XCircle, CheckCircle2, Bell, X } from "lucide-react";
 import useTranslations from "@hooks/use-translations";
 import { toLocaleNumeral } from "@utils/i18n";
 import { usePlans } from "@hooks/use-plans";
 import { useTodayAssignments } from "@hooks/use-today-assignments";
 import { usePlanHistory } from "@hooks/use-plan-history";
-import { PLAN_TEMPLATE_UI, PLAN_TRACK_UI } from "@constants/plan-ui";
+import { PLAN_ACTIVITY_UI, PLAN_TEMPLATE_UI, PLAN_TRACK_UI } from "@constants/plan-ui";
 import type { PlanProgressHistoryEntry, UserPlanListItem } from "@/app/server/actions/plans";
 import type { UserPlanStatus } from "@constants/plans";
 import { usePlanVerseIndex } from "@hooks/use-plan-verse-index";
@@ -20,8 +20,8 @@ import { PlansBrowseDialog, type PlansBrowseView } from "./PlansBrowseDialog";
 import { HeartPulsePlanDialog } from "./HeartPulsePlanDialog";
 import { useMemorizationMap } from "@hooks/use-memorization-map";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { Link, useRouter } from "@/i18n/routing";
-import { TimeCombobox, formatTimeOption } from "@/components/ui/time-combobox";
+import { Link } from "@/i18n/routing";
+import { TimeCombobox } from "@/components/ui/time-combobox";
 import { fetchChapters } from "@/app/utils/recitation-api";
 import { JUZ_START_PAGES } from "@/app/lib/plans/custom-wird-estimate";
 import {
@@ -34,6 +34,7 @@ import {
   DropdownMenu,
   DropdownMenuContent,
   DropdownMenuItem,
+  DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import { SurfaceCard } from "@/app/components/ui/SurfaceCard";
@@ -73,14 +74,40 @@ const STATUS_LABEL: Record<UserPlanStatus, { labelKey: string; defaultLabel: str
 };
 
 const PlanRowSkeleton = () => (
-  <SurfaceCard padding="sm" className="flex items-center gap-3 animate-pulse">
-    <span className="size-9 rounded-xl bg-muted flex-none" />
+  <div className="flex items-center gap-3 px-3.5 py-3 animate-pulse">
     <div className="flex-1 min-w-0 flex flex-col gap-1.5">
-      <div className="h-3 w-24 rounded bg-muted" />
-      <div className="h-4 w-40 rounded bg-muted" />
+      <div className="h-7 w-28 rounded-full bg-foreground/[0.06] dark:bg-foreground/10" />
+      <div className="h-3 w-40 rounded bg-foreground/[0.06] dark:bg-foreground/10" />
     </div>
-  </SurfaceCard>
+  </div>
 );
+
+// Group-card shell (Approved patterns: Group card) — 14px title, 11px count
+// pill, hairline-separated rows.
+const PlansGroup = ({
+  title,
+  count,
+  children,
+}: {
+  title: string;
+  count?: number;
+  children: React.ReactNode;
+}) => {
+  const locale = useLocale();
+  return (
+    <section className="fq-card overflow-hidden">
+      <h2 className="flex items-center gap-2 border-b border-border px-3.5 py-3 text-sm font-semibold text-foreground">
+        {title}
+        {count !== undefined ? (
+          <span className="flex-none rounded-full bg-foreground/[0.06] px-2 py-0.5 text-[11px] font-medium tabular-nums text-muted-foreground dark:bg-foreground/10">
+            {toLocaleNumeral(count, locale)}
+          </span>
+        ) : null}
+      </h2>
+      <div className="divide-y divide-border">{children}</div>
+    </section>
+  );
+};
 
 const groupHistoryByDate = (entries: PlanProgressHistoryEntry[]) => {
   const groups: { date: string; entries: PlanProgressHistoryEntry[] }[] = [];
@@ -99,13 +126,14 @@ const groupHistoryByDate = (entries: PlanProgressHistoryEntry[]) => {
 const PlanHistorySection = ({
   planId,
   grantId,
+  expanded,
 }: {
   planId: number;
   grantId?: string;
+  expanded: boolean;
 }) => {
   const t = useTranslations();
   const locale = useLocale();
-  const [expanded, setExpanded] = useState(false);
   const { data: history, isLoading } = usePlanHistory(planId, {
     enabled: expanded,
     grantId,
@@ -115,33 +143,18 @@ const PlanHistorySection = ({
   const verseIndex = usePlanVerseIndex({ enabled: expanded && hasVerseUnitEntry });
 
   return (
-    <div className="border-t border-border pt-2.5" onClick={(e) => e.stopPropagation()}>
-      <button
-        type="button"
-        onClick={() => setExpanded((v) => !v)}
-        className="fq-focus-ring flex items-center gap-1.5 rounded-md text-xs font-medium text-[hsl(var(--control-inert))] transition-colors hover:text-[hsl(var(--control-live))]"
-      >
-        <ChevronDown
-          className={cn(
-            "size-3.5 transition-transform duration-200",
-            expanded && "rotate-180"
-          )}
-          strokeWidth={1.8}
-        />
-        {t("plans.history.toggle", "History")}
-      </button>
-
+    <div className="pb-3 pe-3.5 ps-3.5" data-testid={`plan-history-${planId}`}>
       {expanded ? (
         isLoading ? (
-          <p className="text-xs text-muted-foreground mt-3">
+          <p className="text-xs text-muted-foreground">
             {t("plans.history.loading", "Loading…")}
           </p>
         ) : grouped.length === 0 ? (
-          <p className="text-xs text-muted-foreground mt-3">
+          <p className="text-xs text-muted-foreground">
             {t("plans.history.empty", "No history yet.")}
           </p>
         ) : (
-          <div className="relative mt-3 ps-[18px]">
+          <div className="relative ps-[18px]">
             <div className="absolute top-1 bottom-1 start-[5px] w-px bg-border" />
             <div className="flex flex-col gap-3">
               {grouped.map((group) => (
@@ -276,23 +289,18 @@ export const PlanParametersSummary = ({ plan }: { plan: UserPlanListItem }) => {
       chapters
     );
     return (
-      <div className="text-xs text-muted-foreground mt-1 leading-normal">
+      <p className="text-xs leading-relaxed text-muted-foreground">
         {summary}
-      </div>
+      </p>
     );
   }
 
   if (parts.length === 0) return null;
 
   return (
-    <div className="flex flex-wrap items-center gap-1.5 text-xs text-muted-foreground mt-1">
-      {parts.map((part, idx) => (
-        <span key={idx} className="inline-flex items-center gap-1.5">
-          {idx > 0 && <span aria-hidden="true" className="text-muted-foreground/40">•</span>}
-          <span>{part}</span>
-        </span>
-      ))}
-    </div>
+    <p className="text-xs leading-relaxed text-muted-foreground">
+      {parts.join(locale === "ar" ? "، " : ", ")}
+    </p>
   );
 };
 
@@ -310,14 +318,17 @@ const PlanCard = ({
   canManageHeartPulse?: boolean;
 }) => {
   const t = useTranslations();
-  const tIntl = useNextIntlTranslations();
   const locale = useLocale();
   const queryClient = useQueryClient();
   const { setStatus } = usePlans({ grantId });
   const [editOpen, setEditOpen] = useState(false);
+  const [historyOpen, setHistoryOpen] = useState(false);
 
   const ui = PLAN_TEMPLATE_UI[plan.template_key];
-  const Icon = ui?.icon;
+  const Icon =
+    (plan.template_key === "custom" && plan.definition
+      ? PLAN_ACTIVITY_UI[plan.definition.activity]?.icon
+      : undefined) ?? ui?.icon;
   const statusUi = STATUS_LABEL[plan.status];
   const isHeartPulse = plan.template_key === "heart-pulse";
   const allowHeartPulse = !grantId || canManageHeartPulse;
@@ -340,8 +351,6 @@ const PlanCard = ({
     queryFn: fetchChapters,
     staleTime: Infinity,
   });
-
-  const router = useRouter();
 
   const targetPage = useMemo(() => {
     // 1. Check if there is an assignment for this plan today
@@ -388,19 +397,6 @@ const PlanCard = ({
     ? `/mushaf/${grantId}/pages/${targetPage}`
     : `/pages/${targetPage}`;
 
-  const handleCardClick = (e: React.MouseEvent) => {
-    if (!canOpenMushaf) return;
-    const target = e.target as HTMLElement | null;
-    if (
-      target?.closest(
-        "button, a, input, select, textarea, [role='button'], [role='menuitem'], [data-radix-collection-item]"
-      )
-    ) {
-      return;
-    }
-    router.push(pageHref);
-  };
-
   const { data: reminderData } = useQuery<{
     dedicated?: { planId: number; time: string }[];
   }>({
@@ -417,19 +413,7 @@ const PlanCard = ({
   const dedicatedReminder = reminderData?.dedicated?.find((d) => d.planId === plan.id);
   const hasDedicatedReminder = Boolean(dedicatedReminder);
   const dedicatedTime = dedicatedReminder?.time ?? "20:00";
-  const formattedTime = hasDedicatedReminder ? formatTimeOption(dedicatedTime, locale) : "";
 
-  // Weekly-recurring custom wirds (ADR 0070): the due weekday is derived from
-  // the plan's cadence — read-only here, never picked on this surface.
-  const def = plan.template_key === "custom" ? plan.definition : null;
-  const weeklyWeekday =
-    def && def.cadence.type === "weekly" ? def.cadence.weekday : null;
-  const weeklyDayName =
-    weeklyWeekday !== null
-      ? new Intl.DateTimeFormat(locale, { weekday: "long" }).format(
-          new Date(Date.UTC(2026, 0, 4 + weeklyWeekday))
-        )
-      : null;
 
   const { mutate: updateDedicatedReminder } = useMutation({
     mutationFn: async (payload: { planId: number; time?: string; enabled: boolean }) => {
@@ -456,102 +440,133 @@ const PlanCard = ({
     },
   });
 
-  const cardHeaderContent = (
-    <>
-      {/* Identity icon */}
-      <span className="grid place-items-center size-9 rounded-xl bg-accent/60 border border-primary/25 text-accent-foreground flex-none mt-0.5 group-hover:bg-accent group-hover/card:bg-accent transition-colors">
-        {Icon ? <Icon className="size-[18px]" strokeWidth={1.7} /> : null}
-      </span>
-      <div className="flex-1 min-w-0">
-        <div className="flex items-center gap-2 flex-wrap">
-          <span
-            className={cn(
-              "text-[13px] font-medium text-foreground transition-colors",
-              canOpenMushaf && "group-hover:text-accent-foreground group-hover/card:text-accent-foreground"
-            )}
-          >
-            {plan.name
-              ? plan.name
-              : ui
-                ? t(ui.labelKey, ui.defaultLabel)
-                : plan.template_key}
-          </span>
-          <span
-            className={cn(
-              "text-[11px] px-2 py-0.5 rounded-md font-medium",
-              plan.status === "active"
-                ? "bg-accent/60 border border-primary/25 text-accent-foreground"
-                : "bg-muted text-muted-foreground",
-            )}
-          >
+  const planTitle = plan.name
+    ? plan.name
+    : ui
+      ? t(ui.labelKey, ui.defaultLabel)
+      : plan.template_key;
+  const canSetReminder = !grantId && plan.status === "active";
+
+  // Marks Data-row shape: neutral pill (kind icon + name), status beside it
+  // only when it deviates from active, then the parameters line.
+  const rowContent = (
+    <div className="flex min-w-0 flex-1 flex-col gap-1">
+      <span className="flex min-h-7 min-w-0 items-center gap-2">
+        <span className="flex h-7 min-w-0 items-center gap-1.5 rounded-full bg-foreground/[0.06] pe-2.5 ps-2 dark:bg-foreground/10">
+          {Icon ? (
+            <Icon className="size-3.5 flex-none text-muted-foreground" strokeWidth={2} aria-hidden />
+          ) : null}
+          <span className="truncate text-[13px] font-medium text-foreground">{planTitle}</span>
+        </span>
+        {/* The completed group already names its status. */}
+        {plan.status !== "active" && plan.status !== "completed" ? (
+          <span className="flex-none whitespace-nowrap text-xs text-muted-foreground">
             {t(statusUi.labelKey, statusUi.defaultLabel)}
           </span>
-        </div>
-        <PlanParametersSummary plan={plan} />
-      </div>
-    </>
+        ) : null}
+      </span>
+      <PlanParametersSummary plan={plan} />
+    </div>
   );
 
   return (
-    <SurfaceCard
-      onClick={handleCardClick}
-      padding="sm"
-      className={cn(
-        "flex flex-col gap-3.5 transition-all",
-        canOpenMushaf && "hover:border-primary/40 cursor-pointer group/card"
-      )}
-    >
-      <div className="flex items-start justify-between gap-3">
+    <div data-testid={`plan-row-${plan.id}`}>
+      <div className="flex items-center gap-1 pe-1.5">
         {canOpenMushaf ? (
           <Link
             href={pageHref}
             locale={locale}
-            className="flex items-start gap-3 flex-1 min-w-0 group cursor-pointer hover:opacity-85 transition-opacity"
+            className="fq-focus-ring-inset flex min-w-0 flex-1 py-2.5 ps-3.5"
           >
-            {cardHeaderContent}
+            {rowContent}
           </Link>
         ) : (
-          <div className="flex items-start gap-3 flex-1 min-w-0">
-            {cardHeaderContent}
-          </div>
+          <div className="flex min-w-0 flex-1 py-2.5 ps-3.5">{rowContent}</div>
         )}
 
-        <div className="flex items-center gap-1.5 flex-none" onClick={(e) => e.stopPropagation()}>
-          {canEdit ? (
-            <button
-              type="button"
-              onClick={() => setEditOpen(true)}
-              className="fq-focus-ring min-h-[44px] inline-flex items-center gap-1.5 rounded-lg border border-border px-3 py-2 text-xs font-medium text-foreground hover:bg-accent/50 transition-colors"
+        <DropdownMenu>
+            <DropdownMenuTrigger
+              aria-label={t("plans.actions.label", "Plan actions")}
+              data-testid={`plan-actions-${plan.id}`}
+              className="fq-focus-ring grid size-11 flex-none place-items-center rounded-xl text-muted-foreground transition-colors hover:bg-foreground/[0.06] hover:text-foreground"
             >
-              <Pencil className="size-3.5" strokeWidth={1.8} />
-              <span>{t("plans.actions.edit", "Edit")}</span>
-            </button>
-          ) : null}
-
-          {actions.length > 0 ? (
-            <DropdownMenu>
-              <DropdownMenuTrigger
-                aria-label={t("plans.actions.label", "Plan actions")}
-                className="fq-chrome-btn fq-focus-ring min-h-[44px] min-w-[44px] flex items-center justify-center rounded-lg"
+              <MoreVertical className="size-4" strokeWidth={1.8} />
+            </DropdownMenuTrigger>
+            <DropdownMenuContent align="end" className="min-w-44">
+              {canEdit ? (
+                <DropdownMenuItem onSelect={() => setEditOpen(true)} className="gap-2">
+                  <Pencil className="size-4" strokeWidth={1.8} />
+                  {t("plans.actions.edit", "Edit")}
+                </DropdownMenuItem>
+              ) : null}
+              {canSetReminder && !hasDedicatedReminder ? (
+                <DropdownMenuItem
+                  data-testid={`plan-card-dedicated-set-${plan.id}`}
+                  onSelect={() =>
+                    updateDedicatedReminder({ planId: plan.id, time: "20:00", enabled: true })
+                  }
+                  className="gap-2"
+                >
+                  <Bell className="size-4" strokeWidth={1.8} />
+                  {t("plans.dedicatedReminder.set", "Set dedicated time")}
+                </DropdownMenuItem>
+              ) : null}
+              <DropdownMenuItem
+                data-testid={`plan-history-toggle-${plan.id}`}
+                onSelect={() => setHistoryOpen((v) => !v)}
+                className="gap-2"
               >
-                <MoreVertical className="size-4" strokeWidth={1.8} />
-              </DropdownMenuTrigger>
-              <DropdownMenuContent align="end">
-                {actions.map((action) => (
-                  <DropdownMenuItem
-                    key={action.status}
-                    onSelect={() => setStatus.mutate({ planId: plan.id, status: action.status })}
-                    className="gap-2"
-                  >
-                    <action.icon className="size-4" strokeWidth={1.8} />
-                    {t(action.labelKey, action.defaultLabel)}
-                  </DropdownMenuItem>
-                ))}
-              </DropdownMenuContent>
-            </DropdownMenu>
-          ) : null}
-        </div>
+                <History className="size-4" strokeWidth={1.8} />
+                {t("plans.history.toggle", "History")}
+              </DropdownMenuItem>
+              {actions.length > 0 ? <DropdownMenuSeparator /> : null}
+              {actions.map((action) => (
+                <DropdownMenuItem
+                  key={action.status}
+                  onSelect={() => setStatus.mutate({ planId: plan.id, status: action.status })}
+                  className={cn(
+                    "gap-2",
+                    action.status === "abandoned" && "text-destructive focus:text-destructive",
+                  )}
+                >
+                  <action.icon className="size-4" strokeWidth={1.8} />
+                  {t(action.labelKey, action.defaultLabel)}
+                </DropdownMenuItem>
+              ))}
+            </DropdownMenuContent>
+          </DropdownMenu>
       </div>
+
+      {/* Only a deviation from the default (general reminders) is shown. */}
+      {canSetReminder && hasDedicatedReminder ? (
+        <div className="-mt-1 flex items-center gap-2 pb-2.5 pe-1.5 ps-3.5">
+          <Bell className="size-3.5 flex-none text-muted-foreground" strokeWidth={1.8} aria-hidden="true" />
+          <span className="min-w-0 flex-1 truncate text-[11px] text-muted-foreground">
+            {t("plans.dedicatedReminder.label", "Dedicated reminder")}
+          </span>
+          <TimeCombobox
+            value={dedicatedTime}
+            onChange={(newTime) =>
+              updateDedicatedReminder({ planId: plan.id, time: newTime, enabled: true })
+            }
+            className="w-28 flex-none"
+            triggerTestId={`dedicated-reminder-time-trigger-${plan.id}`}
+          />
+          <button
+            type="button"
+            onClick={() => updateDedicatedReminder({ planId: plan.id, enabled: false })}
+            data-testid={`plan-card-dedicated-remove-${plan.id}`}
+            className="fq-focus-ring grid size-11 flex-none place-items-center rounded-xl text-muted-foreground transition-colors hover:text-destructive"
+            aria-label={t("plans.dedicatedReminder.remove", "Remove dedicated reminder")}
+          >
+            <X className="size-3.5" />
+          </button>
+        </div>
+      ) : null}
+
+      {historyOpen ? (
+        <PlanHistorySection planId={plan.id} grantId={grantId} expanded />
+      ) : null}
 
       {editView && editOpen ? (
         <PlansBrowseDialog
@@ -574,77 +589,7 @@ const PlanCard = ({
           grantId={grantId}
         />
       ) : null}
-
-      {!grantId && plan.status === "active" && (
-        <div
-          onClick={(e) => e.stopPropagation()}
-          className="flex items-center justify-between border-t border-dashed border-border/70 pt-2.5 mt-1 text-xs"
-        >
-          <div className="flex items-center gap-2 text-muted-foreground min-w-0 flex-1">
-            <Bell className="size-3.5 shrink-0 text-muted-foreground" />
-            {weeklyDayName ? (
-              <span className="inline-flex items-center rounded-md bg-accent/60 border border-primary/25 px-2 py-1 text-[11px] font-medium text-accent-foreground whitespace-nowrap flex-none">
-                {weeklyDayName}
-              </span>
-            ) : null}
-            {hasDedicatedReminder ? (
-              <div className="flex items-center gap-1.5 flex-wrap">
-                <span className="font-medium text-foreground">
-                  {tIntl("plans.dedicatedReminder.badge", {
-                    time: formattedTime,
-                  })}
-                </span>
-                <span className="text-[11px] text-muted-foreground">
-                  ({t("plans.dedicatedReminder.generalNotice", "Excluded from general reminders")})
-                </span>
-              </div>
-            ) : (
-              <span className="truncate">
-                {t("plans.dedicatedReminder.includedInGeneral", "Included in general reminders")}
-              </span>
-            )}
-          </div>
-
-          <div className="flex items-center gap-1 flex-none ms-2">
-            {hasDedicatedReminder ? (
-              <>
-                <TimeCombobox
-                  value={dedicatedTime}
-                  onChange={(newTime) =>
-                    updateDedicatedReminder({ planId: plan.id, time: newTime, enabled: true })
-                  }
-                  className="w-32"
-                  triggerTestId={`dedicated-reminder-time-trigger-${plan.id}`}
-                />
-                <button
-                  type="button"
-                  onClick={() => updateDedicatedReminder({ planId: plan.id, enabled: false })}
-                  data-testid={`plan-card-dedicated-remove-${plan.id}`}
-                  className="fq-focus-ring min-h-[44px] min-w-[44px] text-muted-foreground hover:text-destructive flex items-center justify-center rounded-lg transition-colors"
-                  aria-label={t("plans.dedicatedReminder.remove", "Remove dedicated reminder")}
-                >
-                  <X className="size-3.5" />
-                </button>
-              </>
-            ) : (
-              <button
-                type="button"
-                onClick={() =>
-                  updateDedicatedReminder({ planId: plan.id, time: "20:00", enabled: true })
-                }
-                data-testid={`plan-card-dedicated-set-${plan.id}`}
-                className="fq-focus-ring min-h-[44px] inline-flex items-center gap-1 rounded-lg border border-border px-2.5 py-1.5 text-[11px] font-medium text-foreground hover:bg-accent/50 transition-colors"
-              >
-                <Plus className="size-3" />
-                <span>{t("plans.dedicatedReminder.set", "Set dedicated time")}</span>
-              </button>
-            )}
-          </div>
-        </div>
-      )}
-
-      <PlanHistorySection planId={plan.id} grantId={grantId} />
-    </SurfaceCard>
+    </div>
   );
 };
 
@@ -686,13 +631,14 @@ export const MyPlansList = ({
   const active = items.filter((p) => p.status === "active");
   const paused = items.filter((p) => p.status === "paused");
   const completed = items.filter((p) => p.status === "completed");
-  const other = items.filter(
+  const otherStatuses = items.filter(
     (p) =>
       p.status !== "active" &&
       p.status !== "paused" &&
       p.status !== "completed" &&
       p.status !== "abandoned"
   );
+  const ongoing = [...active, ...paused, ...otherStatuses];
   const [activeTab, setActiveTab] = useState<"today" | "progress" | "reminders">("today");
   const [isCompletedOpen, setIsCompletedOpen] = useState(false);
 
@@ -708,7 +654,7 @@ export const MyPlansList = ({
 
   if (isLoading) {
     return (
-      <div className="flex flex-col gap-3.5">
+      <div className="fq-card divide-y divide-border overflow-hidden">
         <PlanRowSkeleton />
         <PlanRowSkeleton />
       </div>
@@ -765,6 +711,7 @@ export const MyPlansList = ({
         {active.length > 0 ? (
           <PlansTodayHero
             onSelectReminders={grantId ? undefined : () => setActiveTab("reminders")}
+            onSelectProgress={grantId ? undefined : () => setActiveTab("progress")}
             grantId={grantId}
             readOnly={effectiveReadOnly}
             canOpenMushaf={effectiveCanOpenMushaf}
@@ -772,7 +719,7 @@ export const MyPlansList = ({
             hasStreakAccess={true}
           />
         ) : (
-          <SurfaceCard variant="hero" padding="lg" className="flex flex-col items-center gap-2.5 text-center">
+          <SurfaceCard padding="lg" className="flex flex-col items-center gap-1.5 text-center">
             <p className="text-sm font-semibold text-foreground">
               {t("plans.noTasksToday", "No tasks due today.")}
             </p>
@@ -790,62 +737,55 @@ export const MyPlansList = ({
           </SurfaceCard>
         )}
 
-        <div className="flex flex-col gap-3.5 pt-2">
-          <div className="fq-overline">
-            {grantId
-              ? t("plans.student.plansHeading", "Student plans")
-              : t("plans.myPlans", "My plans")}
-          </div>
-          {active.map(renderPlanCard)}
-          {paused.map(renderPlanCard)}
-          {other.map(renderPlanCard)}
-
-          {completed.length > 0 && (
-            <div className="mt-1 flex flex-col gap-2">
-              <button
-                type="button"
-                id="completed-plans-trigger"
-                data-testid="completed-plans-toggle"
-                aria-expanded={isCompletedOpen}
-                aria-controls="completed-plans-list"
-                onClick={() => setIsCompletedOpen((prev) => !prev)}
-                className="fq-focus-ring flex items-center justify-between w-full px-3.5 py-2.5 rounded-xl border border-border/70 bg-card hover:bg-accent/40 text-xs font-medium text-muted-foreground hover:text-foreground transition-all duration-150"
-              >
-                <div className="flex items-center gap-2">
-                  <CheckCircle2 className="size-3.5 text-accent-foreground" />
-                  <span>{t("plans.completedPlans", "Completed awrad")}</span>
-                  <span className="inline-flex items-center justify-center px-1.5 py-0.5 min-w-5 h-[18px] text-[11px] rounded-full bg-muted font-medium text-muted-foreground border border-border/50">
-                    {toLocaleNumeral(completed.length, locale)}
-                  </span>
-                </div>
-                <ChevronDown
-                  className={cn(
-                    "size-3.5 transition-transform duration-200",
-                    isCompletedOpen && "rotate-180"
-                  )}
-                />
-              </button>
-
-              {isCompletedOpen && (
-                <div
-                  id="completed-plans-list"
-                  role="region"
-                  aria-labelledby="completed-plans-trigger"
-                  className="flex flex-col gap-3.5 pt-1"
-                >
-                  {completed.map(renderPlanCard)}
-                </div>
-              )}
-            </div>
-          )}
-        </div>
-
-        {!effectiveReadOnly ? (
-          <AddPlanButton
-            grantId={grantId}
-            canManageHeartPulse={effectiveCanManageHeartPulse}
-          />
+        {ongoing.length > 0 ? (
+          <PlansGroup
+            title={
+              grantId
+                ? t("plans.student.plansHeading", "Student plans")
+                : t("plans.myPlans", "My plans")
+            }
+            count={ongoing.length}
+          >
+            {ongoing.map(renderPlanCard)}
+          </PlansGroup>
         ) : null}
+
+        {completed.length > 0 && (
+          <section className="fq-card overflow-hidden">
+            <button
+              type="button"
+              id="completed-plans-trigger"
+              data-testid="completed-plans-toggle"
+              aria-expanded={isCompletedOpen}
+              aria-controls="completed-plans-list"
+              onClick={() => setIsCompletedOpen((prev) => !prev)}
+              className="fq-focus-ring-inset flex min-h-11 w-full items-center gap-2 px-3.5 py-3 text-start text-sm font-semibold text-foreground"
+            >
+              <span>{t("plans.completedPlans", "Completed awrad")}</span>
+              <span className="flex-none rounded-full bg-foreground/[0.06] px-2 py-0.5 text-[11px] font-medium tabular-nums text-muted-foreground dark:bg-foreground/10">
+                {toLocaleNumeral(completed.length, locale)}
+              </span>
+              <ChevronDown
+                className={cn(
+                  "ms-auto size-4 text-muted-foreground transition-transform duration-200",
+                  isCompletedOpen && "rotate-180"
+                )}
+                strokeWidth={1.8}
+              />
+            </button>
+
+            {isCompletedOpen && (
+              <div
+                id="completed-plans-list"
+                role="region"
+                aria-labelledby="completed-plans-trigger"
+                className="divide-y divide-border border-t border-border"
+              >
+                {completed.map(renderPlanCard)}
+              </div>
+            )}
+          </section>
+        )}
       </>
     );
 
@@ -872,15 +812,15 @@ export const MyPlansList = ({
               "inline-flex items-center justify-center px-1.5 py-0.5 min-w-5 h-[18px] text-[11px] rounded-full font-medium transition-colors",
               pendingTasks === 0
                 ? "bg-accent/60 border border-primary/25 text-accent-foreground"
-                : "bg-muted text-muted-foreground",
+                : "bg-foreground/[0.06] text-muted-foreground dark:bg-foreground/10",
             )}
           >
             {pendingTasks === 0
               ? "✓"
-              : `${toLocaleNumeral(pendingTasks, locale)}/${toLocaleNumeral(totalTasks, locale)}`}
+              : `${toLocaleNumeral(totalTasks - pendingTasks, locale)}/${toLocaleNumeral(totalTasks, locale)}`}
           </span>
         ) : active.length > 0 ? (
-          <span className="inline-flex items-center justify-center px-1.5 py-0.5 min-w-5 h-[18px] text-[11px] rounded-full bg-muted text-muted-foreground font-medium">
+          <span className="inline-flex items-center justify-center px-1.5 py-0.5 min-w-5 h-[18px] text-[11px] rounded-full bg-foreground/[0.06] text-muted-foreground font-medium dark:bg-foreground/10">
             {toLocaleNumeral(active.length, locale)}
           </span>
         ) : null,

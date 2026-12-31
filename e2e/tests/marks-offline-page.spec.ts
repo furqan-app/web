@@ -201,14 +201,10 @@ test.describe("My Marks page offline (read plus local-first delete)", () => {
     await expect(page.locator('main [role="alert"]')).toHaveCount(0);
 
     // Category filters are present and work with no network.
-    if (isMobile) {
-      await expect(page.getByRole("button", { name: "تصفية العلامات" })).toBeVisible();
-      await page.getByRole("button", { name: "تصفية العلامات" }).click();
-      await page.getByRole("menuitem", { name: /الربط/ }).click();
-    } else {
-      await expect(page.getByRole("button", { name: "الكل" })).toBeVisible();
-      await page.getByRole("button", { name: "الربط" }).click();
-    }
+    // One chip row on every width (scrolls sideways on phones).
+    const filters = page.getByRole("group", { name: "تصفية العلامات" });
+    await expect(filters.getByRole("button", { name: "الكل" })).toHaveAttribute("aria-pressed", "true");
+    await filters.getByRole("button", { name: "الربط" }).click();
     await expect(page.locator('main a[href$="/pages/1"]')).toHaveCount(1);
 
     await context.setOffline(false);
